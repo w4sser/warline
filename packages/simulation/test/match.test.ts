@@ -60,21 +60,22 @@ describe("lifecycle", () => {
 });
 
 describe("supply", () => {
-  it("starts at 5, regenerates 1 per 56 ticks, caps at 10", () => {
+  it("starts at 5, regenerates 1 per regen interval, caps at 10", () => {
     const m = started();
+    const R = MATCH_RULES.regenIntervalTicks;
     expect(m.players[0].supply).toBe(5);
-    // The tick on which regulation begins is itself a regulation tick (1 of 56).
-    runTicks(m, 54);
+    // The tick on which regulation begins is itself a regulation tick (1 of R).
+    runTicks(m, R - 2);
     expect(m.players[0].supply).toBe(5);
     runTicks(m, 1);
     expect(m.players[0].supply).toBe(6);
-    runTicks(m, 56 * 10);
+    runTicks(m, R * 10);
     expect(m.players[0].supply).toBe(10);
   });
   it("accelerates in the last minute", () => {
     const m = started();
     runTicks(m, MATCH_RULES.regulationTicks - MATCH_RULES.fastRegenFromRemainingTicks);
-    expect(privateView(m, 0).regenInterval).toBe(28);
+    expect(privateView(m, 0).regenInterval).toBe(MATCH_RULES.regenIntervalFastTicks);
   });
 });
 
@@ -103,10 +104,9 @@ describe("deploy command validation", () => {
     expect(deploy(m, 0, notInHand, -5, -5).reason).toBe("not_in_hand");
     expect(deploy(m, 0, p.hand[0]!, NaN, -5).reason).toBe("invalid_coordinates");
     expect(deploy(m, 0, p.hand[0]!, Infinity, -5).reason).toBe("invalid_coordinates");
-    const ground = p.hand.find((c) => c !== "viggen" && c !== "coverfire" && CARD_BALANCE[c]!.supply <= 5);
+    const ground = p.hand.find((c) => !["viggen", "draken", "coverfire", "barrage"].includes(c) && CARD_BALANCE[c]!.supply <= 5);
     if (ground) {
       expect(deploy(m, 0, ground, -5, 5).reason).toBe("wrong_half");
-      expect(deploy(m, 0, ground, 0, -ARENA.hq.z).reason).toBe("structure");
       expect(deploy(m, 0, ground, 50, -5).reason).toBe("out_of_bounds");
     }
     expect(deploy(m, 0, "nope", -5, -5).reason).toBe("unknown_card");
@@ -232,11 +232,11 @@ describe("entities", () => {
     expect(m.entities.has(id)).toBe(false);
   });
 
-  it("viggen cannot target own half; draken can target either half", () => {
+  it("viggen and draken can target either half (owner decision)", () => {
     const m = started(19);
     m.players[0].hand = ["viggen", "draken", "strv121", "gepard"];
     m.players[0].supply = 10;
-    expect(deploy(m, 0, "viggen", 2, -8).reason).toBe("wrong_half");
+    expect(deploy(m, 0, "viggen", 2, -8).reason).toBeUndefined();
     expect(deploy(m, 0, "draken", 2, -8).status).toBe("accepted");
   });
 

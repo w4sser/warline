@@ -368,4 +368,5 @@ export const UNIT_MODELS: Record<string, ModelSpec> = {
   bunker: { geometry: bunker, altitude: 0, footprint: 1.1, scale: 0.9 },
   mines: { geometry: mineToken, altitude: 0, footprint: 1.2 },
   coverfire: { geometry: () => new THREE.BufferGeometry(), altitude: 0, footprint: 2.2 },
+  barrage: { geometry: () => new THREE.BufferGeometry(), altitude: 0, footprint: 2.2 },
 };

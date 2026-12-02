@@ -176,7 +176,8 @@ export function laneWaypoints(m: Match, e: Entity): { x: number; z: number }[] {
     cx = sx;
     cz = frontZ;
   }
-  if (cz * f < -ARENA.bridgeApproachZ) pts.push({ x: laneX, z: -f * ARENA.bridgeApproachZ }, { x: laneX, z: f * ARENA.bridgeApproachZ });
+  const onBridgeX = Math.abs(cx - laneX) <= ARENA.bridgeHalfWidth - e.radius * 0.5;
+  if (cz * f < -ARENA.bridgeApproachZ || (Math.abs(cz) <= ARENA.bridgeApproachZ && cz * f < 0 && !onBridgeX)) pts.push({ x: laneX, z: -f * ARENA.bridgeApproachZ }, { x: laneX, z: f * ARENA.bridgeApproachZ });
   else if (Math.abs(cz) <= ARENA.bridgeApproachZ) pts.push({ x: laneX, z: f * ARENA.bridgeApproachZ });
   pts.push(target);
   return pts.map((p) => ({ x: q(p.x), z: q(p.z) }));
@@ -296,6 +297,14 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number> } {
       // from ever sitting exactly on a shared point (critic round 3: permanent deadlock).
       const arrive = Math.max(0.35, e.radius);
       while (e.waypoints.length > 1 && Math.hypot(e.waypoints[0]!.x - nx, e.waypoints[0]!.z - nz) <= arrive) e.waypoints.shift();
+      // Pushed off the bridge line next to the river (separation/combat): re-path via the near approach
+      // instead of grinding into the bank toward a waypoint across the water.
+      if (e.kind === "ground" && e.waypoints.length > 0) {
+        const wp0 = e.waypoints[0]!;
+        const lx = ARENA.laneX[nx < 0 ? 0 : 1]!;
+        if (Math.sign(wp0.z) !== Math.sign(nz) && Math.abs(nz) > ARENA.riverHalfDepth && Math.abs(nx - lx) > ARENA.bridgeHalfWidth - e.radius * 0.5)
+          e.waypoints.unshift({ x: q(lx), z: q(Math.sign(nz) * ARENA.bridgeApproachZ) });
+      }
       for (let guard = 0; budget > 0 && e.waypoints.length > 0 && guard < 8; guard++) {
         const wp = e.waypoints[0]!;
         const s = stepToward(nx, nz, wp.x, wp.z, budget);

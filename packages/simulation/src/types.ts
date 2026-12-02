@@ -94,7 +94,7 @@ export interface Structure extends Combatant {
 export interface MatchResult {
   resultId: string;
   winner: Slot | null;
-  reason: "hq_destroyed" | "outposts" | "overtime_outpost" | "tiebreak_damage" | "draw" | "forfeit";
+  reason: "hq_destroyed" | "outposts" | "overtime_outpost" | "sudden_death" | "tiebreak_damage" | "draw" | "forfeit";
   tick: number;
 }
 
@@ -149,6 +149,7 @@ export type SimEvent =
   | { id: string; type: "sortie_release"; entityId: number; owner: Slot; cardId: string; x: number; z: number; targets: number; tick: number }
   | { id: string; type: "sortie_missed"; entityId: number; owner: Slot; cardId: string; reason: "no_target" | "cancelled"; tick: number }
   | { id: string; type: "intercepted"; entityId: number; owner: Slot; by: number; targetId: number; targetCard: string; beforeRelease: boolean; x: number; z: number; tick: number }
+  | { id: string; type: "barrage_impact"; entityId: number; owner: Slot; x: number; z: number; index: number; targets: number; tick: number }
   | { id: string; type: "sortie_warning"; entityId: number; owner: Slot; cardId: string; x: number; z: number; endsTick: number; tick: number }
   | { id: string; type: "match_end"; result: MatchResult; tick: number };
 

@@ -45,7 +45,7 @@ for (let i = 0; i < N * 2; i++) {
       const n = lastPos.get(e.id) === key && e.state === "moving" ? (still.get(e.id) ?? 0) + 1 : 0;
       still.set(e.id, n);
       lastPos.set(e.id, key);
-      if (n === 200) stuckUnits++;
+      if (n === 200) { stuckUnits++; console.error(`NEAR ${[...m.entities.values()].filter(o=>o!==e&&Math.hypot(o.x-e.x,o.z-e.z)<3).map(o=>`${o.cardId}#${o.id}/${o.owner}(${o.x.toFixed(2)},${o.z.toFixed(2)}) ${o.state}`).join(" ")}`); console.error(`STUCK seed=${seed} ${e.cardId}#${e.id} owner=${e.owner} at (${e.x.toFixed(2)},${e.z.toFixed(2)}) wp=${JSON.stringify(e.waypoints)} tick=${m.tick}`); }
     }
   }
   totalStuck += stuckUnits;

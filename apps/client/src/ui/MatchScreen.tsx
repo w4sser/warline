@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent } from "react";
-import { CARD_BALANCE, MATCH_RULES, checkPlacement, getCard, type Slot } from "@warline/content";
+import { CARD_BALANCE, MATCH_RULES, getCard, resolvePlacement, type Slot } from "@warline/content";
 import { GameView } from "../game/GameView.ts";
 import { portraitFor } from "../game/portraits.ts";
 import type { NetSession } from "../net/session.ts";
@@ -60,6 +60,12 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
             // Area strike: a ring of blasts over the marked point.
             view.spawnBoom(ev.x, ev.z, 1.6);
             for (let k = 0; k < 4; k++) view.spawnBoom(ev.x + Math.cos(k * 1.57 + 0.4) * 1.2, ev.z + Math.sin(k * 1.57 + 0.4) * 1.2, 0.9);
+          } else if (ev.type === "barrage_impact") {
+            for (let k = 0; k < 3; k++) {
+              const a = ev.index * 2.1 + k * 2.09;
+              const r = 0.5 + ((ev.index + k) % 3) * 0.55;
+              view.spawnBoom(ev.x + Math.cos(a) * r, ev.z + Math.sin(a) * r, 0.9);
+            }
           } else if (ev.type === "intercepted") {
             view.spawnBoom(ev.x, ev.z, 1.1);
             const mine = ev.owner === slot;
@@ -157,9 +163,11 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
     if (fy < LAYOUT.top || fy > 1 - LAYOUT.bottom || clientX < r.left || clientX > r.right) return null;
     const w = view.screenToWorld(clientX, clientY);
     if (!w) return null;
-    const legal = checkPlacement(slot, cardId, w.x, w.z, forwardLanes).ok;
+    // Same snapping as the server: the preview shows where the card will actually land.
+    const res = resolvePlacement(slot, cardId, w.x, w.z, forwardLanes);
     const affordable = (CARD_BALANCE[cardId]?.supply ?? 99) <= supply;
-    return { ...w, valid: legal && affordable && canPlay };
+    const pos = res.ok ? { x: res.x, z: res.z } : w;
+    return { ...pos, valid: res.ok && affordable && canPlay };
   }
 
   function commit(cardId: string, clientX: number, clientY: number) {
@@ -242,6 +250,7 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
     forfeit: result === "win" ? "Opponent forfeited or disconnected" : "You left or were disconnected too long",
     draw: "Equal outcome",
     tiebreak_damage: "Decided by structure damage",
+    sudden_death: "Sudden death: first new structure damage",
     outposts: "More Outposts destroyed",
     overtime_outpost: "Overtime Outpost destroyed",
     hq_destroyed: "Headquarters destroyed",

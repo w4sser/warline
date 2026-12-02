@@ -668,7 +668,7 @@ export class GameView {
       u.marker.position.set(camUp.x * lift - right.x * (barW / 2 + 0.45), y + camUp.y * lift - right.y * (barW / 2 + 0.45), camUp.z * lift - right.z * (barW / 2 + 0.45));
       u.marker.quaternion.copy(camQ);
       if (this.localSlot === 1) u.marker.rotateZ(0); // chevron orientation is screen-relative already
-      if (u.zone && card?.kind === "sortie") {
+      if (u.zone && (card?.kind === "sortie" || u.data.cardId === "barrage")) {
         const pulse = 0.75 + 0.25 * Math.sin(now / 120);
         (u.zone.material as THREE.MeshBasicMaterial).opacity = u.data.state === "warning" ? pulse : 0.5;
       }

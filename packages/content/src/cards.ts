@@ -59,8 +59,9 @@ export const CARDS: readonly CardDef[] = [
   { id: "mines", name: "Vehicle Mines", category: "defensive", kind: "mine", placement: "ownGround", unitClass: "token", layer: 0, role: "Visible anti-vehicle denial", nation: null, era: null },
   { id: "gepard", name: "Gepard", category: "defensive", kind: "ground", placement: "ownGround", unitClass: "aa", layer: Layer.Ground, role: "Ground air defense", nation: "Germany", era: "Cold War" },
   { id: "hind", name: "Mi-24 Hind", category: "offensive", kind: "helicopter", placement: "ownGround", unitClass: "helicopter", layer: Layer.LowAir, role: "Persistent anti-light-ground gunship", nation: "Soviet Union", era: "Cold War" },
-  { id: "viggen", name: "AJ 37 Viggen", category: "strike", kind: "sortie", placement: "enemyGround", unitClass: "jet", layer: Layer.Sortie, role: "One telegraphed area strike", nation: "Sweden", era: "Cold War" },
+  { id: "viggen", name: "AJ 37 Viggen", category: "strike", kind: "sortie", placement: "anyAir", unitClass: "jet", layer: Layer.Sortie, role: "One telegraphed area strike", nation: "Sweden", era: "Cold War" },
   { id: "draken", name: "J 35B Draken", category: "strike", kind: "sortie", placement: "anyAir", unitClass: "jet", layer: Layer.Sortie, role: "Interception sortie", nation: "Sweden", era: "Cold War" },
+  { id: "barrage", name: "Artillery Barrage", category: "strike", kind: "effect", placement: "anyArea", unitClass: "effect", layer: 0, role: "Telegraphed area shelling: punishes clustered or stationary groups", nation: null, era: null },
   { id: "coverfire", name: "Covering Fire", category: "boost", kind: "effect", placement: "anyArea", unitClass: "effect", layer: 0, role: "Protect your units: shield own troops (own half) or suppress enemies (enemy half)", nation: null, era: null },
   { id: "jeep", name: "Willys Jeep", category: "offensive", kind: "ground", placement: "ownGround", unitClass: "light_vehicle", layer: Layer.Ground, role: "Fast inexpensive lane pressure", nation: "USA", era: "WWII" },
 ];
@@ -77,8 +78,8 @@ export function isCardId(id: unknown): id is string {
 
 /** Prototype decks from the design brief (MVP). */
 export const STARTER_DECKS = {
-  combinedArms: ["strv121", "strf9040", "rifle", "antiarmor", "gepard", "hind", "viggen", "coverfire"],
-  counterTempo: ["strv121", "rifle", "antiarmor", "bunker", "mines", "gepard", "draken", "jeep"],
+  combinedArms: ["strv121", "barrage", "rifle", "antiarmor", "gepard", "hind", "viggen", "coverfire"],
+  counterTempo: ["strv121", "rifle", "antiarmor", "bunker", "mines", "gepard", "draken", "barrage"],
 } as const satisfies Record<string, readonly string[]>;
 
 export const DECK_SIZE = 8;

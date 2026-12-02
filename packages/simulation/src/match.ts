@@ -1,5 +1,6 @@
 import {
   ARENA,
+  BARRAGE,
   CARD_BALANCE,
   SORTIES,
   COVERING_FIRE,
@@ -12,7 +13,7 @@ import {
   WEAPONS,
   targetClassOf,
   TICK_RATE,
-  checkPlacement,
+  resolvePlacement,
   forwardSign,
   getCard,
   laneOf,
@@ -23,7 +24,7 @@ import {
 } from "@warline/content";
 import { shuffled } from "./rng.ts";
 import { combatTick, laneWaypoints, q } from "./combat.ts";
-import { initSortie, sortieDone, sortieTick } from "./sortie.ts";
+import { barrageTick, initSortie, sortieDone, sortieTick } from "./sortie.ts";
 import type {
   Command,
   CommandAck,
@@ -54,6 +55,8 @@ export interface Match {
   phase: Phase;
   /** Tick at which current timed phase ends (countdown/regulation/overtime). */
   phaseEndTick: number;
+  /** Structure damage fractions at overtime start (sudden death compares new damage). */
+  overtimeBaseline?: [number, number];
   players: [PlayerState, PlayerState];
   entities: Map<number, Entity>;
   structures: Structure[];
@@ -190,7 +193,10 @@ function advancePhase(m: Match): void {
   else if (m.phase === "regulation") {
     const [a, b] = [m.players[0].outpostsDestroyed, m.players[1].outpostsDestroyed];
     if (a !== b) endMatch(m, { winner: a > b ? 0 : 1, reason: "outposts" });
-    else setPhase(m, "overtime", m.tick + (m.config.timing?.overtimeTicks ?? MATCH_RULES.overtimeTicks));
+    else {
+      m.overtimeBaseline = [damageDealtFraction(m, 0), damageDealtFraction(m, 1)];
+      setPhase(m, "overtime", m.tick + (m.config.timing?.overtimeTicks ?? MATCH_RULES.overtimeTicks));
+    }
   } else if (m.phase === "overtime") {
     const dmg = ([0, 1] as Slot[]).map((s) => damageDealtFraction(m, s));
     if (dmg[0]! === dmg[1]!) endMatch(m, { winner: null, reason: "draw" });
@@ -271,7 +277,8 @@ function processCommand(m: Match, slot: Slot, cmd: Command): void {
   // Forward deployment opens in a lane once the ENEMY outpost there has fallen (server-derived).
   const enemy = opponent(slot);
   const forwardLanes = [0, 1].map((l) => (m.structures.find((st) => st.owner === enemy && st.kind === "outpost" && st.lane === l)?.hp ?? 1) <= 0);
-  const placement = checkPlacement(slot, card.id, cmd.x, cmd.z, forwardLanes);
+  // Snaps to the nearest legal point when the exact point is just illegal (owner request).
+  const placement = resolvePlacement(slot, card.id, cmd.x, cmd.z, forwardLanes);
   if (!placement.ok) return reject(placement.reason);
 
   // Atomic commit: Supply, rotation, entity creation, public telegraph.
@@ -279,7 +286,7 @@ function processCommand(m: Match, slot: Slot, cmd: Command): void {
   const next = p.queue.shift()!;
   p.hand[handIndex] = next;
   p.queue.push(card.id);
-  const entity = spawnEntity(m, slot, card.id, cmd.x, cmd.z);
+  const entity = spawnEntity(m, slot, card.id, placement.x, placement.z);
   const outcome: CommandOutcome = { status: "accepted", tick: m.tick, entityId: entity.id };
   remember(p, cmd.commandId, outcome);
   m.acks.push({ slot, commandId: cmd.commandId, status: "accepted", tick: m.tick });
@@ -340,8 +347,12 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
     case "emplacement":
     case "mine":
     case "effect":
-      e.state = "active";
+      e.state = cardId === "barrage" ? "warning" : "active";
       e.expiresTick = m.tick + (bal.lifetimeTicks ?? TICK_RATE);
+      if (cardId === "barrage") {
+        e.target = { x: e.x, z: e.z };
+        m.events.push({ id: `warn:${e.id}`, type: "sortie_warning", entityId: e.id, owner, cardId, x: e.x, z: e.z, endsTick: m.tick + BARRAGE.warningTicks, tick: m.tick });
+      }
       break;
     case "sortie": {
       initSortie(m, e, x, z);
@@ -357,6 +368,7 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
 function updateEntities(m: Match): void {
   const { hits, shielded } = combatTick(m);
   sortieTick(m, hits);
+  barrageTick(m, hits);
   // Simultaneous damage resolution (Covering Fire shield reduces damage taken; mines included).
   for (const h of hits) {
     if (h.ref.kind === "entity") {
@@ -408,7 +420,12 @@ function checkVictory(m: Match): void {
   // Overtime: the first player ahead on destroyed Outposts wins (equal same-tick destruction continues).
   if (m.phase === "overtime") {
     const [a, b] = [m.players[0].outpostsDestroyed, m.players[1].outpostsDestroyed];
-    if (a !== b) endMatch(m, { winner: a > b ? 0 : 1, reason: "overtime_outpost" });
+    if (a !== b) return endMatch(m, { winner: a > b ? 0 : 1, reason: "overtime_outpost" });
+    // Sudden death (owner decision): the first player to deal MORE new structure damage during
+    // overtime (end-of-tick, simultaneous compare; equal new damage continues) wins.
+    const base = m.overtimeBaseline ?? [0, 0];
+    const gain = [damageDealtFraction(m, 0) - base[0]!, damageDealtFraction(m, 1) - base[1]!];
+    if (gain[0] !== gain[1]) endMatch(m, { winner: gain[0]! > gain[1]! ? 0 : 1, reason: "sudden_death" });
   }
 }
 

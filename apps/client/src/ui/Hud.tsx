@@ -41,7 +41,7 @@ export function Hud(p: HudProps) {
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
           <div className={`timer${p.overtime ? " ot" : ""}`}>
-            <span className="lbl">{p.overtime ? "OVERTIME" : "MATCH TIME"}</span>
+            <span className="lbl">{p.overtime ? "SUDDEN DEATH" : "MATCH TIME"}</span>
             <span className="t" data-testid="timer">{p.timer}</span>
           </div>
           <span className="ops" title="Outposts destroyed">

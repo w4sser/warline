@@ -10,7 +10,7 @@
  *  5. cleanup at the end of the route.
  * Each sortie spends its single attack at most once (`attackSpent`).
  */
-import { ARENA, SORTIES, TICK_RATE, forwardSign, type Slot, type TargetClass } from "@warline/content";
+import { ARENA, BARRAGE, SORTIES, TICK_RATE, forwardSign, type Slot, type TargetClass } from "@warline/content";
 import { q } from "./combat.ts";
 import type { Match } from "./match.ts";
 import type { Entity, TargetRef } from "./types.ts";
@@ -182,6 +182,41 @@ export function sortieTick(m: Match, hits: QueuedHit[]): void {
     e.aimZ = pt.z;
     m.events.push({ id: `rel:${e.id}`, type: "sortie_release", entityId: e.id, owner: e.owner, cardId: e.cardId, x: pt.x, z: pt.z, targets: n, tick: m.tick });
     if (n === 0) m.events.push({ id: `miss:${e.id}`, type: "sortie_missed", entityId: e.id, owner: e.owner, cardId: e.cardId, reason: "no_target", tick: m.tick });
+  }
+}
+
+/** Artillery Barrage: public warning, then BARRAGE.impacts impacts over the marked area. */
+export function barrageTick(m: Match, hits: QueuedHit[]): void {
+  for (const e of [...m.entities.values()].sort((a, b) => a.id - b.id)) {
+    if (e.kind !== "effect" || e.cardId !== "barrage" || e.hp <= 0) continue;
+    const since = m.tick - e.spawnTick - BARRAGE.warningTicks;
+    if (since < 0) continue;
+    e.state = "active";
+    if (since % BARRAGE.impactEveryTicks !== 0) continue;
+    const index = since / BARRAGE.impactEveryTicks;
+    if (index >= BARRAGE.impacts) continue;
+    const pt = e.target ?? { x: e.x, z: e.z };
+    const r = e.radius;
+    let n = 0;
+    for (const t of [...m.entities.values()].sort((a, b) => a.id - b.id)) {
+      if (t.owner === e.owner || t.hp <= 0) continue;
+      if (t.kind !== "ground" && t.kind !== "emplacement") continue;
+      if (Math.hypot(t.x - pt.x, t.z - pt.z) > r + t.radius) continue;
+      const dmg = BARRAGE.damage[classOf(t) as "infantry" | "light" | "armor" | "structure"] ?? 0;
+      if (dmg > 0) {
+        hits.push({ ref: { kind: "entity", id: t.id }, amount: dmg });
+        n++;
+      }
+    }
+    for (const s of m.structures) {
+      if (s.owner === e.owner || s.hp <= 0 || s.kind !== "outpost") continue; // never an HQ
+      const dx = Math.max(0, Math.abs(pt.x - s.x) - s.halfSize);
+      const dz = Math.max(0, Math.abs(pt.z - s.z) - s.halfSize);
+      if (Math.hypot(dx, dz) > r) continue;
+      hits.push({ ref: { kind: "structure", id: s.id }, amount: BARRAGE.damage.structure });
+      n++;
+    }
+    m.events.push({ id: `imp:${e.id}:${index}`, type: "barrage_impact", entityId: e.id, owner: e.owner, x: pt.x, z: pt.z, index, targets: n, tick: m.tick });
   }
 }
 

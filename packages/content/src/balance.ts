@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.5.0";
+export const BALANCE_VERSION = "bal-0.6.0";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -11,9 +11,9 @@ export const MATCH_RULES = {
   supplyCap: 10,
   supplyStart: 5,
   /** 1 Supply every 2.8 s -> 56 ticks at 20 Hz. */
-  regenIntervalTicks: 56,
+  regenIntervalTicks: 46,
   /** 1 Supply every 1.4 s in the last minute and overtime. */
-  regenIntervalFastTicks: 28,
+  regenIntervalFastTicks: 23,
   countdownTicks: 3 * TICK_RATE,
   regulationTicks: 180 * TICK_RATE,
   fastRegenFromRemainingTicks: 60 * TICK_RATE,
@@ -22,7 +22,7 @@ export const MATCH_RULES = {
   reconnectGraceSeconds: 30,
 } as const;
 
-export const STRUCTURE_HP = { hq: 4000, outpost: 2500 } as const;
+export const STRUCTURE_HP = { hq: 2600, outpost: 1400 } as const;
 
 export interface CardBalance {
   supply: number;
@@ -46,6 +46,7 @@ export const CARD_BALANCE: Record<string, CardBalance> = {
   hind: { supply: 5, hp: 900, speed: 1.6 },
   viggen: { supply: 4, hp: 160, speed: 0, radius: 2.0 },
   draken: { supply: 4, hp: 160, speed: 0, radius: 3.0 },
+  barrage: { supply: 3, hp: 1, speed: 0, lifetimeTicks: Math.round(3.1 * TICK_RATE), radius: 2.2 },
   coverfire: { supply: 2, hp: 1, speed: 0, lifetimeTicks: 4 * TICK_RATE, radius: 2.4 },
   jeep: { supply: 2, hp: 420, speed: 2.2 },
 };
@@ -133,13 +134,13 @@ export const WEAPONS: Record<string, Weapon> = {
   // Hind: anti-infantry / light gunship; cannot be hit by ground-only weapons.
   hind: { damage: { infantry: 45, light: 50, armor: 25, structure: 40 }, intervalTicks: t(0.7), range: 4.0 },
   // Bunker: short-range ground-only fire.
-  bunker: { damage: { infantry: 30, light: 25, armor: 8 }, intervalTicks: t(0.8), range: 4.3 },
+  bunker: { damage: { infantry: 38, light: 34, armor: 8 }, intervalTicks: t(0.8), range: 4.3 },
 };
 
 /** Defensive structures fire at ground and (weakly) low air. They never engage sorties. */
 export const STRUCTURE_WEAPONS: Record<"hq" | "outpost", Weapon> = {
-  outpost: { damage: { infantry: 35, light: 40, armor: 45, air: 15 }, intervalTicks: t(1.0), range: 5.0 },
-  hq: { damage: { infantry: 55, light: 60, armor: 60, air: 25 }, intervalTicks: t(1.0), range: 6.0 },
+  outpost: { damage: { infantry: 28, light: 32, armor: 36, air: 12 }, intervalTicks: t(1.0), range: 4.2 },
+  hq: { damage: { infantry: 44, light: 48, armor: 48, air: 20 }, intervalTicks: t(1.0), range: 5.0 },
 };
 
 /** Collision / separation radius per unit class (m). */
@@ -153,7 +154,7 @@ export const UNIT_RADIUS: Record<string, number> = {
   emplacement: 0.8,
 };
 
-export const MINES = { damage: 550, triggerRadius: 1.2 } as const;
+export const MINES = { damage: 750, triggerRadius: 1.2 } as const;
 /**
  * Covering Fire (owner decision 2026-12-02): protects your units. Placement decides the mode:
  * - own half  → DEFENSIVE: your ground units in the area take ×damageTakenMultiplier.
@@ -165,3 +166,14 @@ export const COVERING_FIRE = { damageTakenMultiplier: 0.5, suppressedDamageMulti
 export const AGGRO_EXTRA = 1.8;
 /** Keep a target while it stays within range × this factor (prevents target flicker). */
 export const TARGET_HYSTERESIS = 1.15;
+
+/**
+ * Artillery Barrage (owner request 2026-12-02): public warning, then a fixed impact sequence over the
+ * marked area. Not interceptable; never damages an HQ (Outposts take reduced damage).
+ */
+export const BARRAGE = {
+  warningTicks: Math.round(1.5 * TICK_RATE),
+  impactEveryTicks: Math.round(0.5 * TICK_RATE),
+  impacts: 3,
+  damage: { infantry: 140, light: 90, armor: 40, structure: 60 } as Record<"infantry" | "light" | "armor" | "structure", number>,
+} as const;

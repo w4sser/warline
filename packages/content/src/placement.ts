@@ -21,6 +21,8 @@ export function checkPlacement(slot: Slot, cardId: string, x: number, z: number,
   if (!inArenaBounds(x, z)) return { ok: false, reason: "out_of_bounds" };
   // Emplacements must leave a passable corridor next to structures (units would otherwise wedge).
   if (card.kind === "emplacement" && hitsStructure(x, z, 1.8)) return { ok: false, reason: "structure" };
+  // …and must not plug a bridgehead (units squeezed between it and the river bank wedge).
+  if (card.kind === "emplacement" && Math.abs(z) < ARENA.bridgeApproachZ + 1.4 && ARENA.laneX.some((lx) => Math.abs(x - lx) < ARENA.bridgeHalfWidth + 1.6)) return { ok: false, reason: "structure" };
   return checkRule(slot, card.placement, x, z, card.kind === "ground" ? forwardLanes : [false, false]);
 }
 
@@ -66,4 +68,41 @@ function checkRule(slot: Slot, rule: PlacementRule, x: number, z: number, forwar
 function hitsStructure(x: number, z: number, extra = 0): boolean {
   const c = ARENA.deploy.structureClearance + extra;
   return STRUCTURES.some((s) => Math.abs(x - s.x) <= s.halfSize + c && Math.abs(z - s.z) <= s.halfSize + c);
+}
+
+/** Snap search offsets (owner frame), deterministic order: distance, then toward own side, then x. */
+const SNAP_OFFSETS: { dx: number; dz: number }[] = (() => {
+  const out: { dx: number; dz: number; d: number }[] = [];
+  const step = 0.2;
+  const n = Math.round(2.6 / step);
+  for (let i = -n; i <= n; i++)
+    for (let j = -n; j <= n; j++) {
+      const dx = i * step;
+      const dz = j * step;
+      const d = Math.hypot(dx, dz);
+      if (d > 0 && d <= 2.6) out.push({ dx, dz, d });
+    }
+  out.sort((a, b) => a.d - b.d || a.dz - b.dz || a.dx - b.dx);
+  return out.map(({ dx, dz }) => ({ dx, dz }));
+})();
+
+export type ResolvedPlacement = { ok: true; x: number; z: number; snapped: boolean } | { ok: false; reason: PlacementRejectReason };
+
+/**
+ * Placement with snapping (owner request): if the exact point is illegal only because it is too
+ * close to a structure or just outside the deploy band, use the nearest legal point within 2.6 m.
+ * Mirror-fair: offsets are applied in the deploying slot's frame. Used by the authoritative
+ * simulation; the client calls the same function for its preview.
+ */
+export function resolvePlacement(slot: Slot, cardId: string, x: number, z: number, forwardLanes: readonly boolean[] = [false, false]): ResolvedPlacement {
+  const first = checkPlacement(slot, cardId, x, z, forwardLanes);
+  if (first.ok) return { ok: true, x, z, snapped: false };
+  if (first.reason !== "structure" && first.reason !== "deploy_zone" && first.reason !== "river" && first.reason !== "out_of_bounds") return first;
+  const f = -forwardSign(slot); // +1 in the owner's frame = toward own baseline
+  for (const o of SNAP_OFFSETS) {
+    const nx = x + o.dx * f;
+    const nz = z - o.dz * f; // dz < 0 first = toward own side
+    if (checkPlacement(slot, cardId, nx, nz, forwardLanes).ok) return { ok: true, x: nx, z: nz, snapped: true };
+  }
+  return first;
 }

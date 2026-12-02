@@ -80,6 +80,23 @@ function effectIcon(cardId: string, size: number, height: number): string {
   g.strokeStyle = "#e5e8e6";
   g.lineWidth = size * 0.05;
   g.lineCap = "round";
+  if (cardId === "barrage") {
+    // Artillery Barrage: three falling shells over a target ring.
+    g.beginPath();
+    g.ellipse(size / 2, size * 0.68, size * 0.34, size * 0.14, 0, 0, Math.PI * 2);
+    g.stroke();
+    for (const [x, y] of [[0.32, 0.3], [0.5, 0.2], [0.68, 0.32]] as const) {
+      g.beginPath();
+      g.moveTo(size * x, size * y);
+      g.lineTo(size * (x - 0.04), size * (y + 0.22));
+      g.stroke();
+      g.beginPath();
+      g.arc(size * (x - 0.05), size * (y + 0.27), size * 0.035, 0, Math.PI * 2);
+      g.fillStyle = "#e5e8e6";
+      g.fill();
+    }
+    return c.toDataURL("image/png");
+  }
   // Covering Fire: forward chevrons over an area ring.
   g.beginPath();
   g.ellipse(size / 2, size * 0.62, size * 0.34, size * 0.16, 0, 0, Math.PI * 2);

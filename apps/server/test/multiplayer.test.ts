@@ -30,7 +30,7 @@ async function startMatch(a: TestPlayer, b: TestPlayer) {
 
 /** Pick an affordable ground card from the private hand. */
 function groundCard(p: TestPlayer) {
-  return p.priv!.hand.find((c) => !["viggen", "draken", "coverfire"].includes(c) && CARD_BALANCE[c]!.supply <= p.priv!.supply)!;
+  return p.priv!.hand.find((c) => !["viggen", "draken", "coverfire", "barrage"].includes(c) && CARD_BALANCE[c]!.supply <= p.priv!.supply)!;
 }
 
 const ownPoint = (slot: 0 | 1) => (slot === 0 ? { x: -5, z: -6 } : { x: 5, z: 6 });
@@ -86,7 +86,7 @@ describe("TECH-1 authoritative room", () => {
     send("f2", { cardId: card, x: -5, z: 6 }); // enemy half
     send("f3", { cardId: card, x: NaN, z: -6 }); // NaN
     send("f4", { cardId: card, x: 1e9, z: -6 }); // out of bounds
-    send("f5", { cardId: card, x: 0, z: -ARENA.hq.z }); // on HQ
+    send("f5", { cardId: card, x: 0, z: -40 }); // far outside (structure drops now snap)
     send("f6", { cardId: card, x: -5, z: -6, slot: 1 }); // forged extra field (player id)
     a.room.send("deploy", { commandId: "f7" }); // malformed
     send("f8", { cardId: "x".repeat(5000), x: -5, z: -6 }); // oversized
@@ -97,7 +97,7 @@ describe("TECH-1 authoritative room", () => {
     expect(byId.f1).toBe("not_in_hand");
     expect(byId.f2).toBe("wrong_half");
     expect(byId.f4).toBe("out_of_bounds");
-    expect(byId.f5).toBe("structure");
+    expect(byId.f5).toBe("out_of_bounds");
     await sleep(200);
     expect(a.room.state.entities.size).toBe(0);
     expect(b.room.state.entities.size).toBe(0);
