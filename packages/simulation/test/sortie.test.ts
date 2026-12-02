@@ -1,6 +1,6 @@
 /** TECH-4 sortie rules (brief: lifecycle, one attack, cancellation, no HQ damage, AA, ties). */
 import { describe, expect, it } from "vitest";
-import { ARENA, CARD_BALANCE, SORTIES, STARTER_DECKS, STRUCTURE_HP } from "@warline/content";
+import { ARENA, CARD_BALANCE, SORTIES, STARTER_DECKS, STRUCTURE_HP, TOWER_CHIP_MULTIPLIER } from "@warline/content";
 import { createMatch, setReady, spawnForScenario, step, type Match, type SimEvent } from "../src/index.ts";
 import { sortieTick } from "../src/sortie.ts";
 
@@ -41,14 +41,14 @@ describe("strike sortie (Viggen)", () => {
     expect(m.entities.has(v.id)).toBe(false); // cleaned up after exit
   });
 
-  it("never damages an HQ, even when aimed at it; Outposts can be hit", () => {
+  it("chips towers incl. the HQ at TOWER_CHIP_MULTIPLIER (owner decision)", () => {
     const m = arena({ structuresFire: false });
     spawnForScenario(m, 0, "viggen", 0, ARENA.hq.z);
     spawnForScenario(m, 0, "viggen", -5.5, ARENA.outpost.z);
     runCollect(m, 20 * 8);
     const hq = m.structures.find((s) => s.id === "s1-hq")!;
-    expect(hq.hp).toBe(hq.maxHp);
-    expect(m.structures.find((s) => s.id === "s1-op0")!.hp).toBe(STRUCTURE_HP.outpost - SORTIES.viggen!.damage!.structure!);
+    expect(hq.hp).toBeCloseTo(hq.maxHp - SORTIES.viggen!.damage!.structure! * TOWER_CHIP_MULTIPLIER, 6);
+    expect(m.structures.find((s) => s.id === "s1-op0")!.hp).toBeCloseTo(STRUCTURE_HP.outpost - SORTIES.viggen!.damage!.structure! * TOWER_CHIP_MULTIPLIER, 6);
   });
 
   it("defensive structures never engage sorties; dedicated AA can shoot one down before release", () => {

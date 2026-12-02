@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CARDS, CARD_BALANCE, DECK_SIZE, STARTER_DECKS, validateDeck } from "@warline/content";
-import { portraitFor } from "../game/portraits.ts";
+import { cardArt } from "../game/cardArt.ts";
 
 /** Deck choice (owner request): two presets or a custom 8-card deck, remembered on this device. */
 export type DeckChoice = "combinedArms" | "counterTempo" | "custom";
@@ -55,7 +55,7 @@ export function DeckPicker({ d }: { d: ReturnType<typeof useDeck> }) {
       {!editing && (
         <div className="deckrow" onClick={() => d.choice === "custom" && setEditing(true)}>
           {d.deck.map((c) => (
-            <img key={c} src={portraitFor(c)} alt={c} title={CARDS.find((x) => x.id === c)?.name} />
+            <img key={c} src={cardArt(c)} alt={c} title={CARDS.find((x) => x.id === c)?.name} />
           ))}
           <span className="avg">⌀ {avg.toFixed(1)}</span>
         </div>
@@ -70,7 +70,7 @@ export function DeckPicker({ d }: { d: ReturnType<typeof useDeck> }) {
               const on = d.custom.includes(c.id);
               return (
                 <button key={c.id} className={`dcard ${on ? "on" : ""}`} data-testid={`pick-${c.id}`} onClick={() => toggle(c.id)} disabled={!on && d.custom.length >= DECK_SIZE}>
-                  <img src={portraitFor(c.id)} alt="" draggable={false} />
+                  <img src={cardArt(c.id)} alt="" draggable={false} />
                   <span className="cost">{CARD_BALANCE[c.id]?.supply}</span>
                   <span className="nm">{c.name}</span>
                 </button>

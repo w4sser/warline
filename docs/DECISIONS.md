@@ -45,3 +45,10 @@
 | 2026-12-02 | **Owner decision:** double Supply in sudden-death overtime (12 ticks, twice the last-minute rate); final tiebreak = weakest surviving structure (lower HP fraction loses), untouched both sides = draw. Declined for now: building-targeting win condition, spell chip on towers | Owner: still mostly draws; measured 62–65 % of unit shots go across the river, 3–4 % hit structures | damage-sum tiebreak |
 | 2026-12-02 | **Owner request:** 5-char room codes (A–Z/2–9 without 0/O/1/I/L), case-insensitive join | Codes too long to share | 9-char Colyseus ids |
 | 2026-12-02 | **Owner request:** deck choice in menu: two presets or a custom 8-of-13 deck saved on the device; server validates | Tactical choice of deck | presets only |
+| 2026-12-02 | **Owner decision:** unit-vs-unit damage ×2.5 (structures unchanged) — duels now last seconds, not a minute | Playtest: infantry fought ~1 min on a bridge | — |
+| 2026-12-02 | **Owner decision:** Strv 121 is a win-condition unit (CR "targets buildings"): engages only towers/emplacements | Lab: 3 % of shots hit towers; now 15 % | anchor that fights everything |
+| 2026-12-02 | **Owner decision:** Viggen (structure 400) and Barrage (150/impact) chip all towers incl. HQ at 35 % | CR crown-tower damage; supersedes "never HQ" | — |
+| 2026-12-02 | **Owner request:** Draken never dead weight: with no enemy air (or at window end) it strafes the marked ground (r 1.8; inf 150 / light 200 / armor 60) | Draken in deck vs an opponent without air did nothing | miss |
+| 2026-12-02 | **Owner request:** destroyed towers disappear CR-style (debris pile + scorch, no bar) | Ruined tower still looked intact | squashed mesh |
+| 2026-12-02 | Card frames v2 (category metal frame, gem cost, sheen) + illustrated-art pipeline (`public/cards/<id>.webp`, brief in docs/art/CARD_ART_BRIEF.md for ChatGPT) | Owner: epic cards now | — |
+| 2026-12-02 | Bot mirror bug fixed (defender side pick used world frame when a unit was exactly on the lane line) — the lab seat bias | seat-check 400: 193–207 / 184–209 (noise) | — |

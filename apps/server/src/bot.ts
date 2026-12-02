@@ -168,7 +168,10 @@ export class BotCommander {
         // beside them instead of being silently skipped (critic round 3).
         const ideal = t.depth + (o.c === "bunker" ? 2.5 : 3.2);
         const depths = [ideal, t.depth + 1.5, t.depth, t.depth - 1.5, 7.0, 5.5, 4.0].map((d) => Math.min(ARENA.deploy.maxAbsZ - 0.3, Math.max(ARENA.deploy.minAbsZ + 0.3, d)));
-        const side = t.x < laneX(t.lane) ? 1 : -1;
+        // Mirror-invariant: decided in the bot's own frame (a unit exactly on the lane line used to
+        // pick opposite world sides for the two seats — source of seat bias in the lab).
+        const fs = forwardSign(this.slot);
+        const side = ((t.x - laneX(t.lane)) * fs < 0 ? 1 : -1) * fs;
         const xs = [laneX(t.lane) + side * 0.8, laneX(t.lane) - side * 0.8, laneX(t.lane) + side * 2.2, laneX(t.lane) * 0.4];
         for (const d of depths)
           for (const x of xs) {

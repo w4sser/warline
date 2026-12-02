@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.6.1";
+export const BALANCE_VERSION = "bal-0.7.0";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -65,7 +65,7 @@ export interface SortieDef {
   /** m/s along the authored straight route. */
   speed: number;
   hp: number;
-  /** Strike: area damage per target class at the marked point (structures = Outposts only, never HQ). */
+  /** Strike: area damage per target class at the marked point (towers incl. HQ take TOWER_CHIP_MULTIPLIER of `structure`). */
   damage?: Partial<Record<"infantry" | "light" | "armor" | "structure", number>>;
   /** Strike radius / interception radius around the marked point (m). */
   radius: number;
@@ -73,11 +73,13 @@ export interface SortieDef {
   holdTicks?: number;
   /** Interceptor: damage to a helicopter (sorties hit before release are cancelled outright). */
   vsHelicopter?: number;
+  /** Interceptor fallback (owner request): gun run on the marked ground when there is no air target. */
+  strafe?: { radius: number; damage: Partial<Record<"infantry" | "light" | "armor", number>> };
 }
 
 export const SORTIES: Record<string, SortieDef> = {
-  viggen: { role: "strike", warningTicks: 2 * TICK_RATE, speed: 14, hp: 160, radius: 2.0, damage: { infantry: 300, light: 260, armor: 200, structure: 300 } },
-  draken: { role: "intercept", warningTicks: Math.round(0.8 * TICK_RATE), speed: 18, hp: 160, radius: 3.0, holdTicks: Math.round(1.5 * TICK_RATE), vsHelicopter: 900 },
+  viggen: { role: "strike", warningTicks: 2 * TICK_RATE, speed: 14, hp: 160, radius: 2.0, damage: { infantry: 300, light: 260, armor: 200, structure: 400 } },
+  draken: { role: "intercept", warningTicks: Math.round(0.8 * TICK_RATE), speed: 18, hp: 160, radius: 3.0, holdTicks: Math.round(1.5 * TICK_RATE), vsHelicopter: 900, strafe: { radius: 1.8, damage: { infantry: 150, light: 200, armor: 60 } } },
 };
 
 /** @deprecated kept for older callers; use SORTIES. */
@@ -177,5 +179,22 @@ export const BARRAGE = {
   warningTicks: Math.round(1.5 * TICK_RATE),
   impactEveryTicks: Math.round(0.5 * TICK_RATE),
   impacts: 3,
-  damage: { infantry: 140, light: 90, armor: 40, structure: 60 } as Record<"infantry" | "light" | "armor" | "structure", number>,
+  damage: { infantry: 140, light: 90, armor: 40, structure: 150 } as Record<"infantry" | "light" | "armor" | "structure", number>,
 } as const;
+
+/**
+ * Owner decision 2026-12-02 (playtest: one-minute infantry duels). Unit-vs-unit damage is scaled so
+ * equal fights resolve in seconds, CR-style. Damage to structures is unchanged.
+ */
+export const UNIT_DAMAGE_SCALE = 2.5;
+/**
+ * Win-condition units (CR "targets buildings"): they ignore troops and only engage structures and
+ * emplacements, so a push that survives the bridge always threatens a tower.
+ */
+export const BUILDING_TARGETERS: ReadonlySet<string> = new Set(["strv121"]);
+
+/**
+ * Owner decision 2026-12-02 (CR "crown tower damage"): Viggen and Artillery Barrage chip ALL towers,
+ * including the HQ, at this fraction of their structure damage. Supersedes "never damages HQ".
+ */
+export const TOWER_CHIP_MULTIPLIER = 0.35;

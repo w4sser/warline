@@ -51,7 +51,7 @@ export interface CardDef {
 }
 
 export const CARDS: readonly CardDef[] = [
-  { id: "strv121", name: "Strv 121", category: "offensive", kind: "ground", placement: "ownGround", unitClass: "tank", layer: Layer.Ground, role: "Armored push anchor", nation: "Sweden", era: "Post-Cold War" },
+  { id: "strv121", name: "Strv 121", category: "offensive", kind: "ground", placement: "ownGround", unitClass: "tank", layer: Layer.Ground, role: "Win condition: ignores troops, drives at towers", nation: "Sweden", era: "Post-Cold War" },
   { id: "strf9040", name: "Strf 9040", category: "offensive", kind: "ground", placement: "ownGround", unitClass: "ifv", layer: Layer.Ground, role: "Anti-infantry / light vehicle support", nation: "Sweden", era: "Post-Cold War" },
   { id: "rifle", name: "Rifle Section", category: "offensive", kind: "ground", placement: "ownGround", unitClass: "infantry", layer: Layer.Ground, role: "Cheap presence and screen", nation: "United Kingdom", era: "WWI" },
   { id: "antiarmor", name: "Anti-armor Section", category: "defensive", kind: "ground", placement: "ownGround", unitClass: "infantry", layer: Layer.Ground, role: "Efficient armor counter", nation: "France", era: "Modern" },
@@ -59,8 +59,8 @@ export const CARDS: readonly CardDef[] = [
   { id: "mines", name: "Vehicle Mines", category: "defensive", kind: "mine", placement: "ownGround", unitClass: "token", layer: 0, role: "Visible anti-vehicle denial", nation: null, era: null },
   { id: "gepard", name: "Gepard", category: "defensive", kind: "ground", placement: "ownGround", unitClass: "aa", layer: Layer.Ground, role: "Ground air defense", nation: "Germany", era: "Cold War" },
   { id: "hind", name: "Mi-24 Hind", category: "offensive", kind: "helicopter", placement: "ownGround", unitClass: "helicopter", layer: Layer.LowAir, role: "Persistent anti-light-ground gunship", nation: "Soviet Union", era: "Cold War" },
-  { id: "viggen", name: "AJ 37 Viggen", category: "strike", kind: "sortie", placement: "anyAir", unitClass: "jet", layer: Layer.Sortie, role: "One telegraphed area strike", nation: "Sweden", era: "Cold War" },
-  { id: "draken", name: "J 35B Draken", category: "strike", kind: "sortie", placement: "anyAir", unitClass: "jet", layer: Layer.Sortie, role: "Interception sortie", nation: "Sweden", era: "Cold War" },
+  { id: "viggen", name: "AJ 37 Viggen", category: "strike", kind: "sortie", placement: "anyAir", unitClass: "jet", layer: Layer.Sortie, role: "One telegraphed area strike; chips towers", nation: "Sweden", era: "Cold War" },
+  { id: "draken", name: "J 35B Draken", category: "strike", kind: "sortie", placement: "anyAir", unitClass: "jet", layer: Layer.Sortie, role: "Intercepts one air target; gun run on ground if no air", nation: "Sweden", era: "Cold War" },
   { id: "barrage", name: "Artillery Barrage", category: "strike", kind: "effect", placement: "anyArea", unitClass: "effect", layer: 0, role: "Telegraphed area shelling: punishes clustered or stationary groups", nation: null, era: null },
   { id: "coverfire", name: "Covering Fire", category: "boost", kind: "effect", placement: "anyArea", unitClass: "effect", layer: 0, role: "Protect your units: shield own troops (own half) or suppress enemies (enemy half)", nation: null, era: null },
   { id: "jeep", name: "Willys Jeep", category: "offensive", kind: "ground", placement: "ownGround", unitClass: "light_vehicle", layer: Layer.Ground, role: "Fast inexpensive lane pressure", nation: "USA", era: "WWII" },

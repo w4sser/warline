@@ -10,7 +10,8 @@ _Last updated: 2026-12-02 (TECH-4 air). Brief: v0.7 (`docs/WARLINE_GAME_DESIGN_v
 TECH-4 critic round done (2 important + 7 minor fixed).
 **Owner playtest round 1 (2026-12-02):** two human matches, both draws, fights rarely reached towers. Changes (bal-0.6.0): placement snapping, Viggen anywhere, Artillery Barrage card, weaker/shorter-range towers, faster Supply, sudden-death overtime, mines/bunker buff, bridgehead/river re-path fix (lab stuck units 1→0). Bot lab: 10/40 decided in regulation (was ~5/40), 21 sudden death, 0 draws in last run. Open: combinedArms mirror shows s0 222–178 over 400 matches — present before these changes too, needs investigation.
 Owner round 2: double Supply in overtime, weakest-structure tiebreak (lab: 0 draws/40), short room codes, custom deck builder. Measured root cause of mid-map stalls: 62–65 % of unit shots cross the river, 3–4 % hit structures (owner declined win-condition/chip for now). Open: seat skew in bot lab (13–27 this run; seat-check 222–178 the other way) — investigate.
-Next: TECH-5 continues (M109, human playtests).
+Owner round 3 (bal-0.7.0): unit duels ×2.5, Strv 121 targets buildings, tower chip from Viggen/Barrage incl. HQ, Draken gun-run fallback, towers vanish into debris, card frames v2 + art pipeline, bot seat bias fixed. Lab: 27/40 decided in regulation (was ~8), 1 draw, shots at towers 15 % (was 3 %), across river 36 % (was 65 %). Watch: Combined Arms 14.5/40 vs Counter & Tempo; net tests time out under heavy parallel load (pass alone).
+Next: card art from owner (ChatGPT), M109, human playtests.
 
 | Gate | State | Evidence |
 | --- | --- | --- |

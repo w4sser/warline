@@ -13,6 +13,8 @@
  */
 import {
   AGGRO_EXTRA,
+  BUILDING_TARGETERS,
+  UNIT_DAMAGE_SCALE,
   ARENA,
   COVERING_FIRE,
   MINES,
@@ -105,10 +107,11 @@ function better(w: Weapon, owner: Slot, c: Resolved, best: Resolved | null): boo
   return c.ref.kind === "entity" && best.ref.kind === "entity" ? c.ref.id < best.ref.id : String(c.ref.id) < String(best.ref.id);
 }
 
-function selectTarget(m: Match, owner: Slot, w: Weapon, ax: number, az: number, reach: number, byStructure = false): Resolved | null {
+function selectTarget(m: Match, owner: Slot, w: Weapon, ax: number, az: number, reach: number, byStructure = false, buildingsOnly = false): Resolved | null {
   let best: Resolved | null = null;
   for (const e of m.entities.values()) {
     if (e.owner === owner || !isTargetableEntity(e, byStructure)) continue;
+    if (buildingsOnly && e.kind !== "emplacement") continue;
     if (!((w.damage[e.targetClass] ?? 0) > 0)) continue;
     const d = edgeDistance(ax, az, e, e.radius);
     if (d > reach) continue;
@@ -131,11 +134,18 @@ function selectTarget(m: Match, owner: Slot, w: Weapon, ax: number, az: number, 
  * Keep the current target while valid (in range, or within range × hysteresis while still
  * closing) and no strictly preferred class is available in range; otherwise reacquire.
  */
+function isBuildingTargeter(c: Combatant) {
+  const id = (c as unknown as { cardId?: unknown }).cardId;
+  return typeof id === "string" && BUILDING_TARGETERS.has(id) && typeof (c as unknown as { id: unknown }).id === "number";
+}
+
 function acquire(m: Match, c: Combatant, owner: Slot, ax: number, az: number, reach: number, canMove: boolean): Resolved | null {
   const w = c.weapon!;
-  const fresh = selectTarget(m, owner, w, ax, az, reach);
+  const bOnly = isBuildingTargeter(c);
+  const fresh = selectTarget(m, owner, w, ax, az, reach, false, bOnly);
   if (c.aim) {
-    const cur = resolve(m, c.aim, ax, az);
+    const cur0 = resolve(m, c.aim, ax, az);
+    const cur = cur0 && bOnly && cur0.ref.kind === "entity" && m.entities.get(cur0.ref.id)?.kind !== "emplacement" ? null : cur0;
     const keepDist = canMove ? Math.max(reach, w.range * TARGET_HYSTERESIS) : w.range;
     if (cur && (w.damage[cur.cls] ?? 0) > 0 && cur.dist <= keepDist) {
       const freshPreferred = fresh && fresh.dist <= w.range && (cur.dist > w.range || classRank(w, fresh.cls) < classRank(w, cur.cls));
@@ -339,10 +349,12 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number> } {
   const fire = (c: Combatant, owner: Slot, ax: number, az: number, byStructure = false) => {
     if (!c.weapon) return;
     if (c.cooldown > 0) c.cooldown--;
+    const bOnly = isBuildingTargeter(c);
     let t = c.aim ? resolve(m, c.aim, ax, az, byStructure) : null;
+    if (t && bOnly && t.ref.kind === "entity" && m.entities.get(t.ref.id)?.kind !== "emplacement") t = null;
     if (!t || t.dist > c.weapon.range || !((c.weapon.damage[t.cls] ?? 0) > 0)) {
       // Only ever lock onto something we can actually shoot right now.
-      t = selectTarget(m, owner, c.weapon, ax, az, c.weapon.range, byStructure);
+      t = selectTarget(m, owner, c.weapon, ax, az, c.weapon.range, byStructure, bOnly);
       c.aim = t ? t.ref : null;
     }
     if (!t || c.cooldown > 0) return;
@@ -350,7 +362,9 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number> } {
     // Only units can be suppressed (structures have string ids).
     const cid = (c as unknown as { id: unknown }).id;
     const isSuppressed = typeof cid === "number" && suppressed.has(cid);
-    hits.push({ ref: t.ref, amount: isSuppressed ? base * COVERING_FIRE.suppressedDamageMultiplier : base });
+    // Unit-vs-unit fights are scaled up (short CR-style duels); structure damage is unchanged.
+    const scaled = typeof cid === "number" && t.ref.kind === "entity" ? base * UNIT_DAMAGE_SCALE : base;
+    hits.push({ ref: t.ref, amount: isSuppressed ? scaled * COVERING_FIRE.suppressedDamageMultiplier : scaled });
     c.cooldown = c.weapon.intervalTicks;
     c.shotTick = m.tick;
     c.aimX = t.x;

@@ -1,6 +1,6 @@
 /** Owner requests 2026-12-02: placement snapping, Viggen anywhere, Artillery Barrage, sudden death. */
 import { describe, expect, it } from "vitest";
-import { ARENA, BARRAGE, CARD_BALANCE, MATCH_RULES, STARTER_DECKS, checkPlacement, resolvePlacement } from "@warline/content";
+import { ARENA, BARRAGE, CARD_BALANCE, MATCH_RULES, STARTER_DECKS, TOWER_CHIP_MULTIPLIER, checkPlacement, resolvePlacement } from "@warline/content";
 import { createMatch, privateView, setReady, spawnForScenario, step, submitCommand, type Match, type SimEvent } from "../src/index.ts";
 
 function started(): Match {
@@ -50,7 +50,7 @@ describe("Viggen anywhere", () => {
 });
 
 describe("Artillery Barrage", () => {
-  it("warns, then impacts exactly BARRAGE.impacts times on enemy ground units only; never an HQ", () => {
+  it("warns, then impacts exactly BARRAGE.impacts times on enemy ground units only; HQ only chipped", () => {
     const m = started();
     const foe = spawnForScenario(m, 1, "rifle", 2, 6);
     foe.speed = 0;
@@ -71,7 +71,7 @@ describe("Artillery Barrage", () => {
     expect(m.entities.has(foe.id)).toBe(false); // 3 × 140 > 360
     expect(friend.hp).toBe(CARD_BALANCE.rifle!.hp);
     const hq = m.structures.find((s) => s.id === "s1-hq")!;
-    expect(hq.hp).toBe(hq.maxHp);
+    expect(hq.hp).toBeCloseTo(hq.maxHp - BARRAGE.impacts * BARRAGE.damage.structure * TOWER_CHIP_MULTIPLIER, 6);
     expect(m.entities.has(b.id)).toBe(false);
   });
 });
@@ -118,5 +118,22 @@ describe("overtime economy and final tiebreak", () => {
     const m2 = ot();
     while (m2.phase !== "ended") step(m2);
     expect(m2.result?.reason).toBe("draw");
+  });
+});
+
+describe("Draken gun run (owner request)", () => {
+  it("with no enemy air anywhere, it strafes the marked ground on arrival", () => {
+    const m = started();
+    const j = spawnForScenario(m, 1, "jeep", 2, 6);
+    j.speed = 0;
+    j.weapon = null;
+    spawnForScenario(m, 0, "draken", 2, 6);
+    const evs: SimEvent[] = [];
+    for (let i = 0; i < 20 * 6; i++) {
+      step(m);
+      evs.push(...m.events);
+    }
+    expect(evs.some((e) => e.type === "sortie_release")).toBe(true);
+    expect(j.hp).toBe(CARD_BALANCE.jeep!.hp - 200);
   });
 });

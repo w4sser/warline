@@ -83,6 +83,28 @@ export class GameView {
   private arena: ArenaHandles | null = null;
   private units = new Map<number, UnitVisual>();
   private structureHp = new Map<string, { hp: number; max: number }>();
+  private ruins = new Map<string, THREE.Group>();
+
+  /** Low debris pile: scorch decal + a few tumbled concrete blocks (deterministic layout). */
+  private makeRuin(half: number): THREE.Group {
+    const g = new THREE.Group();
+    const scorch = new THREE.Mesh(new THREE.CircleGeometry(half * 1.35, 20), new THREE.MeshBasicMaterial({ color: 0x2a2622, transparent: true, opacity: 0.55, depthWrite: false }));
+    scorch.rotation.x = -Math.PI / 2;
+    scorch.position.y = 0.02;
+    g.add(scorch);
+    const mat = new THREE.MeshLambertMaterial({ color: 0x8d8a82 });
+    const dark = new THREE.MeshLambertMaterial({ color: 0x6b6862 });
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.39996;
+      const r = half * (0.25 + 0.7 * ((i * 37) % 10) / 10);
+      const sz = half * (0.28 + ((i * 53) % 7) / 18);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(sz, sz * 0.5, sz * 0.8), i % 3 ? mat : dark);
+      b.position.set(Math.cos(a) * r, sz * 0.22, Math.sin(a) * r);
+      b.rotation.set(((i * 17) % 5) * 0.12, a, ((i * 29) % 5) * 0.1);
+      g.add(b);
+    }
+    return g;
+  }
   private geoCache = new Map<string, THREE.BufferGeometry>();
   private bars: { bg: THREE.InstancedMesh; fill: THREE.InstancedMesh };
   private shadows: THREE.InstancedMesh;
@@ -323,9 +345,21 @@ export class GameView {
     }
     const dead = hp <= 0;
     if (mesh && dead !== prev.dead) {
-      // Destroyed structure: collapsed, darkened rubble (stays as a visible landmark, no gameplay).
-      mesh.scale.set(dead ? 1.05 : 1, dead ? 0.28 : 1, dead ? 1.05 : 1);
-      if (dead) this.spawnBoom(mesh.position.x, mesh.position.z, 2.2);
+      // Destroyed structure (CR-style): the tower is gone, leaving a low debris pile and scorch mark.
+      mesh.visible = !dead;
+      let pile = this.ruins.get(id);
+      if (dead && !pile) {
+        pile = this.makeRuin(id.endsWith("hq") ? 1.7 : 1.15);
+        pile.position.set(mesh.position.x, 0, mesh.position.z);
+        this.scene.add(pile);
+        this.ruins.set(id, pile);
+      }
+      if (pile) pile.visible = dead;
+      if (dead) {
+        this.spawnBoom(mesh.position.x, mesh.position.z, 2.4);
+        this.spawnBoom(mesh.position.x + 0.7, mesh.position.z - 0.5, 1.6);
+        this.spawnBoom(mesh.position.x - 0.6, mesh.position.z + 0.6, 1.6);
+      }
     }
     this.structureState.set(id, { shotTick, dead });
   }
@@ -684,7 +718,7 @@ export class GameView {
     if (this.arena) {
       for (const [id, mesh] of this.arena.structures) {
         const s = this.structureHp.get(id);
-        if (!s) continue;
+        if (!s || s.hp <= 0) continue; // destroyed towers have no bar
         const owner = id.startsWith("s0") ? 0 : 1;
         const isHq = id.endsWith("hq");
         pushBar(mesh.position.x, isHq ? 2.6 : 1.9, mesh.position.z, isHq ? 3.0 : 2.2, Math.max(0, s.hp / s.max), this.teamColor(owner), isHq ? 2.2 : 1.6);

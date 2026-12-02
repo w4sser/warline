@@ -39,7 +39,7 @@ test("two browser clients: create/join, ready, drag-deploy, visible on both, rec
   await expect.poll(() => a.evaluate(() => (window as unknown as { __warline: { session: { state: { phase: string } } } }).__warline.session.state.phase), { timeout: 10_000 }).toBe("regulation");
 
   // Drag the first affordable card from A's hand onto A's own half (lower part of the arena).
-  const PERSISTENT = '.card:not(.poor):not([data-card="coverfire"]):not([data-card="viggen"]):not([data-card="draken"]):not([data-card="mines"])';
+  const PERSISTENT = '.card:not(.poor):not([data-card="coverfire"]):not([data-card="viggen"]):not([data-card="draken"]):not([data-card="mines"]):not([data-card="barrage"])';
   const cards = a.getByTestId("hand").locator(PERSISTENT);
   await expect(cards.first()).toBeVisible();
   const cardId = await cards.first().getAttribute("data-card");
@@ -86,7 +86,8 @@ test("two browser clients: create/join, ready, drag-deploy, visible on both, rec
   const tickBefore = await b.evaluate(() => (window as unknown as { __warline: { session: { state: { tick: number } } } }).__warline.session.state.tick);
   await a.reload();
   await expect(a.getByTestId("arena")).toBeVisible({ timeout: 10_000 });
-  await expect.poll(() => entityCount(a), { timeout: 5000 }).toBe(2);
+  // After reload A sees exactly what B sees (units may have fought meanwhile; duels are short now).
+  await expect.poll(async () => (await entityCount(a)) === (await entityCount(b)) && (await entityCount(a)) > 0, { timeout: 5000 }).toBe(true);
   const tickAfter = await a.evaluate(() => (window as unknown as { __warline: { session: { state: { tick: number }; hello: { slot: number } } } }).__warline.session.state.tick);
   expect(tickAfter).toBeGreaterThan(tickBefore);
   const slotAfter = await a.evaluate(() => (window as unknown as { __warline: { session: { hello: { slot: number } } } }).__warline.session.hello.slot);

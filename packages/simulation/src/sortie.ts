@@ -10,7 +10,7 @@
  *  5. cleanup at the end of the route.
  * Each sortie spends its single attack at most once (`attackSpent`).
  */
-import { ARENA, BARRAGE, SORTIES, TICK_RATE, forwardSign, type Slot, type TargetClass } from "@warline/content";
+import { ARENA, BARRAGE, SORTIES, TOWER_CHIP_MULTIPLIER, TICK_RATE, forwardSign, type Slot, type TargetClass } from "@warline/content";
 import { q } from "./combat.ts";
 import type { Match } from "./match.ts";
 import type { Entity, TargetRef } from "./types.ts";
@@ -137,11 +137,30 @@ export function sortieTick(m: Match, hits: QueuedHit[]): void {
       m.events.push({ id: `icpt:${e.id}`, type: "intercepted", entityId: e.id, owner: e.owner, by: e.id, targetId: t.id, targetCard: t.cardId, beforeRelease, x: t.x, z: t.z, tick: m.tick });
       e.expiresTick = null;
       e.state = "exit";
-    } else if (!t && e.expiresTick !== null && m.tick >= e.expiresTick) {
+    } else if (!t && e.expiresTick !== null && (m.tick >= e.expiresTick || !enemyAirExists(m, e.owner))) {
+      // No air target: gun run on the marked ground instead (owner request: Draken is never dead weight).
       e.attackSpent = true;
       e.expiresTick = null;
       e.state = "exit";
-      m.events.push({ id: `miss:${e.id}`, type: "sortie_missed", entityId: e.id, owner: e.owner, cardId: e.cardId, reason: "no_target", tick: m.tick });
+      const pt = e.target!;
+      const st = def.strafe;
+      let n = 0;
+      if (st) {
+        for (const g of [...m.entities.values()].sort((a, b) => a.id - b.id)) {
+          if (g.owner === e.owner || g.hp <= 0 || g.kind !== "ground") continue;
+          if (Math.hypot(g.x - pt.x, g.z - pt.z) > st.radius + g.radius) continue;
+          const dmg = st.damage[classOf(g) as "infantry" | "light" | "armor"] ?? 0;
+          if (dmg > 0) {
+            hits.push({ ref: { kind: "entity", id: g.id }, amount: dmg });
+            n++;
+          }
+        }
+        e.shotTick = m.tick;
+        e.aimX = pt.x;
+        e.aimZ = pt.z;
+        m.events.push({ id: `rel:${e.id}`, type: "sortie_release", entityId: e.id, owner: e.owner, cardId: e.cardId, x: pt.x, z: pt.z, targets: n, tick: m.tick });
+      }
+      if (n === 0) m.events.push({ id: `miss:${e.id}`, type: "sortie_missed", entityId: e.id, owner: e.owner, cardId: e.cardId, reason: "no_target", tick: m.tick });
     }
   }
 
@@ -169,12 +188,12 @@ export function sortieTick(m: Match, hits: QueuedHit[]): void {
       }
     }
     for (const s of m.structures) {
-      // Outposts only: fixed-wing sorties never damage an HQ (including splash).
-      if (s.owner === e.owner || s.hp <= 0 || s.kind !== "outpost") continue;
+      // Towers (Outposts and HQ) take reduced "chip" damage (owner decision).
+      if (s.owner === e.owner || s.hp <= 0) continue;
       const dx = Math.max(0, Math.abs(pt.x - s.x) - s.halfSize);
       const dz = Math.max(0, Math.abs(pt.z - s.z) - s.halfSize);
       if (Math.hypot(dx, dz) > def.radius) continue;
-      hits.push({ ref: { kind: "structure", id: s.id }, amount: def.damage!.structure ?? 0 });
+      hits.push({ ref: { kind: "structure", id: s.id }, amount: (def.damage!.structure ?? 0) * TOWER_CHIP_MULTIPLIER });
       n++;
     }
     e.shotTick = m.tick;
@@ -183,6 +202,16 @@ export function sortieTick(m: Match, hits: QueuedHit[]): void {
     m.events.push({ id: `rel:${e.id}`, type: "sortie_release", entityId: e.id, owner: e.owner, cardId: e.cardId, x: pt.x, z: pt.z, targets: n, tick: m.tick });
     if (n === 0) m.events.push({ id: `miss:${e.id}`, type: "sortie_missed", entityId: e.id, owner: e.owner, cardId: e.cardId, reason: "no_target", tick: m.tick });
   }
+}
+
+/** Any enemy air (helicopter, or a sortie still warning/in flight) that could still enter the window. */
+function enemyAirExists(m: Match, owner: Slot): boolean {
+  for (const t of m.entities.values()) {
+    if (t.owner === owner || t.hp <= 0) continue;
+    if (t.kind === "helicopter") return true;
+    if (t.kind === "sortie" && !t.attackSpent && (t.state === "warning" || t.state === "pass")) return true;
+  }
+  return false;
 }
 
 /** Artillery Barrage: public warning, then BARRAGE.impacts impacts over the marked area. */
@@ -209,11 +238,11 @@ export function barrageTick(m: Match, hits: QueuedHit[]): void {
       }
     }
     for (const s of m.structures) {
-      if (s.owner === e.owner || s.hp <= 0 || s.kind !== "outpost") continue; // never an HQ
+      if (s.owner === e.owner || s.hp <= 0) continue; // towers incl. HQ take chip damage
       const dx = Math.max(0, Math.abs(pt.x - s.x) - s.halfSize);
       const dz = Math.max(0, Math.abs(pt.z - s.z) - s.halfSize);
       if (Math.hypot(dx, dz) > r) continue;
-      hits.push({ ref: { kind: "structure", id: s.id }, amount: BARRAGE.damage.structure });
+      hits.push({ ref: { kind: "structure", id: s.id }, amount: BARRAGE.damage.structure * TOWER_CHIP_MULTIPLIER });
       n++;
     }
     m.events.push({ id: `imp:${e.id}:${index}`, type: "barrage_impact", entityId: e.id, owner: e.owner, x: pt.x, z: pt.z, index, targets: n, tick: m.tick });

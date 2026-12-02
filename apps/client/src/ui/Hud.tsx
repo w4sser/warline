@@ -1,5 +1,5 @@
 import { CARD_BALANCE, getCard } from "@warline/content";
-import { portraitFor } from "../game/portraits.ts";
+import { cardArt } from "../game/cardArt.ts";
 import type { PointerEvent as RPointerEvent } from "react";
 
 export interface HudProps {
@@ -22,8 +22,9 @@ export function CardView({ cardId, poor, selected, onPointerDown }: { cardId: st
   const c = getCard(cardId);
   const cost = CARD_BALANCE[cardId]?.supply ?? 0;
   return (
-    <div className={`card${poor ? " poor" : ""}${selected ? " sel" : ""}`} data-card={cardId} onPointerDown={onPointerDown} role="button" aria-label={`${c?.name} cost ${cost}`}>
-      <img src={portraitFor(cardId)} alt="" draggable={false} />
+    <div className={`card${poor ? " poor" : ""}${selected ? " sel" : ""}`} data-card={cardId} data-cat={c?.category} onPointerDown={onPointerDown} role="button" aria-label={`${c?.name} cost ${cost}`}>
+      <img src={cardArt(cardId)} alt="" draggable={false} />
+      <i className="shine" />
       <span className="cat">{c ? CAT[c.category] : ""}</span>
       <span className="nm">{c?.name}</span>
       <span className="cost">{cost}</span>

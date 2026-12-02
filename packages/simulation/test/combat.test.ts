@@ -69,13 +69,27 @@ describe("M03 air triangle (target masks)", () => {
     expect(alive(m, hind)).toBe(false);
     expect(alive(m, g)).toBe(true);
   });
-  it("isolated Gepard is punished by ground pressure (Strv 121)", () => {
+  it("isolated Gepard is punished by ground pressure (Strf 9040)", () => {
     const m = arena(6, { structuresFire: false });
     const g = spawnForScenario(m, 1, "gepard", -5.5, 3);
-    const t = spawnForScenario(m, 0, "strv121", -5.5, -4);
+    const t = spawnForScenario(m, 0, "strf9040", -5.5, -4);
     run(m, 900, () => !alive(m, g) || !alive(m, t));
     expect(alive(m, g)).toBe(false);
     expect(alive(m, t)).toBe(true);
+  });
+});
+
+describe("win-condition units (owner decision)", () => {
+  it("Strv 121 ignores enemy troops and keeps driving at the tower", () => {
+    const m = arena(8, { structuresFire: false });
+    const t = spawnForScenario(m, 0, "strv121", -5.5, -4);
+    const r = spawnForScenario(m, 1, "rifle", -5.5, 3.5);
+    r.speed = 0;
+    r.weapon = null;
+    run(m, 20 * 30, () => m.structures.find((s) => s.id === "s1-op0")!.hp < m.structures.find((s) => s.id === "s1-op0")!.maxHp);
+    expect(alive(m, r)).toBe(true); // never shot at it
+    expect(alive(m, t)).toBe(true);
+    expect(m.structures.find((s) => s.id === "s1-op0")!.hp).toBeLessThan(m.structures.find((s) => s.id === "s1-op0")!.maxHp);
   });
 });
 
