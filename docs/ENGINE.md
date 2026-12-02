@@ -57,4 +57,6 @@ Observations: static arena merged to 1 draw call (was 76 → 39 in V01). Per-uni
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | _none yet_ | | | | | | | pending owner hardware |
 
+Standalone device bench (no server): build with `VITE_BENCH_ONLY=1 npm run build -w @warline/client`; a hosted copy was published as a private claude.ai artifact ("WARLINE render bench") for phone profiling. Note: artifact viewer runs in a sandboxed iframe, so numbers are indicative.
+
 To run locally on a device: `npm run dev`, open `http://<LAN-IP>:5173/?bench=v01&perf` and `?bench=stress&perf`, record the overlay numbers; for Android: `cd apps/client && npm run build && npx cap sync android && npx cap open android`.

@@ -24,7 +24,9 @@ function v01Entities(): RenderEntity[] {
   ];
 }
 
-export function Bench({ kind }: { kind: string }) {
+export function Bench({ kind: initialKind, switcher = false }: { kind: string; switcher?: boolean }) {
+  const [kind, setKind] = useState(initialKind);
+  const showPerf = switcher || new URLSearchParams(location.search).has("perf");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [perf, setPerf] = useState("");
   useEffect(() => {
@@ -80,7 +82,16 @@ export function Bench({ kind }: { kind: string }) {
       <canvas ref={canvasRef} />
       <Hud ownName="P10_Strängnäs" enemyName="RGT_27" timer="2:14" overtime={false} outposts={[0, 0]} hand={["strv121", "rifle", "gepard", "viggen"]} next="jeep" supply={7} supplyPartial={0.4} selected={null} />
       <div className="labelbox">RENDER BENCH ({kind}) — presentation only, not gameplay</div>
-      {new URLSearchParams(location.search).has("perf") && <div className="perf">{perf}</div>}
+      {showPerf && <div className="perf">{perf}{`\nDPR ${Math.min(window.devicePixelRatio, 1.5).toFixed(2)} (device ${window.devicePixelRatio})  ${window.innerWidth}x${window.innerHeight}`}</div>}
+      {switcher && (
+        <div style={{ position: "absolute", left: 6, top: "calc(9% + var(--safe-top))", display: "flex", gap: 6 }}>
+          {["v01", "stress"].map((k) => (
+            <button key={k} className="btn" style={{ minHeight: 34, width: 84, fontSize: 13, background: k === kind ? "#2f74e0" : undefined }} onClick={() => setKind(k)}>
+              {k === "v01" ? "V01 (8)" : "Stress (41)"}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

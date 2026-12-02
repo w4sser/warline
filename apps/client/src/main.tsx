@@ -28,10 +28,12 @@ if (!webgl2Available()) {
   );
 } else {
   renderPortraits();
-  const bench = params.get("bench");
+  // Standalone device-profiling build (VITE_BENCH_ONLY=1): no server needed, bench is the default.
+  const benchOnly = import.meta.env.VITE_BENCH_ONLY === "1";
+  const bench = params.get("bench") ?? (benchOnly ? "v01" : null);
   root.render(
     <StrictMode>
-      <div className="frame">{bench ? <Bench kind={bench} /> : <App />}</div>
+      <div className="frame">{bench ? <Bench kind={bench} switcher={benchOnly} /> : <App />}</div>
     </StrictMode>,
   );
 }

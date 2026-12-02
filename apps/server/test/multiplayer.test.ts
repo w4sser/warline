@@ -225,8 +225,32 @@ describe("TECH-1 authoritative room", () => {
     await waitFor(() => [...a.room.state.entities.values()].some((e) => e.owner === 1), 20000, "bot deploys");
   });
 
-  it("works under simulated 200 ms RTT: ack latency recorded", async () => {
-    const { a, b } = await pair({ seed: 42 }, 200);
+  it("token reuse while connected is a takeover: old socket closed, exactly one controller per seat", async () => {
+    const { url, a, b } = await pair({ seed: 4 });
+    await startMatch(a, b);
+    let oldLeftCode: number | null = null;
+    a.room.onLeave((code: number) => (oldLeftCode = code));
+    const client = new Client(url);
+    const room = await client.reconnect(a.room.reconnectionToken);
+    room.reconnection.enabled = false;
+    const a2: TestPlayer = { client, room, hello: null, priv: null, acks: [], all: [] };
+    wire(a2);
+    cleanups.push(() => room.leave());
+    await waitFor(() => oldLeftCode !== null, 3000, "old socket closed");
+    await waitFor(() => a2.hello && a2.priv, 3000, "new session gets hello/private");
+    expect(a2.hello!.slot).toBe(0);
+    // The superseded connection can no longer act; the new one can.
+    const card = groundCard(a2);
+    a.room.send("deploy", { commandId: "old", cardId: card, ...ownPoint(0) });
+    room.send("deploy", { commandId: "new", cardId: card, x: -4, z: -7 });
+    await waitFor(() => a2.acks.find((x) => x.commandId === "new"), 3000, "new ack");
+    await sleep(300);
+    expect(a.acks.find((x) => x.commandId === "old")).toBeUndefined();
+    expect(b.room.state.entities.size).toBe(1);
+  });
+
+  for (const rtt of [100, 200]) it(`works under simulated ${rtt} ms RTT: ack latency recorded`, async () => {
+    const { a, b } = await pair({ seed: 42 }, rtt);
     await startMatch(a, b);
     const card = groundCard(a);
     const t0 = Date.now();
@@ -235,7 +259,7 @@ describe("TECH-1 authoritative room", () => {
     const ackMs = Date.now() - t0;
     await waitFor(() => b.room.state.entities.size === 1, 5000, "visible on B");
     const visibleMs = Date.now() - t0;
-    console.log(`[latency 200ms RTT] ack=${ackMs}ms visibleOnOpponent=${visibleMs}ms`);
-    expect(ackMs).toBeGreaterThanOrEqual(150);
+    console.log(`[latency ${rtt}ms RTT] ack=${ackMs}ms visibleOnOpponent=${visibleMs}ms`);
+    expect(ackMs).toBeGreaterThanOrEqual(rtt * 0.75);
   });
 });

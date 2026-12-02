@@ -34,7 +34,9 @@ Validation order: schema → per-seat token bucket (10/s, burst 10) → queued �
 `apps/server/test/multiplayer.test.ts` (real server + real SDK clients): join/ready/start; deployment visible to both and private update only for owner; forged card, wrong half, NaN, out-of-bounds, on-structure, extra `slot` field, malformed, oversized, wrong type → rejected with unchanged state; duplicate id → one spawn; insufficient Supply; opponent receives no unrevealed card ids or private state (schema + all messages); unconsented drop → opponent continues → token reconnect restores slot/hand with fresh baseline; grace expiry forfeit; complete match to identical result id on both; protocol mismatch and client-supplied server options rejected; full room; bot match; 200 ms simulated RTT (ack ≈ 264 ms, opponent visible ≈ 305 ms in the recorded run).
 `tests/e2e/multiplayer.spec.ts` (two independent Playwright contexts): UI create/join by code, ready, real pointer drag-deploy, entity on both clients, page reload mid-match restores seat 0 with the match still running; UI bot match.
 
-Not yet exercised: separate physical devices over LAN, 100 ms RTT case, duplicate concurrent sessions for one seat, version mismatch through the UI, rematch (TECH-2), deployed `wss://`.
+Token reuse while the seat is connected is a **takeover**: Colyseus closes the superseded socket (code 4002) and only the new session controls the seat (tested). 100 ms and 200 ms RTT cases are tested.
+
+Not yet exercised: separate physical devices over LAN, version mismatch through the UI, rematch (TECH-2), deployed `wss://`.
 
 ## Known limitations
 No production auth/anti-cheat; guest sessions only. Security claims are limited to server authority + input validation.
