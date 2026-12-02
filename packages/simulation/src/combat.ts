@@ -48,9 +48,14 @@ function isMobile(e: Entity) {
   return e.kind === "ground" || e.kind === "helicopter";
 }
 
-/** Sorties are interception-only (TECH-4); mines/effects are not targets. */
-function isTargetableEntity(e: Entity) {
-  return e.hp > 0 && (e.kind === "ground" || e.kind === "helicopter" || e.kind === "emplacement");
+/**
+ * Mines/effects are never targets. Sorties are targetable only while in flight and only by units
+ * (dedicated AA); defensive structures never engage fixed-wing sorties (brief).
+ */
+function isTargetableEntity(e: Entity, byStructure = false) {
+  if (e.hp <= 0) return false;
+  if (e.kind === "sortie") return !byStructure && e.state === "pass";
+  return e.kind === "ground" || e.kind === "helicopter" || e.kind === "emplacement";
 }
 
 function edgeDistance(ax: number, az: number, t: { x: number; z: number }, r: number) {
@@ -72,10 +77,10 @@ function classRank(w: Weapon, cls: TargetClass): number {
   return rank;
 }
 
-function resolve(m: Match, ref: TargetRef, ax: number, az: number): Resolved | null {
+function resolve(m: Match, ref: TargetRef, ax: number, az: number, byStructure = false): Resolved | null {
   if (ref.kind === "entity") {
     const e = m.entities.get(ref.id);
-    if (!e || !isTargetableEntity(e)) return null;
+    if (!e || !isTargetableEntity(e, byStructure)) return null;
     return { ref, x: e.x, z: e.z, dist: edgeDistance(ax, az, e, e.radius), cls: e.targetClass };
   }
   const s = m.structures.find((x) => x.id === ref.id);
@@ -100,10 +105,10 @@ function better(w: Weapon, owner: Slot, c: Resolved, best: Resolved | null): boo
   return c.ref.kind === "entity" && best.ref.kind === "entity" ? c.ref.id < best.ref.id : String(c.ref.id) < String(best.ref.id);
 }
 
-function selectTarget(m: Match, owner: Slot, w: Weapon, ax: number, az: number, reach: number): Resolved | null {
+function selectTarget(m: Match, owner: Slot, w: Weapon, ax: number, az: number, reach: number, byStructure = false): Resolved | null {
   let best: Resolved | null = null;
   for (const e of m.entities.values()) {
-    if (e.owner === owner || !isTargetableEntity(e)) continue;
+    if (e.owner === owner || !isTargetableEntity(e, byStructure)) continue;
     if (!((w.damage[e.targetClass] ?? 0) > 0)) continue;
     const d = edgeDistance(ax, az, e, e.radius);
     if (d > reach) continue;
@@ -322,13 +327,13 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number> } {
   separate(m, ordered);
 
   // Attacks: decided from post-move positions; damage queued and applied simultaneously by the caller.
-  const fire = (c: Combatant, owner: Slot, ax: number, az: number) => {
+  const fire = (c: Combatant, owner: Slot, ax: number, az: number, byStructure = false) => {
     if (!c.weapon) return;
     if (c.cooldown > 0) c.cooldown--;
-    let t = c.aim ? resolve(m, c.aim, ax, az) : null;
+    let t = c.aim ? resolve(m, c.aim, ax, az, byStructure) : null;
     if (!t || t.dist > c.weapon.range || !((c.weapon.damage[t.cls] ?? 0) > 0)) {
       // Only ever lock onto something we can actually shoot right now.
-      t = selectTarget(m, owner, c.weapon, ax, az, c.weapon.range);
+      t = selectTarget(m, owner, c.weapon, ax, az, c.weapon.range, byStructure);
       c.aim = t ? t.ref : null;
     }
     if (!t || c.cooldown > 0) return;
@@ -348,7 +353,7 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number> } {
   }
   for (const s of m.structures) {
     if (s.hp <= 0 || !s.weapon) continue;
-    fire(s, s.owner, s.x, s.z);
+    fire(s, s.owner, s.x, s.z, true);
   }
 
   // Mines: one bounded vehicle-only damage event each, then consumed. A vehicle is hit by at

@@ -1,12 +1,13 @@
 # STATUS — WARLINE
 
-_Last updated: 2026-12-02 (after critic round 1). Brief: v0.7 (`docs/WARLINE_GAME_DESIGN_v0.7.md`)._
+_Last updated: 2026-12-02 (TECH-4 air). Brief: v0.7 (`docs/WARLINE_GAME_DESIGN_v0.7.md`)._
 
 ## Current milestone
 **TECH-0 — partially complete (device + native gates blocked).** **TECH-1 — automated gate passed** (local server; no separate-device test yet).
 **TECH-2 — automated gate passed after critic round 2** (combat, objectives, forward deploy, victory paths, rematch, human-vs-human and bot; 1 critical + 7 important defects found and fixed). Human playtest of the thin match pending.
 **TECH-3 — evidence complete, balance targets partly unmet** (critic round 3 withdrew the first numbers; methodology v2 and 3 simulation fixes). Pass: M01 within a ~15 s response window, M01b, M02 Strf, M05, mines vs armor, fairness. Covering Fire redesigned (owner decision: shield/suppress) → M07 situational pass. Fail/open: M02 Rifle, M05b, Bunker value, pacing (80 % tiebreaks with bots). Next decisions need human matches.
-Next: TECH-4 air (sortie strike/interception, Draken/Viggen).
+**TECH-4 — automated gate passed (critic round pending).** Sortie state machine (`packages/simulation/src/sortie.ts`): public warning (Viggen 2 s, Draken 0.8 s) → straight pass from owner's baseline → Viggen releases exactly once over the marked area (never HQ, Outposts allowed); Draken intercepts one air target within 3 m of its point during a 1.5 s hold window (strike sorties first, then sorties, then helicopters); interception before release cancels; exact-tick ties go to interception (also queued AA damage); Gepard can shoot sorties in flight, structures never. 11 new sortie tests, bot uses Draken vs announced strikes / helicopters and Viggen vs clusters. Scenarios: M03 Draken vs Hind 58 % (timing-window card: 3–6 s good, too early/late misses), Gepard vs Hind 100 %, M04 Viggen vs holding cluster 100 % (vs a moving push it mostly misses — intended telegraph). Client: strike blast ring, intercept flash, toasts.
+Next: critic round TECH-4, then TECH-5 (12-card MVP complete, human playtest).
 
 | Gate | State | Evidence |
 | --- | --- | --- |

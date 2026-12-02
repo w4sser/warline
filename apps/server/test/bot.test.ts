@@ -44,6 +44,20 @@ describe("bot commander (legal information only)", () => {
     expect(new BotCommander(1, 1, 0).decide(publicView(m), privateView(m, 1))?.cardId).toBe("antiarmor");
   });
 
+  it("intercepts an announced enemy strike with Draken at the public target marker", () => {
+    const m = started();
+    m.players[1].hand = ["draken", "rifle", "bunker", "jeep"];
+    m.players[1].supply = 6;
+    m.players[0].hand = ["viggen", "rifle", "strv121", "gepard"];
+    m.players[0].supply = 10;
+    submitCommand(m, 0, { type: "deploy", commandId: "v", cardId: "viggen", x: 2, z: 6 });
+    step(m);
+    const cmd = new BotCommander(1, 1, 0).decide(publicView(m), privateView(m, 1))!;
+    expect(cmd.cardId).toBe("draken");
+    expect(cmd.x).toBeCloseTo(2, 6);
+    expect(cmd.z).toBeCloseTo(6, 6);
+  });
+
   it("answers persistent air with Gepard and never uses ground-only cards against it", () => {
     const m = started();
     m.players[1].hand = ["gepard", "strv121", "antiarmor", "rifle"];

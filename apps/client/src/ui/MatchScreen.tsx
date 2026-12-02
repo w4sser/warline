@@ -56,6 +56,20 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
         for (const ev of events) {
           if (ev.type === "destroyed") view.spawnBoom(ev.x, ev.z, ev.cardId === "strv121" || ev.cardId === "hind" ? 1.4 : 1);
           else if (ev.type === "mine_triggered") view.spawnBoom(ev.x, ev.z, 1.2);
+          else if (ev.type === "sortie_release") {
+            // Area strike: a ring of blasts over the marked point.
+            view.spawnBoom(ev.x, ev.z, 1.6);
+            for (let k = 0; k < 4; k++) view.spawnBoom(ev.x + Math.cos(k * 1.57 + 0.4) * 1.2, ev.z + Math.sin(k * 1.57 + 0.4) * 1.2, 0.9);
+          } else if (ev.type === "intercepted") {
+            view.spawnBoom(ev.x, ev.z, 1.1);
+            const mine = ev.owner === slot;
+            const msg = ev.beforeRelease && ev.targetCard === "viggen" ? (mine ? "Strike intercepted!" : "Our strike was intercepted") : mine ? "Target intercepted" : "Air unit intercepted";
+            setToast(msg);
+            setTimeout(() => setToast(null), 1600);
+          } else if (ev.type === "sortie_missed" && ev.owner === slot) {
+            setToast(ev.reason === "cancelled" ? "Strike shot down" : "Sortie found no target");
+            setTimeout(() => setToast(null), 1600);
+          }
         }
       },
       onTick: (t) => view.setServerTick(t, tickRate),

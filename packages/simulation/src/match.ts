@@ -5,7 +5,6 @@ import {
   CONTENT_VERSION,
   HAND_SIZE,
   MATCH_RULES,
-  SORTIE,
   STRUCTURE_HP,
   STRUCTURE_WEAPONS,
   UNIT_RADIUS,
@@ -23,6 +22,7 @@ import {
 } from "@warline/content";
 import { shuffled } from "./rng.ts";
 import { combatTick, laneWaypoints, q } from "./combat.ts";
+import { initSortie, sortieDone, sortieTick } from "./sortie.ts";
 import type {
   Command,
   CommandAck,
@@ -37,7 +37,7 @@ import type {
   Structure,
 } from "./types.ts";
 
-export const SIMULATION_VERSION = "sim-0.4.0";
+export const SIMULATION_VERSION = "sim-0.5.0";
 /** Hard cap on processed command ids per player per match (a 4-min match at 10 cmd/s is 2400). */
 export const MAX_COMMANDS_PER_MATCH = 4000;
 const CHECKSUM_EVERY_TICKS = TICK_RATE; // once per second
@@ -343,16 +343,8 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
       e.expiresTick = m.tick + (bal.lifetimeTicks ?? TICK_RATE);
       break;
     case "sortie": {
-      // Entry from the owner's baseline edge, along the lane-agnostic straight line through the target.
-      e.state = "warning";
-      e.target = { x, z };
-      e.expiresTick = m.tick + SORTIE.warningTicks;
-      const fromZ = -f * (ARENA.halfLength + 2);
-      const toZ = f * (ARENA.halfLength + 2);
-      e.route = { fromX: x, fromZ, toX: x, toZ };
-      e.x = x;
-      e.z = fromZ;
-      m.events.push({ id: `warn:${e.id}`, type: "sortie_warning", entityId: e.id, owner, cardId, x, z, endsTick: e.expiresTick, tick: m.tick });
+      initSortie(m, e, x, z);
+      m.events.push({ id: `warn:${e.id}`, type: "sortie_warning", entityId: e.id, owner, cardId, x, z, endsTick: e.expiresTick!, tick: m.tick });
       break;
     }
   }
@@ -363,6 +355,7 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
 
 function updateEntities(m: Match): void {
   const { hits, shielded } = combatTick(m);
+  sortieTick(m, hits);
   // Simultaneous damage resolution (Covering Fire shield reduces damage taken; mines included).
   for (const h of hits) {
     if (h.ref.kind === "entity") {
@@ -392,8 +385,7 @@ function updateEntities(m: Match): void {
       continue;
     }
     if (e.kind === "sortie") {
-      updateSortie(m, e);
-      if (e.state === "exit" && e.expiresTick !== null && m.tick >= e.expiresTick) removed.push(e.id);
+      if (sortieDone(e)) removed.push(e.id);
     } else if (e.expiresTick !== null && m.tick >= e.expiresTick) {
       removed.push(e.id);
     }
@@ -401,29 +393,6 @@ function updateEntities(m: Match): void {
   for (const id of removed) {
     m.entities.delete(id);
     m.events.push({ id: `exp:${id}`, type: "expired", entityId: id, tick: m.tick });
-  }
-}
-
-/**
- * Sortie state machine (presentation-relevant positions only in TECH-1; attack/interception
- * resolution arrives in TECH-4): warning -> pass -> exit -> removed.
- */
-function updateSortie(m: Match, e: Entity): void {
-  const r = e.route!;
-  const total = SORTIE.passTicks + SORTIE.exitTicks;
-  if (e.state === "warning" && m.tick >= e.expiresTick!) {
-    e.state = "pass";
-    e.expiresTick = m.tick + SORTIE.passTicks;
-  } else if (e.state === "pass" && m.tick >= e.expiresTick!) {
-    e.state = "exit";
-    e.expiresTick = m.tick + SORTIE.exitTicks;
-  }
-  if (e.state === "pass" || e.state === "exit") {
-    const elapsed = e.state === "pass" ? SORTIE.passTicks - (e.expiresTick! - m.tick) : SORTIE.passTicks + SORTIE.exitTicks - (e.expiresTick! - m.tick);
-    const t = Math.min(1, elapsed / total);
-    e.x = r.fromX + (r.toX - r.fromX) * t;
-    e.z = r.fromZ + (r.toZ - r.fromZ) * t;
-    e.heading = Math.atan2(r.toX - r.fromX, r.toZ - r.fromZ);
   }
 }
 

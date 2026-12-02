@@ -72,6 +72,10 @@ export interface Entity extends Combatant {
   route: { fromX: number; fromZ: number; toX: number; toZ: number } | null;
   /** Covering Fire: ids of friendly units tagged for the boost during this effect's lifetime. */
   boostTagged?: number[];
+  /** Sortie progress along its route [0,1], and its single attack budget. */
+  progress?: number;
+  releaseAt?: number;
+  attackSpent?: boolean;
 }
 
 export interface Structure extends Combatant {
@@ -142,6 +146,9 @@ export type SimEvent =
   | { id: string; type: "destroyed"; entityId: number; owner: Slot; cardId: string; x: number; z: number; tick: number }
   | { id: string; type: "mine_triggered"; entityId: number; victimId: number; x: number; z: number; tick: number }
   | { id: string; type: "structure_destroyed"; structureId: string; owner: Slot; kind: StructureKind; tick: number }
+  | { id: string; type: "sortie_release"; entityId: number; owner: Slot; cardId: string; x: number; z: number; targets: number; tick: number }
+  | { id: string; type: "sortie_missed"; entityId: number; owner: Slot; cardId: string; reason: "no_target" | "cancelled"; tick: number }
+  | { id: string; type: "intercepted"; entityId: number; owner: Slot; by: number; targetId: number; targetCard: string; beforeRelease: boolean; x: number; z: number; tick: number }
   | { id: string; type: "sortie_warning"; entityId: number; owner: Slot; cardId: string; x: number; z: number; endsTick: number; tick: number }
   | { id: string; type: "match_end"; result: MatchResult; tick: number };
 

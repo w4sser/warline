@@ -118,6 +118,34 @@ export class BotCommander {
     const hand = priv.hand;
     const laneX = (lane: 0 | 1) => ARENA.laneX[lane];
 
+    // 0. Air: intercept an announced enemy strike (public warning marker) with Draken.
+    if (hand.includes("draken")) {
+      const incoming = pub.entities.filter((e) => e.owner !== this.slot && getCard(e.cardId)?.kind === "sortie" && getCard(e.cardId)!.role.includes("strike") && (e.state === "warning" || e.state === "pass"));
+      for (const s of incoming) {
+        const c = this.cmd("draken", s.tx, s.tz, priv);
+        if (c) return c;
+      }
+      // …or an enemy gunship over our half.
+      const heli = pub.entities.find((e) => e.owner !== this.slot && getCard(e.cardId)?.kind === "helicopter" && this.ownDepth(e.z) > 0);
+      if (heli && !hand.includes("gepard")) {
+        const c = this.cmd("draken", heli.x, heli.z, priv);
+        if (c) return c;
+      }
+    }
+    // Air: strike a valuable cluster of enemy ground units on their half with Viggen.
+    if (hand.includes("viggen") && priv.supply >= 5) {
+      const foes = pub.entities.filter((e) => e.owner !== this.slot && (getCard(e.cardId)?.kind === "ground" || getCard(e.cardId)?.kind === "emplacement") && this.ownDepth(e.z) < -ARENA.riverHalfDepth - 0.5);
+      let best: { x: number; z: number; v: number } | null = null;
+      for (const f of foes) {
+        const v = foes.filter((o) => Math.hypot(o.x - f.x, o.z - f.z) <= 2.0).reduce((a, o) => a + (CARD_BALANCE[o.cardId]?.supply ?? 1) * (o.hp / o.maxHp), 0);
+        if (!best || v > best.v) best = { x: f.x, z: f.z, v };
+      }
+      if (best && best.v >= 5) {
+        const c = this.cmd("viggen", best.x, best.z, priv);
+        if (c) return c;
+      }
+    }
+
     // 1. Respond to the biggest threat with the best counter we hold.
     for (const t of this.threats(pub)) {
       // Answer the class carrying the most value in the push, not just whatever walks in front.

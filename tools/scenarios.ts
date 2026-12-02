@@ -30,6 +30,8 @@ interface Spawn {
   z: number;
   /** Seconds after the attack starts. */
   delay?: number;
+  /** Holds position (e.g. a group sieging/defending a point) — used for strike scenarios. */
+  hold?: boolean;
 }
 
 interface Outcome {
@@ -64,7 +66,9 @@ function simulate(spawns: Spawn[], seed: number): Outcome {
   for (let t = 0; t < WINDOW_TICKS && m.phase !== "ended"; t++) {
     for (const p of pending) {
       if (p.done || t < Math.round((p.delay ?? 0) * 20)) continue;
-      spawned.push(spawnForScenario(m, p.slot, p.cardId, p.x, p.z));
+      const ent = spawnForScenario(m, p.slot, p.cardId, p.x, p.z);
+      if (p.hold) ent.speed = 0;
+      spawned.push(ent);
       spent[p.slot] += CARD_BALANCE[p.cardId]!.supply;
       if (p.slot === 1) responded = true;
       p.done = true;
@@ -201,6 +205,26 @@ const scenarios: Scenario[] = [
   })),
   { id: "M06-bunker-vs-tank", title: "Bunker (3) vs Strv 121 — armor is meant to beat a bunker", target: "informational (expected NOT favourable)", metric: "baseline", attack: [tank], response: [{ cardId: "bunker" }], delays: [0, 5] },
   ...(["jeep", "strv121"] as const).map((c): Scenario => ({ id: `M06-mines-vs-${c}`, title: `Vehicle Mines (2) vs ${c}`, target: c === "jeep" ? "informational (brief targets expensive vehicles)" : "mines beat not answering (metric: baseline)", metric: "baseline", attack: [{ slot: 0, cardId: c, x: -5.5, z: -4 }], response: [{ cardId: "mines" }], depths: [3, 4, 5.5], delays: [0, 3] })),
+  ...(["draken", "gepard"] as const).map((c): Scenario => ({
+    id: `M03-${c}-vs-hind`,
+    title: `Air counter: ${c} (${CARD_BALANCE[c]!.supply}) answers a Hind (5) pushing the lane`,
+    target: c === "draken" ? "jet hard-counters an exposed helicopter (metric: both)" : "dedicated AA answers persistent air (metric: both)",
+    attack: [{ slot: 0, cardId: "hind", x: -5.5, z: -4 }],
+    response: [{ cardId: c }],
+    depths: [3, 5, 7],
+    delays: [0, 3, 6, 9],
+  })),
+  {
+    id: "M04-viggen-vs-cluster",
+    title: "Strike: Viggen (4) on a holding Strv 121 + Rifle + AT group on its own half (e.g. defending an outpost)",
+    target: "strike beats not answering (metric: baseline); informational for timing",
+    metric: "baseline",
+    attack: [{ slot: 0, cardId: "strv121", x: -5.5, z: -6, hold: true }, { slot: 0, cardId: "rifle", x: -4.6, z: -5.4, hold: true }, { slot: 0, cardId: "antiarmor", x: -6.3, z: -5.6, hold: true }],
+    response: [{ cardId: "viggen" }],
+    xs: [-6.0, -5.5, -5.0],
+    depths: [-6.5, -5.8, -5.0],
+    delays: [0, 5],
+  },
   {
     id: "M07",
     title: "Covering Fire (2) cast on a Strv 121 + Rifle push at the bridge (no defender response)",

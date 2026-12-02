@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.4.0";
+export const BALANCE_VERSION = "bal-0.5.0";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -44,18 +44,41 @@ export const CARD_BALANCE: Record<string, CardBalance> = {
   mines: { supply: 2, hp: 1, speed: 0, lifetimeTicks: 25 * TICK_RATE, radius: 1.2 },
   gepard: { supply: 4, hp: 800, speed: 1.1 },
   hind: { supply: 5, hp: 900, speed: 1.6 },
-  viggen: { supply: 4, hp: 1, speed: 0, radius: 2.0 },
-  draken: { supply: 4, hp: 1, speed: 0, radius: 2.5 },
+  viggen: { supply: 4, hp: 160, speed: 0, radius: 2.0 },
+  draken: { supply: 4, hp: 160, speed: 0, radius: 3.0 },
   coverfire: { supply: 2, hp: 1, speed: 0, lifetimeTicks: 4 * TICK_RATE, radius: 2.4 },
   jeep: { supply: 2, hp: 420, speed: 2.2 },
 };
 
 /** Fixed-wing sortie lifecycle timings (ticks). Warning window hypothesis: 1.5–2.5 s. */
-export const SORTIE = {
-  warningTicks: 2 * TICK_RATE,
-  passTicks: Math.round(1.6 * TICK_RATE),
-  exitTicks: Math.round(0.8 * TICK_RATE),
-} as const;
+/**
+ * Fixed-wing sorties (TECH-4). Lifecycle: committed → public warning → entry from the owner's
+ * baseline → bounded attack/interception window around the marked point → release or cancelled →
+ * exit → cleanup. Game abstractions, not real aircraft capabilities. Values are hypotheses.
+ */
+export interface SortieDef {
+  role: "strike" | "intercept";
+  warningTicks: number;
+  /** m/s along the authored straight route. */
+  speed: number;
+  hp: number;
+  /** Strike: area damage per target class at the marked point (structures = Outposts only, never HQ). */
+  damage?: Partial<Record<"infantry" | "light" | "armor" | "structure", number>>;
+  /** Strike radius / interception radius around the marked point (m). */
+  radius: number;
+  /** Interceptor: half-length of the eligible window along the route around the marked point (m). */
+  windowM?: number;
+  /** Interceptor: damage to a helicopter (sorties hit before release are cancelled outright). */
+  vsHelicopter?: number;
+}
+
+export const SORTIES: Record<string, SortieDef> = {
+  viggen: { role: "strike", warningTicks: 2 * TICK_RATE, speed: 14, hp: 160, radius: 2.0, damage: { infantry: 300, light: 260, armor: 200, structure: 300 } },
+  draken: { role: "intercept", warningTicks: Math.round(0.8 * TICK_RATE), speed: 18, hp: 160, radius: 3.0, windowM: 4.0, vsHelicopter: 900 },
+};
+
+/** @deprecated kept for older callers; use SORTIES. */
+export const SORTIE = { warningTicks: 2 * TICK_RATE, passTicks: Math.round(1.6 * TICK_RATE), exitTicks: Math.round(0.8 * TICK_RATE) } as const;
 
 export function cardCost(cardId: string): number {
   const b = CARD_BALANCE[cardId];
