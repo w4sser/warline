@@ -100,7 +100,7 @@ export class NetSession {
   }
 
   async joinRoom(roomId: string, deck?: string[], name?: string) {
-    return this.connect(() => this.client.joinById(roomId.trim(), { protocolVersion: PROTOCOL_VERSION, mode: "private", ...(deck ? { deck } : {}), ...(name ? { name } : {}) }));
+    return this.connect(() => this.client.joinById(roomId.toUpperCase().replace(/[^A-Z0-9]/g, ""), { protocolVersion: PROTOCOL_VERSION, mode: "private", ...(deck ? { deck } : {}), ...(name ? { name } : {}) }));
   }
 
   /** Restore a seat after a page reload within the grace period. */

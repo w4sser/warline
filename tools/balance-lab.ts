@@ -3,7 +3,7 @@
  * Usage: npx tsx tools/balance-lab.ts [matches=20]
  * Bots find dominant/broken patterns and pacing problems; they do NOT establish fun.
  */
-import { STARTER_DECKS, type Slot } from "@warline/content";
+import { STARTER_DECKS, forwardSign, type Slot } from "@warline/content";
 import { createMatch, privateView, publicView, runReplay, setReady, step, submitCommand } from "@warline/simulation";
 import { BotCommander } from "../apps/server/src/bot.ts";
 
@@ -12,6 +12,9 @@ const rows: Record<string, unknown>[] = [];
 const tickTimes: number[] = [];
 let mismatches = 0;
 let totalStuck = 0;
+/** Where unit shots happen: shooter depth into the enemy half (m), and how many go across the river. */
+const shotDepth = new Map<number, number>();
+let shots = 0, acrossRiver = 0, atStructures = 0;
 // Each seed is played twice with the decks swapped between seats (true seat-order control).
 for (let i = 0; i < N * 2; i++) {
   const seed = 1000 + Math.floor(i / 2);
@@ -36,6 +39,14 @@ for (let i = 0; i < N * 2; i++) {
     }
     const t0 = performance.now();
     step(m);
+    for (const e of m.entities.values()) {
+      if (e.kind !== "ground" || e.shotTick !== m.tick) continue;
+      const d = Math.round(e.z * forwardSign(e.owner));
+      shotDepth.set(d, (shotDepth.get(d) ?? 0) + 1);
+      shots++;
+      if (e.aim?.kind === "structure") atStructures++;
+      else if (e.aimZ !== undefined && Math.sign(e.aimZ) !== Math.sign(e.z)) acrossRiver++;
+    }
     tickTimes.push(performance.now() - t0);
     for (const a of m.acks) if (a.status === "accepted") deploys[a.slot]!++;
     peak = Math.max(peak, m.entities.size);
@@ -60,3 +71,7 @@ const s = tickTimes.sort((a, b) => a - b);
 const caWins = rows.reduce((a, r) => a + Number(r.caWon), 0);
 console.log("reasons", reasons, "winners(slot)", wins, `Combined Arms score ${caWins}/${rows.length}`);
 console.log(`sim tick ms p50=${s[Math.floor(s.length * 0.5)]!.toFixed(3)} p95=${s[Math.floor(s.length * 0.95)]!.toFixed(3)} max=${s[s.length - 1]!.toFixed(2)}  replay mismatches=${mismatches}/${N * 2}  stuck units (≥10 s frozen while moving)=${totalStuck}`);
+
+const hist = [...shotDepth.entries()].sort((a, b) => a[0] - b[0]).map(([d, n]) => `${d >= 0 ? "+" : ""}${d}:${Math.round((100 * n) / shots)}%`).join(" ");
+console.log(`unit shots by shooter depth (m into enemy half; river at 0, enemy outposts at +9.6): ${hist}`);
+console.log(`shots across the river ${Math.round((100 * acrossRiver) / shots)}%  at structures ${Math.round((100 * atStructures) / shots)}%`);

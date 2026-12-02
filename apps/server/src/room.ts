@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { Room, ServerError, type Client } from "@colyseus/core";
 import { CONTENT_VERSION, MATCH_RULES, STARTER_DECKS, TICK_MS, TICK_RATE, type Slot } from "@warline/content";
 import {
@@ -81,6 +82,8 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
   protected hooks: RoomHooks = {};
 
   override onCreate(options: unknown) {
+    // Short, shareable join code (owner request): 5 chars, no look-alikes (0/O, 1/I/L).
+    this.roomId = allocateRoomCode();
     // Only `mode` is taken from the creating client; everything else is server-owned.
     this.mode = (options as { mode?: unknown } | undefined)?.mode === "bot" ? "bot" : "private";
     const h = this.hooks;
@@ -343,6 +346,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
 
   override onDispose() {
     globalRoomMetrics.delete(this.roomId);
+    activeRoomCodes.delete(this.roomId);
   }
 
   private onFrame(deltaMs: number) {
@@ -468,6 +472,20 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
       s.resultId = v.result.resultId;
       s.winner = v.result.winner === null ? 2 : v.result.winner;
       s.resultReason = v.result.reason;
+    }
+  }
+}
+
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const ROOM_CODE_LENGTH = 5;
+const activeRoomCodes = new Set<string>();
+function allocateRoomCode(): string {
+  for (;;) {
+    let c = "";
+    for (let i = 0; i < ROOM_CODE_LENGTH; i++) c += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
+    if (!activeRoomCodes.has(c)) {
+      activeRoomCodes.add(c);
+      return c;
     }
   }
 }

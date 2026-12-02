@@ -251,6 +251,7 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
     draw: "Equal outcome",
     tiebreak_damage: "Decided by structure damage",
     sudden_death: "Sudden death: first new structure damage",
+    tiebreak_lowest_structure: "Tiebreak: weakest structure lost",
     outposts: "More Outposts destroyed",
     overtime_outpost: "Overtime Outpost destroyed",
     hq_destroyed: "Headquarters destroyed",

@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { STARTER_DECKS } from "@warline/content";
 import { NetSession } from "../net/session.ts";
 import { MatchScreen } from "./MatchScreen.tsx";
+import { DeckPicker, useDeck } from "./DeckPicker.tsx";
 
-type DeckKey = keyof typeof STARTER_DECKS;
-const DECK_LABEL: Record<DeckKey, string> = { combinedArms: "Combined Arms", counterTempo: "Counter & Tempo" };
 
 export function App() {
   const params = useMemo(() => new URLSearchParams(location.search), []);
   const [session, setSession] = useState(() => new NetSession());
   useSyncExternalStore(session.subscribe, session.getVersion);
-  const [deck, setDeck] = useState<DeckKey>("combinedArms");
+  const deckState = useDeck();
+  const deck = deckState.deck;
   const [code, setCode] = useState(params.get("join") ?? "");
   const [name, setName] = useState(() => localStorage.getItem("warline.name") ?? "");
   const [resumeTried, setResumeTried] = useState(false);
@@ -85,23 +84,17 @@ export function App() {
       <h1 className="title">WARLINE</h1>
       <p className="subtitle">Combined-arms arena · prototype</p>
       <input className="input" style={{ maxWidth: 320, width: "100%", flex: "none" }} placeholder="Commander name" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
-      <div className="seg" role="tablist" aria-label="Deck">
-        {(Object.keys(STARTER_DECKS) as DeckKey[]).map((k) => (
-          <button key={k} className={deck === k ? "on" : ""} onClick={() => setDeck(k)}>
-            {DECK_LABEL[k]}
-          </button>
-        ))}
-      </div>
-      <button className="btn primary" data-testid="create" disabled={busy} onClick={() => session.createRoom("private", [...STARTER_DECKS[deck]], name || undefined).catch(() => {})}>
+      <DeckPicker d={deckState} />
+      <button className="btn primary" data-testid="create" disabled={busy || !deckState.valid} onClick={() => session.createRoom("private", [...deck], name || undefined).catch(() => {})}>
         Create private match
       </button>
       <div className="row">
-        <input className="input" data-testid="code" placeholder="Room code" value={code} onChange={(e) => setCode(e.target.value)} />
-        <button className="btn" style={{ width: 96 }} data-testid="join" disabled={busy || !code.trim()} onClick={() => session.joinRoom(code, [...STARTER_DECKS[deck]], name || undefined).catch(() => {})}>
+        <input className="input" data-testid="code" placeholder="Room code" maxLength={8} style={{ textTransform: "uppercase", letterSpacing: 2 }} value={code} onChange={(e) => setCode(e.target.value)} />
+        <button className="btn" style={{ width: 96 }} data-testid="join" disabled={busy || !code.trim() || !deckState.valid} onClick={() => session.joinRoom(code, [...deck], name || undefined).catch(() => {})}>
           Join
         </button>
       </div>
-      <button className="btn bot" data-testid="bot" disabled={busy} onClick={() => session.createRoom("bot", [...STARTER_DECKS[deck]], name || undefined).catch(() => {})}>
+      <button className="btn bot" data-testid="bot" disabled={busy || !deckState.valid} onClick={() => session.createRoom("bot", [...deck], name || undefined).catch(() => {})}>
         Training vs bot
       </button>
       {session.error && <p className="err">{session.error}</p>}

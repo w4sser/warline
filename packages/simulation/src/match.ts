@@ -198,9 +198,11 @@ function advancePhase(m: Match): void {
       setPhase(m, "overtime", m.tick + (m.config.timing?.overtimeTicks ?? MATCH_RULES.overtimeTicks));
     }
   } else if (m.phase === "overtime") {
-    const dmg = ([0, 1] as Slot[]).map((s) => damageDealtFraction(m, s));
-    if (dmg[0]! === dmg[1]!) endMatch(m, { winner: null, reason: "draw" });
-    else endMatch(m, { winner: dmg[0]! > dmg[1]! ? 0 : 1, reason: "tiebreak_damage" });
+    // Owner decision (CR rule): the player whose weakest surviving structure has the lower HP
+    // fraction loses. Untouched on both sides → draw.
+    const weakest = ([0, 1] as Slot[]).map((s) => Math.min(...m.structures.filter((x) => x.owner === s && x.hp > 0).map((x) => x.hp / x.maxHp)));
+    if (weakest[0]! === weakest[1]!) endMatch(m, { winner: null, reason: "draw" });
+    else endMatch(m, { winner: weakest[0]! > weakest[1]! ? 0 : 1, reason: "tiebreak_lowest_structure" });
   }
 }
 
@@ -226,7 +228,7 @@ function endMatch(m: Match, r: { winner: Slot | null; reason: MatchResult["reaso
 }
 
 export function regenInterval(m: Match): number {
-  if (m.phase === "overtime") return MATCH_RULES.regenIntervalFastTicks;
+  if (m.phase === "overtime") return MATCH_RULES.regenIntervalOvertimeTicks;
   if (m.phase === "regulation" && m.phaseEndTick - m.tick <= MATCH_RULES.fastRegenFromRemainingTicks) return MATCH_RULES.regenIntervalFastTicks;
   return MATCH_RULES.regenIntervalTicks;
 }

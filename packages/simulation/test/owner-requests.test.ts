@@ -1,7 +1,7 @@
 /** Owner requests 2026-12-02: placement snapping, Viggen anywhere, Artillery Barrage, sudden death. */
 import { describe, expect, it } from "vitest";
-import { ARENA, BARRAGE, CARD_BALANCE, STARTER_DECKS, checkPlacement, resolvePlacement } from "@warline/content";
-import { createMatch, setReady, spawnForScenario, step, submitCommand, type Match, type SimEvent } from "../src/index.ts";
+import { ARENA, BARRAGE, CARD_BALANCE, MATCH_RULES, STARTER_DECKS, checkPlacement, resolvePlacement } from "@warline/content";
+import { createMatch, privateView, setReady, spawnForScenario, step, submitCommand, type Match, type SimEvent } from "../src/index.ts";
 
 function started(): Match {
   const m = createMatch({ matchId: "own", seed: 3, decks: [[...STARTER_DECKS.combinedArms], [...STARTER_DECKS.counterTempo]] });
@@ -89,5 +89,34 @@ describe("sudden death overtime", () => {
     step(m);
     expect(m.result?.winner).toBe(0);
     expect(m.result?.reason).toBe("sudden_death");
+  });
+});
+
+describe("overtime economy and final tiebreak", () => {
+  const ot = () => {
+    const m = createMatch({ matchId: "ot", seed: 5, decks: [[...STARTER_DECKS.combinedArms], [...STARTER_DECKS.counterTempo]], timing: { regulationTicks: 40, overtimeTicks: 60 } });
+    for (const s of m.structures) s.weapon = null;
+    setReady(m, 0);
+    setReady(m, 1);
+    while (m.phase !== "overtime") step(m);
+    return m;
+  };
+  it("Supply comes twice as fast in overtime as in the last minute", () => {
+    const m = ot();
+    expect(privateView(m, 0).regenInterval).toBe(MATCH_RULES.regenIntervalOvertimeTicks);
+    expect(MATCH_RULES.regenIntervalOvertimeTicks * 2).toBeLessThanOrEqual(MATCH_RULES.regenIntervalFastTicks + 1);
+  });
+  it("after overtime, the player whose weakest structure is lower loses; untouched is a draw", () => {
+    const m = ot();
+    const op = (id: string) => m.structures.find((s) => s.id === id)!;
+    // Same total damage fraction both ways (sudden death stays tied), different weakest structure.
+    op("s0-op0").hp -= op("s0-op0").maxHp * 0.125;
+    op("s0-op1").hp -= op("s0-op1").maxHp * 0.125;
+    op("s1-op0").hp -= op("s1-op0").maxHp * 0.25;
+    while (m.phase !== "ended") step(m);
+    expect(m.result).toEqual(expect.objectContaining({ winner: 0, reason: "tiebreak_lowest_structure" }));
+    const m2 = ot();
+    while (m2.phase !== "ended") step(m2);
+    expect(m2.result?.reason).toBe("draw");
   });
 });

@@ -94,7 +94,7 @@ export interface Structure extends Combatant {
 export interface MatchResult {
   resultId: string;
   winner: Slot | null;
-  reason: "hq_destroyed" | "outposts" | "overtime_outpost" | "sudden_death" | "tiebreak_damage" | "draw" | "forfeit";
+  reason: "hq_destroyed" | "outposts" | "overtime_outpost" | "sudden_death" | "tiebreak_lowest_structure" | "tiebreak_damage" | "draw" | "forfeit";
   tick: number;
 }
 

@@ -73,6 +73,12 @@ describe("TECH-1 authoritative room", () => {
     expect(JSON.stringify(b.priv!.hand)).toBe(bPrivBefore);
   });
 
+  it("rooms get a short 5-character join code without look-alike characters", async () => {
+    const { a, b } = await pair();
+    expect(a.room.roomId).toMatch(/^[A-HJKMNP-Z2-9]{5}$/);
+    expect(b.room.roomId).toBe(a.room.roomId);
+  });
+
   it("rejects forged/illegal/malformed/duplicate commands with unchanged state", async () => {
     const { a, b } = await pair({ seed: 99 });
     await startMatch(a, b);

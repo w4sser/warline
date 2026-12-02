@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.6.0";
+export const BALANCE_VERSION = "bal-0.6.1";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -14,6 +14,8 @@ export const MATCH_RULES = {
   regenIntervalTicks: 46,
   /** 1 Supply every 1.4 s in the last minute and overtime. */
   regenIntervalFastTicks: 23,
+  /** Owner decision 2026-12-02: double Supply in sudden-death overtime (twice the last-minute rate). */
+  regenIntervalOvertimeTicks: 12,
   countdownTicks: 3 * TICK_RATE,
   regulationTicks: 180 * TICK_RATE,
   fastRegenFromRemainingTicks: 60 * TICK_RATE,
