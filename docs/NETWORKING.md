@@ -39,7 +39,9 @@ Validation order: per-seat token bucket (every deploy message, valid or not) →
 
 Token reuse while the seat is connected is a **takeover**: Colyseus closes the superseded socket (code 4002) and only the new session controls the seat (tested). 100 ms and 200 ms RTT cases are tested.
 
-Not yet exercised: separate physical devices over LAN, version mismatch through the UI, rematch (TECH-2), deployed `wss://`.
+Hosted check (2026-12-02): two SDK clients from a cloud container against `wss://warline-server.onrender.com` (Render free, Frankfurt): create/join/ready/start OK, deploy ack 133 ms, visible on opponent 163 ms.
+
+Not yet exercised: two physical phones on the hosted build, separate physical devices over LAN, version mismatch through the UI, rematch (TECH-2), deployed `wss://`.
 
 ## Known limitations
 No production auth/anti-cheat; guest sessions only. Security claims are limited to server authority + input validation.
