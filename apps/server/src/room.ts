@@ -1,0 +1,382 @@
+import { Room, ServerError, type Client } from "@colyseus/core";
+import { CONTENT_VERSION, MATCH_RULES, STARTER_DECKS, TICK_MS, TICK_RATE, type Slot } from "@warline/content";
+import {
+  SIMULATION_VERSION,
+  createMatch,
+  forfeit,
+  privateView,
+  publicView,
+  setReady,
+  step,
+  submitCommand,
+  type Match,
+  type PublicView,
+} from "@warline/simulation";
+import {
+  ClientMsg,
+  DeployCardSchema,
+  JoinOptionsSchema,
+  PingSchema,
+  PROTOCOL_VERSION,
+  ServerMsg,
+  type AckMsg,
+  type HelloMsg,
+  type JoinOptions,
+} from "@warline/protocol";
+import { EntitySchema, MatchStateSchema, PlayerSchema, StructureSchema } from "./state.ts";
+import { BotCommander } from "./bot.ts";
+import { TickMetrics, globalRoomMetrics } from "./metrics.ts";
+
+interface Seat {
+  slot: Slot;
+  sessionId: string | null;
+  name: string;
+  deck: string[];
+  isBot: boolean;
+  connected: boolean;
+  /** Token bucket for command rate limiting. */
+  tokens: number;
+}
+
+const MAX_CATCHUP_TICKS = 4;
+const COMMAND_RATE_PER_SEC = 10;
+const COMMAND_BURST = 10;
+
+/**
+ * Server-side configuration hooks (tests / dev only). NEVER read from client-supplied
+ * create/join options: clients could otherwise choose seeds or timings.
+ */
+export interface RoomHooks {
+  seed?: number;
+  reconnectSeconds?: number;
+  regulationTicks?: number;
+  overtimeTicks?: number;
+  botReactionTicks?: number;
+}
+
+export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
+  override maxMessagesPerSecond = 60;
+  override state = new MatchStateSchema();
+
+  mode: "private" | "bot" = "private";
+  seed = 0;
+  seats: [Seat | null, Seat | null] = [null, null];
+  match: Match | null = null;
+  bot: BotCommander | null = null;
+  accumulator = 0;
+  reconnectSeconds: number = MATCH_RULES.reconnectGraceSeconds;
+  timing: { regulationTicks?: number; overtimeTicks?: number } | undefined;
+  metrics = new TickMetrics(TICK_MS);
+  private lastPrivateKey: [string, string] = ["", ""];
+  private sessionSlot = new Map<string, Slot>();
+
+  /** Overridden by a server-defined subclass in tests (see app.ts). */
+  protected hooks: RoomHooks = {};
+
+  override onCreate(options: unknown) {
+    // Only `mode` is taken from the creating client; everything else is server-owned.
+    this.mode = (options as { mode?: unknown } | undefined)?.mode === "bot" ? "bot" : "private";
+    const h = this.hooks;
+    this.seed = Number.isInteger(h.seed) ? (h.seed as number) : (Math.random() * 2 ** 31) | 0;
+    if (typeof h.reconnectSeconds === "number" && h.reconnectSeconds > 0) this.reconnectSeconds = h.reconnectSeconds;
+    const timing: { regulationTicks?: number; overtimeTicks?: number } = {};
+    if (typeof h.regulationTicks === "number" && h.regulationTicks > 0) timing.regulationTicks = h.regulationTicks;
+    if (typeof h.overtimeTicks === "number" && h.overtimeTicks > 0) timing.overtimeTicks = h.overtimeTicks;
+    this.timing = Object.keys(timing).length ? timing : undefined;
+    this.maxClients = this.mode === "bot" ? 1 : 2;
+    this.state.mode = this.mode;
+    this.state.phase = "waiting";
+    this.state.winner = 255;
+    this.state.resultId = "";
+    this.state.resultReason = "";
+    this.state.tick = 0;
+    this.state.phaseRemainingTicks = 0;
+    void this.setPrivate(true); // joined by room code only
+    globalRoomMetrics.set(this.roomId, () => this.metrics.snapshot());
+
+    this.onMessage(ClientMsg.ready, (client) => this.handleReady(client));
+    this.onMessage(ClientMsg.deploy, (client, raw: unknown) => this.handleDeploy(client, raw));
+    this.onMessage(ClientMsg.leaveMatch, (client) => this.handleLeaveMatch(client));
+    this.onMessage(ClientMsg.ping, (client, raw: unknown) => {
+      const p = PingSchema.safeParse(raw);
+      if (p.success) client.send(ServerMsg.pong, { t: p.data.t, tick: this.state.tick });
+    });
+    this.onMessage("*", (client, type) => {
+      client.send(ServerMsg.error, { code: "unknown_message", message: String(type).slice(0, 32) });
+    });
+
+    this.setPatchRate(TICK_MS);
+    this.setSimulationInterval((dt) => this.onFrame(dt), TICK_MS);
+  }
+
+  override onAuth(_client: Client, options: unknown) {
+    const parsed = JoinOptionsSchema.safeParse(options);
+    if (!parsed.success) {
+      const versionIssue = parsed.error.issues.some((i) => i.path[0] === "protocolVersion");
+      throw new ServerError(versionIssue ? 426 : 400, versionIssue ? `protocol_mismatch: server=${PROTOCOL_VERSION}` : "invalid_join_options");
+    }
+    if (parsed.data.mode !== this.mode) throw new ServerError(400, "mode_mismatch");
+    if (this.match && this.match.phase !== "waiting") throw new ServerError(409, "match_in_progress");
+    return parsed.data;
+  }
+
+  override onJoin(client: Client, _options: unknown, auth: JoinOptions) {
+    const slot: Slot = this.seats[0] === null ? 0 : 1;
+    const deck = auth.deck ?? (slot === 0 ? [...STARTER_DECKS.combinedArms] : [...STARTER_DECKS.counterTempo]);
+    this.seats[slot] = { slot, sessionId: client.sessionId, name: auth.name ?? `Commander ${slot + 1}`, deck, isBot: false, connected: true, tokens: COMMAND_BURST };
+    this.sessionSlot.set(client.sessionId, slot);
+    this.syncPlayer(slot);
+
+    if (this.mode === "bot") {
+      this.seats[1] = { slot: 1, sessionId: null, name: "Training Bot", deck: [...STARTER_DECKS.counterTempo], isBot: true, connected: true, tokens: 0 };
+      this.syncPlayer(1);
+    }
+    if (this.seats[0] && this.seats[1]) this.startMatchShell();
+    this.sendHello(client, slot);
+    this.sendPrivate(slot, true);
+  }
+
+  private startMatchShell() {
+    if (this.match) return;
+    this.match = createMatch({
+      matchId: this.roomId,
+      seed: this.seed,
+      decks: [this.seats[0]!.deck, this.seats[1]!.deck],
+      ...(this.timing ? { timing: this.timing } : {}),
+    });
+    for (const st of this.match.structures) {
+      this.state.structures.set(st.id, new StructureSchema({ id: st.id, owner: st.owner, kind: st.kind, hp: st.hp, maxHp: st.maxHp }));
+    }
+    if (this.mode === "bot") {
+      this.bot = new BotCommander(1, this.seed, this.hooks.botReactionTicks ?? 30);
+      setReady(this.match, 1);
+      this.syncPlayer(1);
+    }
+    void this.lock();
+  }
+
+  private sendHello(client: Client, slot: Slot) {
+    const hello: HelloMsg = {
+      protocolVersion: PROTOCOL_VERSION,
+      contentVersion: CONTENT_VERSION,
+      simulationVersion: SIMULATION_VERSION,
+      slot,
+      mode: this.mode,
+      roomId: this.roomId,
+      tickRate: TICK_RATE,
+    };
+    client.send(ServerMsg.hello, hello);
+  }
+
+  private clientForSlot(slot: Slot): Client | undefined {
+    const sid = this.seats[slot]?.sessionId;
+    return sid ? this.clients.find((c) => c.sessionId === sid) : undefined;
+  }
+
+  private slotOf(client: Client): Slot | undefined {
+    return this.sessionSlot.get(client.sessionId);
+  }
+
+  private handleReady(client: Client) {
+    const slot = this.slotOf(client);
+    if (slot === undefined || !this.match) return;
+    setReady(this.match, slot);
+    this.syncPlayer(slot);
+  }
+
+  private handleDeploy(client: Client, raw: unknown) {
+    const slot = this.slotOf(client);
+    if (slot === undefined) return;
+    const seat = this.seats[slot]!;
+    const commandId = typeof (raw as { commandId?: unknown })?.commandId === "string" ? String((raw as { commandId: string }).commandId).slice(0, 64) : "";
+    const tick = this.state.tick;
+    const parsed = DeployCardSchema.safeParse(raw);
+    if (!parsed.success) {
+      client.send(ServerMsg.ack, { commandId, status: "rejected", reason: "invalid_coordinates", tick } satisfies AckMsg);
+      return;
+    }
+    if (seat.tokens < 1) {
+      client.send(ServerMsg.ack, { commandId, status: "rejected", reason: "rate_limited", tick } satisfies AckMsg);
+      return;
+    }
+    seat.tokens -= 1;
+    if (!this.match) {
+      client.send(ServerMsg.ack, { commandId, status: "rejected", reason: "phase", tick } satisfies AckMsg);
+      return;
+    }
+    const { commandId: id, cardId, x, z } = parsed.data;
+    submitCommand(this.match, slot, { type: "deploy", commandId: id, cardId, x, z });
+  }
+
+  private handleLeaveMatch(client: Client) {
+    const slot = this.slotOf(client);
+    if (slot === undefined) return;
+    if (this.match && this.match.phase !== "ended") {
+      forfeit(this.match, slot);
+      this.afterStep(this.match.events);
+    }
+  }
+
+  override async onDrop(client: Client) {
+    const slot = this.slotOf(client);
+    if (slot === undefined) return;
+    const seat = this.seats[slot]!;
+    seat.connected = false;
+    this.syncPlayer(slot);
+    // Clock and units continue on the server while the seat is reserved.
+    try {
+      const pending = this.allowReconnection(client, this.reconnectSeconds);
+      // Expiry rejects the deferred; Colyseus then calls onLeave, where the forfeit rule applies.
+      (pending as unknown as Promise<unknown>).catch?.(() => {});
+    } catch {
+      // Room is disposing (server shutdown): nothing to reserve.
+    }
+  }
+
+  override onReconnect(client: Client) {
+    const slot = this.slotOf(client);
+    if (slot === undefined) return;
+    const seat = this.seats[slot]!;
+    seat.connected = true;
+    this.syncPlayer(slot);
+    this.sendHello(client, slot);
+    this.sendPrivate(slot, true);
+  }
+
+  override onLeave(client: Client) {
+    const slot = this.slotOf(client);
+    if (slot === undefined) return;
+    this.sessionSlot.delete(client.sessionId);
+    const seat = this.seats[slot]!;
+    seat.connected = false;
+    seat.sessionId = null;
+    if (!this.match) {
+      // Lobby: free the seat.
+      this.seats[slot] = null;
+      this.state.players.delete(String(slot));
+      return;
+    }
+    if (this.match.phase !== "ended") {
+      // Grace expired or consented leave during a match: explicit forfeit rule.
+      forfeit(this.match, slot);
+      this.afterStep(this.match.events);
+    }
+    this.syncPlayer(slot);
+  }
+
+  override onDispose() {
+    globalRoomMetrics.delete(this.roomId);
+  }
+
+  private onFrame(deltaMs: number) {
+    if (!this.match) return;
+    this.accumulator += deltaMs;
+    let steps = 0;
+    while (this.accumulator >= TICK_MS && steps < MAX_CATCHUP_TICKS) {
+      this.accumulator -= TICK_MS;
+      steps++;
+      this.tickOnce();
+    }
+    if (this.accumulator >= TICK_MS) {
+      // Bounded catch-up: drop the backlog and record it (never an unbounded loop).
+      const dropped = Math.floor(this.accumulator / TICK_MS);
+      this.metrics.droppedTicks += dropped;
+      this.accumulator -= dropped * TICK_MS;
+    }
+  }
+
+  private tickOnce() {
+    const m = this.match!;
+    const t0 = performance.now();
+    // Token bucket refill.
+    for (const seat of this.seats) if (seat && !seat.isBot) seat.tokens = Math.min(COMMAND_BURST, seat.tokens + COMMAND_RATE_PER_SEC / TICK_RATE);
+    // Bot decides on the state it can legally observe, before the step (same queue as humans).
+    if (this.bot && m.phase !== "ended") {
+      const cmd = this.bot.decide(publicView(m), privateView(m, this.bot.slot));
+      if (cmd) submitCommand(m, this.bot.slot, { type: "deploy", commandId: cmd.commandId, cardId: cmd.cardId, x: cmd.x, z: cmd.z });
+    }
+    step(m);
+    this.afterStep(m.events);
+    this.metrics.record(performance.now() - t0);
+  }
+
+  private afterStep(events: Match["events"]) {
+    const m = this.match!;
+    for (const ack of m.acks) {
+      if (ack.slot === (this.bot?.slot ?? -1)) continue;
+      const { slot, ...rest } = ack;
+      this.clientForSlot(slot)?.send(ServerMsg.ack, rest satisfies AckMsg);
+    }
+    m.acks = [];
+    this.syncState(publicView(m));
+    if (events.length) this.broadcast(ServerMsg.events, { events });
+    m.events = [];
+    for (const s of [0, 1] as Slot[]) this.sendPrivate(s, false);
+  }
+
+  private sendPrivate(slot: Slot, force: boolean) {
+    if (!this.match) return;
+    const pv = privateView(this.match, slot);
+    const key = `${pv.hand.join(",")}|${pv.next}|${pv.supply}|${pv.regenInterval}`;
+    if (!force && key === this.lastPrivateKey[slot]) return;
+    this.lastPrivateKey[slot] = key;
+    // Targeted message to the owner only; never broadcast.
+    this.clientForSlot(slot)?.send(ServerMsg.private, pv);
+  }
+
+  private syncPlayer(slot: Slot) {
+    const seat = this.seats[slot];
+    if (!seat) return;
+    const key = String(slot);
+    let p = this.state.players.get(key);
+    if (!p) {
+      p = new PlayerSchema({ slot, name: seat.name, connected: seat.connected, ready: false, isBot: seat.isBot, outpostsDestroyed: 0 });
+      this.state.players.set(key, p);
+    }
+    p.name = seat.name;
+    p.connected = seat.connected;
+    p.isBot = seat.isBot;
+    p.ready = this.match?.players[slot].ready ?? false;
+  }
+
+  private syncState(v: PublicView) {
+    const s = this.state;
+    s.tick = v.tick;
+    s.phase = v.phase;
+    s.phaseRemainingTicks = v.phaseRemainingTicks;
+    for (const p of v.players) {
+      const ps = s.players.get(String(p.slot));
+      if (ps) {
+        ps.ready = p.ready;
+        ps.outpostsDestroyed = p.outpostsDestroyed;
+      }
+    }
+    const seen = new Set<string>();
+    for (const e of v.entities) {
+      const key = String(e.id);
+      seen.add(key);
+      let es = s.entities.get(key);
+      if (!es) {
+        es = new EntitySchema({ id: e.id, owner: e.owner, cardId: e.cardId, x: e.x, z: e.z, heading: e.heading, hp: e.hp, maxHp: e.maxHp, state: e.state, tx: e.tx, tz: e.tz, stateEndTick: e.stateEndTick });
+        s.entities.set(key, es);
+        continue;
+      }
+      es.x = e.x;
+      es.z = e.z;
+      es.heading = e.heading;
+      es.hp = e.hp;
+      es.state = e.state;
+      es.stateEndTick = e.stateEndTick;
+    }
+    for (const key of [...s.entities.keys()]) if (!seen.has(key)) s.entities.delete(key);
+    for (const st of v.structures) {
+      const ss = s.structures.get(st.id);
+      if (ss) ss.hp = st.hp;
+    }
+    if (v.result && s.resultId !== v.result.resultId) {
+      s.resultId = v.result.resultId;
+      s.winner = v.result.winner === null ? 2 : v.result.winner;
+      s.resultReason = v.result.reason;
+    }
+  }
+}

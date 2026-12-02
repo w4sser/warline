@@ -1,0 +1,134 @@
+import type { Slot, StructureKind, CardKind, UnitClass } from "@warline/content";
+
+export type Phase = "waiting" | "countdown" | "regulation" | "overtime" | "ended";
+
+export interface MatchConfig {
+  matchId: string;
+  seed: number;
+  decks: [string[], string[]];
+  /** Test/dev-only timing overrides (recorded in the replay header). */
+  timing?: { regulationTicks?: number; overtimeTicks?: number };
+}
+
+export interface PlayerState {
+  slot: Slot;
+  ready: boolean;
+  supply: number;
+  /** Ticks accumulated toward the next Supply point. */
+  regenProgress: number;
+  hand: string[];
+  /** Cycle queue: queue[0] is the "next" card. */
+  queue: string[];
+  /** Bounded dedupe memory: commandId -> outcome. */
+  recentCommands: Map<string, CommandOutcome>;
+  outpostsDestroyed: number;
+}
+
+export type EntityState = "moving" | "holding" | "warning" | "pass" | "exit" | "active";
+
+export interface Entity {
+  id: number;
+  owner: Slot;
+  cardId: string;
+  kind: CardKind;
+  unitClass: UnitClass;
+  layer: number;
+  x: number;
+  z: number;
+  /** Facing angle in radians around +Y, canonical frame (0 = +Z). */
+  heading: number;
+  hp: number;
+  maxHp: number;
+  speed: number;
+  state: EntityState;
+  lane: 0 | 1;
+  waypoints: { x: number; z: number }[];
+  spawnTick: number;
+  /** For timed entities (emplacement/mine/effect): tick at which it expires. For sorties: phase end tick. */
+  expiresTick: number | null;
+  /** Sortie target point and route. */
+  target: { x: number; z: number } | null;
+  route: { fromX: number; fromZ: number; toX: number; toZ: number } | null;
+}
+
+export interface Structure {
+  id: string;
+  owner: Slot;
+  kind: StructureKind;
+  lane: 0 | 1 | null;
+  x: number;
+  z: number;
+  hp: number;
+  maxHp: number;
+}
+
+export interface MatchResult {
+  resultId: string;
+  winner: Slot | null;
+  reason: "hq_destroyed" | "outposts" | "overtime_outpost" | "tiebreak_damage" | "draw" | "forfeit";
+  tick: number;
+}
+
+export interface DeployCommand {
+  type: "deploy";
+  commandId: string;
+  cardId: string;
+  x: number;
+  z: number;
+}
+
+export type Command = DeployCommand;
+
+export type RejectReason =
+  | "phase"
+  | "not_in_hand"
+  | "insufficient_supply"
+  | "invalid_coordinates"
+  | "out_of_bounds"
+  | "wrong_half"
+  | "river"
+  | "structure"
+  | "deploy_zone"
+  | "unknown_card"
+  | "rate_limited";
+
+export type CommandOutcome =
+  | { status: "accepted"; tick: number; entityId: number }
+  | { status: "rejected"; tick: number; reason: RejectReason };
+
+export interface CommandAck {
+  slot: Slot;
+  commandId: string;
+  /** "duplicate" = same commandId seen before; original outcome attached, state unchanged. */
+  status: "accepted" | "rejected" | "duplicate";
+  reason?: RejectReason;
+  original?: CommandOutcome;
+  tick: number;
+}
+
+/** Presentation-relevant rule events (idempotent ids). */
+export type SimEvent =
+  | { id: string; type: "phase"; phase: Phase; tick: number }
+  | { id: string; type: "deployed"; entityId: number; owner: Slot; cardId: string; x: number; z: number; tick: number }
+  | { id: string; type: "expired"; entityId: number; tick: number }
+  | { id: string; type: "sortie_warning"; entityId: number; owner: Slot; cardId: string; x: number; z: number; endsTick: number; tick: number }
+  | { id: string; type: "match_end"; result: MatchResult; tick: number };
+
+export interface ReplayRecord {
+  header: {
+    simulationVersion: string;
+    contentVersion: string;
+    matchId: string;
+    seed: number;
+    decks: [string[], string[]];
+    timing?: { regulationTicks?: number; overtimeTicks?: number };
+  };
+  /** Accepted lifecycle inputs in authoritative order. */
+  inputs: ReplayInput[];
+  checksums: { tick: number; value: number }[];
+}
+
+export type ReplayInput =
+  | { tick: number; slot: Slot; kind: "ready" }
+  | { tick: number; slot: Slot; kind: "command"; command: Command }
+  | { tick: number; slot: Slot; kind: "forfeit" };

@@ -1,0 +1,120 @@
+/**
+ * Versioned, transport-neutral wire contract. Every incoming payload is validated at
+ * runtime with these schemas; TypeScript types alone are never trusted.
+ */
+import { z } from "zod";
+import { validateDeck } from "@warline/content";
+import type { CommandAck, PrivateView, SimEvent } from "@warline/simulation";
+
+export const PROTOCOL_VERSION = 1;
+export const ROOM_NAME = "warline";
+
+const finite = z.number().refine(Number.isFinite, "must be finite");
+
+export const JoinOptionsSchema = z
+  .object({
+    protocolVersion: z.literal(PROTOCOL_VERSION),
+    mode: z.enum(["private", "bot"]),
+    name: z.string().trim().min(1).max(24).optional(),
+    deck: z.array(z.string().max(32)).length(8).refine(validateDeck, "invalid deck").optional(),
+  })
+  .strict();
+export type JoinOptions = z.infer<typeof JoinOptionsSchema>;
+
+/** Client -> server messages. */
+export const ClientMsg = {
+  ready: "ready",
+  deploy: "deploy",
+  leaveMatch: "leave_match",
+  /** Diagnostics only (RTT). Never authority. */
+  ping: "ping",
+} as const;
+
+export const DeployCardSchema = z
+  .object({
+    commandId: z.string().min(1).max(64),
+    cardId: z.string().min(1).max(32),
+    x: finite,
+    z: finite,
+    /** Client tick hint: diagnostics only. */
+    clientTick: z.number().int().nonnegative().optional(),
+  })
+  .strict();
+export type DeployCardMsg = z.infer<typeof DeployCardSchema>;
+
+export const PingSchema = z.object({ t: finite }).strict();
+export const EmptySchema = z.object({}).strict().optional();
+
+/** Server -> client messages. */
+export const ServerMsg = {
+  hello: "hello",
+  private: "private",
+  ack: "ack",
+  events: "events",
+  pong: "pong",
+  error: "error",
+} as const;
+
+export interface HelloMsg {
+  protocolVersion: number;
+  contentVersion: string;
+  simulationVersion: string;
+  slot: 0 | 1;
+  mode: "private" | "bot";
+  roomId: string;
+  tickRate: number;
+}
+export type PrivateMsg = PrivateView;
+export type AckMsg = Omit<CommandAck, "slot">;
+export interface EventsMsg {
+  events: SimEvent[];
+}
+export interface ErrorMsg {
+  code: string;
+  message: string;
+}
+
+/** Public synchronized state shape (mirrors the server's Colyseus schema). */
+export interface PublicPlayerState {
+  slot: number;
+  name: string;
+  connected: boolean;
+  ready: boolean;
+  isBot: boolean;
+  outpostsDestroyed: number;
+}
+export interface PublicEntityState {
+  id: number;
+  owner: number;
+  cardId: string;
+  x: number;
+  z: number;
+  heading: number;
+  hp: number;
+  maxHp: number;
+  state: string;
+  tx: number;
+  tz: number;
+  stateEndTick: number;
+}
+export interface PublicStructureState {
+  id: string;
+  owner: number;
+  kind: string;
+  hp: number;
+  maxHp: number;
+}
+export interface PublicMatchState {
+  tick: number;
+  phase: string;
+  phaseRemainingTicks: number;
+  mode: string;
+  players: Map<string, PublicPlayerState>;
+  entities: Map<string, PublicEntityState>;
+  structures: Map<string, PublicStructureState>;
+  resultId: string;
+  winner: number;
+  resultReason: string;
+}
+
+export type { CommandAck, PrivateView, SimEvent };
