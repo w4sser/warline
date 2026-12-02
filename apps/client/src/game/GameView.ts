@@ -1,0 +1,598 @@
+/**
+ * Three.js presentation of authoritative state. Never owns gameplay: it only renders
+ * server-derived public state (interpolated) plus local, provisional input feedback.
+ */
+import * as THREE from "three";
+import { ARENA, CARD_BALANCE, getCard } from "@warline/content";
+import { buildArena, type ArenaHandles } from "./arena.ts";
+import { UNIT_MODELS, chevron, rotorDisc, teamRing } from "./models.ts";
+import { TEAM_COLOR } from "./palette.ts";
+import { FrameStats } from "./perf.ts";
+
+export interface RenderEntity {
+  id: number;
+  owner: number;
+  cardId: string;
+  x: number;
+  z: number;
+  heading: number;
+  hp: number;
+  maxHp: number;
+  state: string;
+  tx: number;
+  tz: number;
+  stateEndTick: number;
+}
+
+interface Sample {
+  t: number;
+  x: number;
+  z: number;
+  h: number;
+}
+
+interface UnitVisual {
+  data: RenderEntity;
+  samples: Sample[];
+  root: THREE.Group;
+  body: THREE.Mesh | null;
+  rotor: THREE.Mesh | null;
+  ring: THREE.Mesh;
+  marker: THREE.Mesh;
+  zone: THREE.Mesh | null;
+  route: THREE.Line | null;
+  altitude: number;
+  footprint: number;
+  bornAt: number;
+  rx: number;
+  rz: number;
+}
+
+export interface ViewLayout {
+  /** Fraction of viewport height covered by the top HUD. */
+  top: number;
+  /** Fraction of viewport height covered by the bottom card area. */
+  bottom: number;
+}
+
+const INTERP_DELAY_MS = 110;
+/** Brief: start at 70–80° downward; validate on real phones. */
+const PITCH_DEG = 70;
+/** Ground rectangle that must always be visible (arena + small margin), metres. */
+const VIEW_W = ARENA.halfWidth * 2 + 1.2;
+const VIEW_L = ARENA.halfLength * 2 + 1.0;
+const MAX_BARS = 160;
+const MAX_SHADOWS = 160;
+
+export class GameView {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+  readonly stats = new FrameStats();
+  private readonly material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  private arena: ArenaHandles | null = null;
+  private units = new Map<number, UnitVisual>();
+  private structureHp = new Map<string, { hp: number; max: number }>();
+  private geoCache = new Map<string, THREE.BufferGeometry>();
+  private bars: { bg: THREE.InstancedMesh; fill: THREE.InstancedMesh };
+  private shadows: THREE.InstancedMesh;
+  private preview: THREE.Group;
+  private previewRing: THREE.Mesh;
+  private previewGhost: THREE.Mesh | null = null;
+  private previewCard: string | null = null;
+  private pending = new Map<string, THREE.Mesh>();
+  private puffs: { mesh: THREE.Mesh; t0: number }[] = [];
+  private raf = 0;
+  private running = false;
+  private localSlot: 0 | 1 = 0;
+  private layout: ViewLayout = { top: 0.08, bottom: 0.19 };
+  private serverTick = 0;
+  private serverTickAt = 0;
+  private tickRate = 20;
+  private raycaster = new THREE.Raycaster();
+  private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  private tmpM = new THREE.Matrix4();
+  private tmpV = new THREE.Vector3();
+  private tmpQ = new THREE.Quaternion();
+  private tmpS = new THREE.Vector3();
+  private tmpC = new THREE.Color();
+  private resizeObserver: ResizeObserver;
+  contextLost = false;
+  onContextChange: ((lost: boolean) => void) | null = null;
+
+  constructor(readonly canvas: HTMLCanvasElement, opts: { localSlot: 0 | 1; layout?: ViewLayout; pixelRatioCap?: number }) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.pixelRatioCap ?? 1.5));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.scene.background = new THREE.Color(0x6f8a4c);
+    if (opts.layout) this.layout = opts.layout;
+    this.localSlot = opts.localSlot;
+
+    // One warm key light + cool ambient fill; no shadow maps (blob shadows instead).
+    this.scene.add(new THREE.HemisphereLight(0xeef3f7, 0x7a8a5e, 2.4));
+    const sun = new THREE.DirectionalLight(0xfff0d2, 2.6);
+    sun.position.set(-5, 14, -7);
+    this.scene.add(sun);
+
+    const barGeo = new THREE.PlaneGeometry(1, 1);
+    this.bars = {
+      bg: new THREE.InstancedMesh(barGeo, new THREE.MeshBasicMaterial({ color: 0x1b1f22, depthTest: false, transparent: true, opacity: 0.85 }), MAX_BARS),
+      // Both bar layers are transparent so renderOrder (bg 10, fill 11) is honoured within one list.
+      fill: new THREE.InstancedMesh(barGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 1 }), MAX_BARS),
+    };
+    for (const b of [this.bars.bg, this.bars.fill]) {
+      b.renderOrder = 10;
+      b.frustumCulled = false;
+      b.count = 0;
+      this.scene.add(b);
+    }
+    this.bars.fill.renderOrder = 11;
+    this.bars.fill.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BARS * 3), 3);
+
+    const shadowGeo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
+    this.shadows = new THREE.InstancedMesh(shadowGeo, new THREE.MeshBasicMaterial({ color: 0x1d2414, transparent: true, opacity: 0.3, depthWrite: false }), MAX_SHADOWS);
+    this.shadows.frustumCulled = false;
+    this.shadows.count = 0;
+    this.shadows.renderOrder = 1;
+    this.scene.add(this.shadows);
+
+    this.preview = new THREE.Group();
+    this.previewRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.05, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }));
+    this.previewRing.position.y = 0.05;
+    this.preview.add(this.previewRing);
+    this.preview.visible = false;
+    this.scene.add(this.preview);
+
+    this.rebuildArena();
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(canvas);
+    this.resize();
+
+    canvas.addEventListener("webglcontextlost", this.onLost);
+    canvas.addEventListener("webglcontextrestored", this.onRestored);
+  }
+
+  private onLost = (e: Event) => {
+    e.preventDefault();
+    this.contextLost = true;
+    this.onContextChange?.(true);
+  };
+  private onRestored = () => {
+    this.contextLost = false;
+    this.onContextChange?.(false);
+  };
+
+  setLocalSlot(slot: 0 | 1) {
+    if (slot === this.localSlot && this.arena) return;
+    this.localSlot = slot;
+    this.rebuildArena();
+    for (const u of this.units.values()) this.restyleUnit(u);
+    this.resize();
+  }
+
+  setLayout(layout: ViewLayout) {
+    this.layout = layout;
+    this.resize();
+  }
+
+  setServerTick(tick: number, tickRate: number) {
+    this.serverTick = tick;
+    this.serverTickAt = performance.now();
+    this.tickRate = tickRate;
+  }
+
+  private estServerTick(): number {
+    return this.serverTick + ((performance.now() - this.serverTickAt) / 1000) * this.tickRate;
+  }
+
+  private rebuildArena() {
+    if (this.arena) {
+      this.scene.remove(this.arena.group);
+      this.arena.group.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.geometry) m.geometry.dispose();
+      });
+    }
+    this.arena = buildArena(this.material, this.localSlot);
+    this.scene.add(this.arena.group);
+  }
+
+  /** Camera: fixed near-top-down orthographic, own side at the bottom, no pan/zoom/shake. */
+  resize() {
+    const w = this.canvas.clientWidth || 1;
+    const h = this.canvas.clientHeight || 1;
+    this.renderer.setSize(w, h, false);
+    const pitch = THREE.MathUtils.degToRad(PITCH_DEG);
+    const bandH = h * (1 - this.layout.top - this.layout.bottom);
+    // World units per pixel: fit the arena width and its foreshortened length into the battlefield band.
+    const needH = VIEW_L * Math.sin(pitch) + 1.6 * Math.cos(pitch);
+    const upp = Math.max(needH / bandH, VIEW_W / w);
+    const centerFromTop = h * this.layout.top + bandH / 2;
+    this.camera.left = (-w / 2) * upp;
+    this.camera.right = (w / 2) * upp;
+    this.camera.top = centerFromTop * upp;
+    this.camera.bottom = -(h - centerFromTop) * upp;
+    const dist = 60;
+    const back = this.localSlot === 0 ? -1 : 1;
+    this.camera.position.set(0, Math.sin(pitch) * dist, back * Math.cos(pitch) * dist);
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(0, 0, 0);
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** Pointer -> canonical arena coordinates (camera is rotated per slot, coordinates never are). */
+  screenToWorld(clientX: number, clientY: number): { x: number; z: number } | null {
+    const r = this.canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hit = this.raycaster.ray.intersectPlane(this.groundPlane, this.tmpV);
+    return hit ? { x: hit.x, z: hit.z } : null;
+  }
+
+  /** Canonical arena point -> client pixel coordinates (tests, tutorials, UI anchoring). */
+  worldToScreen(x: number, z: number, y = 0): { x: number; y: number } {
+    const r = this.canvas.getBoundingClientRect();
+    const v = new THREE.Vector3(x, y, z).project(this.camera);
+    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+  }
+
+  private geometryFor(cardId: string): THREE.BufferGeometry {
+    let g = this.geoCache.get(cardId);
+    if (!g) {
+      g = UNIT_MODELS[cardId]?.geometry() ?? new THREE.BoxGeometry(1, 1, 1);
+      this.geoCache.set(cardId, g);
+    }
+    return g;
+  }
+
+  private teamColor(owner: number) {
+    return TEAM_COLOR[owner === this.localSlot ? 0 : 1];
+  }
+
+  upsertEntity(e: RenderEntity, now = performance.now()) {
+    let u = this.units.get(e.id);
+    if (!u) {
+      u = this.createUnit(e, now);
+      this.units.set(e.id, u);
+      this.spawnPuff(e.x, e.z, this.teamColor(e.owner));
+    }
+    const prevState = u.data.state;
+    u.data = { ...e };
+    const last = u.samples[u.samples.length - 1];
+    if (!last || last.x !== e.x || last.z !== e.z || last.h !== e.heading) {
+      u.samples.push({ t: now, x: e.x, z: e.z, h: e.heading });
+      if (u.samples.length > 8) u.samples.shift();
+    }
+    if (prevState !== e.state) this.restyleUnit(u);
+  }
+
+  removeEntity(id: number) {
+    const u = this.units.get(id);
+    if (!u) return;
+    this.removeEntityExtras(u);
+    for (const extra of [u.zone, u.route]) {
+      if (!extra) continue;
+      extra.geometry.dispose();
+      (extra.material as THREE.Material).dispose();
+    }
+    this.scene.remove(u.root);
+    u.root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.material && (m as THREE.Mesh).userData.ownMaterial) (m.material as THREE.Material).dispose();
+      if (m.userData.ownGeometry) m.geometry.dispose();
+    });
+    this.units.delete(id);
+  }
+
+  clearEntities() {
+    for (const id of [...this.units.keys()]) this.removeEntity(id);
+  }
+
+  setStructureHp(id: string, hp: number, max: number) {
+    this.structureHp.set(id, { hp, max });
+  }
+
+  private createUnit(e: RenderEntity, now: number): UnitVisual {
+    const spec = UNIT_MODELS[e.cardId];
+    const root = new THREE.Group();
+    const card = getCard(e.cardId);
+    let body: THREE.Mesh | null = null;
+    if (card && card.kind !== "effect") {
+      body = new THREE.Mesh(this.geometryFor(e.cardId), this.material);
+      root.add(body);
+    }
+    let rotor: THREE.Mesh | null = null;
+    if (spec?.rotor && body) {
+      rotor = new THREE.Mesh(rotorDisc(spec.rotor.radius), this.material);
+      rotor.userData.ownGeometry = true;
+      rotor.position.set(0, spec.rotor.y, spec.rotor.z);
+      body.add(rotor);
+    }
+    const footprint = spec?.footprint ?? 1;
+    const ring = new THREE.Mesh(teamRing(0xffffff, footprint), new THREE.MeshBasicMaterial({ color: this.teamColor(e.owner), transparent: true, opacity: 0.6, depthWrite: false }));
+    ring.userData.ownGeometry = true;
+    ring.userData.ownMaterial = true;
+    ring.position.y = 0.04;
+    ring.renderOrder = 2;
+    const marker = new THREE.Mesh(chevron(0xffffff), new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, depthTest: false }));
+    marker.userData.ownGeometry = true;
+    marker.userData.ownMaterial = true;
+    marker.renderOrder = 12;
+    root.add(ring);
+    this.scene.add(marker);
+    root.add(marker);
+    let zone: THREE.Mesh | null = null;
+    const bal = CARD_BALANCE[e.cardId];
+    if (card && (card.kind === "mine" || card.kind === "effect" || card.kind === "sortie") && bal?.radius) {
+      zone = new THREE.Mesh(
+        new THREE.RingGeometry(bal.radius * 0.9, bal.radius, 40).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: this.teamColor(e.owner), transparent: true, opacity: 0.75, depthWrite: false }),
+      );
+      zone.userData.ownGeometry = true;
+      zone.userData.ownMaterial = true;
+      zone.renderOrder = 3;
+      zone.position.set(e.tx, 0.06, e.tz);
+      this.scene.add(zone);
+    }
+    this.scene.add(root);
+    root.position.set(e.x, spec?.altitude ?? 0, e.z);
+    const u: UnitVisual = { data: { ...e }, samples: [{ t: now, x: e.x, z: e.z, h: e.heading }], root, body, rotor, ring, marker, zone, route: null, altitude: spec?.altitude ?? 0, footprint, bornAt: now, rx: e.x, rz: e.z };
+    if (zone) {
+      // Zone lives in world space independent of the unit transform.
+      root.userData.zone = zone;
+    }
+    this.restyleUnit(u);
+    return u;
+  }
+
+  private restyleUnit(u: UnitVisual) {
+    const col = this.teamColor(u.data.owner);
+    (u.ring.material as THREE.MeshBasicMaterial).color.setHex(col);
+    // Marker geometry carries the team colour; own = up-pointing, enemy = down-pointing (shape cue).
+    u.marker.geometry.dispose();
+    u.marker.geometry = chevron(col, u.data.owner === this.localSlot);
+    if (u.zone) (u.zone.material as THREE.MeshBasicMaterial).color.setHex(col);
+    const card = getCard(u.data.cardId);
+    if (card?.kind === "sortie") {
+      const flying = u.data.state === "pass" || u.data.state === "exit";
+      if (u.body) u.body.visible = flying;
+      u.ring.visible = false;
+      u.marker.visible = flying;
+      if (u.zone) u.zone.visible = u.data.state === "warning" || u.data.state === "pass";
+      if (!u.route && u.data.state === "warning") {
+        const pts = [new THREE.Vector3(u.data.tx, 0.07, u.data.z), new THREE.Vector3(u.data.tx, 0.07, u.data.tz)];
+        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: col, dashSize: 0.6, gapSize: 0.4 }));
+        line.computeLineDistances();
+        line.userData.ownGeometry = true;
+        line.userData.ownMaterial = true;
+        this.scene.add(line);
+        u.route = line;
+      }
+      if (u.route && u.data.state !== "warning") {
+        this.scene.remove(u.route);
+        u.route.geometry.dispose();
+        (u.route.material as THREE.Material).dispose();
+        u.route = null;
+      }
+    } else if (card?.kind === "effect") {
+      u.ring.visible = false;
+      u.marker.visible = false;
+    }
+  }
+
+  removeEntityExtras(u: UnitVisual) {
+    if (u.zone) this.scene.remove(u.zone);
+    if (u.route) this.scene.remove(u.route);
+  }
+
+  setPreview(cardId: string | null, x = 0, z = 0, valid = false) {
+    if (!cardId) {
+      this.preview.visible = false;
+      return;
+    }
+    if (cardId !== this.previewCard) {
+      if (this.previewGhost) this.preview.remove(this.previewGhost);
+      this.previewGhost = null;
+      const card = getCard(cardId);
+      if (card && card.kind !== "effect" && card.kind !== "sortie") {
+        const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false });
+        this.previewGhost = new THREE.Mesh(this.geometryFor(cardId), mat);
+        this.previewGhost.position.y = UNIT_MODELS[cardId]?.altitude ?? 0;
+        this.preview.add(this.previewGhost);
+      }
+      const r = CARD_BALANCE[cardId]?.radius ?? UNIT_MODELS[cardId]?.footprint ?? 1;
+      this.previewRing.scale.setScalar(r);
+      this.previewCard = cardId;
+    }
+    this.preview.visible = true;
+    this.preview.position.set(x, 0, z);
+    this.preview.rotation.y = this.localSlot === 0 ? 0 : Math.PI;
+    const c = valid ? 0xffffff : 0xff3b30;
+    (this.previewRing.material as THREE.MeshBasicMaterial).color.setHex(c);
+    if (this.previewGhost) (this.previewGhost.material as THREE.MeshBasicMaterial).color.setHex(valid ? 0xffffff : 0xff6a5f);
+  }
+
+  addPending(commandId: string, x: number, z: number) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.7, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false }));
+    m.position.set(x, 0.08, z);
+    this.scene.add(m);
+    this.pending.set(commandId, m);
+  }
+
+  resolvePending(commandId: string) {
+    const m = this.pending.get(commandId);
+    if (!m) return;
+    this.scene.remove(m);
+    m.geometry.dispose();
+    (m.material as THREE.Material).dispose();
+    this.pending.delete(commandId);
+  }
+
+  private spawnPuff(x: number, z: number, color: number) {
+    let p = this.puffs.find((q) => !q.mesh.visible);
+    if (!p) {
+      if (this.puffs.length >= 12) return;
+      const mesh = new THREE.Mesh(new THREE.RingGeometry(0.6, 1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, depthWrite: false }));
+      mesh.renderOrder = 4;
+      this.scene.add(mesh);
+      p = { mesh, t0: 0 };
+      this.puffs.push(p);
+    }
+    p.mesh.visible = true;
+    (p.mesh.material as THREE.MeshBasicMaterial).color.setHex(color);
+    p.mesh.position.set(x, 0.07, z);
+    p.t0 = performance.now();
+  }
+
+  start() {
+    if (this.running) return;
+    this.running = true;
+    const loop = (t: number) => {
+      if (!this.running) return;
+      this.raf = requestAnimationFrame(loop);
+      this.frame(t);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  stop() {
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+  }
+
+  private interpolate(u: UnitVisual, renderT: number) {
+    const s = u.samples;
+    // Drop samples we no longer need (keep one older than renderT).
+    while (s.length > 2 && s[1]!.t <= renderT) s.shift();
+    const a = s[0]!;
+    const b = s[1];
+    if (!b || renderT <= a.t) {
+      u.rx = a.x;
+      u.rz = a.z;
+      return a.h;
+    }
+    const k = Math.min(1, (renderT - a.t) / Math.max(1, b.t - a.t));
+    u.rx = a.x + (b.x - a.x) * k;
+    u.rz = a.z + (b.z - a.z) * k;
+    let dh = b.h - a.h;
+    if (dh > Math.PI) dh -= Math.PI * 2;
+    if (dh < -Math.PI) dh += Math.PI * 2;
+    return a.h + dh * k;
+  }
+
+  private frame(t: number) {
+    const now = performance.now();
+    const renderT = now - INTERP_DELAY_MS;
+    const camQ = this.camera.quaternion;
+    let bars = 0;
+    let shadows = 0;
+    const camUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camQ);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camQ);
+    /** Bars sit above the object in SCREEN space (camera up), so they never hide under it. */
+    const pushBar = (gx: number, gy: number, gz: number, w: number, ratio: number, color: number, lift: number) => {
+      if (bars >= MAX_BARS) return;
+      const h = 0.3;
+      const x = gx + camUp.x * lift;
+      const y = gy + camUp.y * lift;
+      const z = gz + camUp.z * lift;
+      this.tmpM.compose(this.tmpV.set(x, y, z), camQ, this.tmpS.set(w + 0.12, h + 0.12, 1));
+      this.bars.bg.setMatrixAt(bars, this.tmpM);
+      const fw = Math.max(0.001, w * ratio);
+      // Left-align fill along camera right vector.
+      const off = (w - fw) / 2;
+      this.tmpM.compose(this.tmpV.set(x - right.x * off, y - right.y * off, z - right.z * off), camQ, this.tmpS.set(fw, h, 1));
+      this.bars.fill.setMatrixAt(bars, this.tmpM);
+      this.bars.fill.setColorAt(bars, this.tmpC.setHex(color));
+      bars++;
+    };
+    const pushShadow = (x: number, z: number, r: number, opacity = 1) => {
+      if (shadows >= MAX_SHADOWS) return;
+      this.tmpQ.identity();
+      this.tmpM.compose(this.tmpV.set(x, 0.03, z), this.tmpQ, this.tmpS.set(r * opacity, 1, r * opacity));
+      this.shadows.setMatrixAt(shadows++, this.tmpM);
+    };
+
+    for (const u of this.units.values()) {
+      const h = this.interpolate(u, renderT);
+      const card = getCard(u.data.cardId);
+      let y = u.altitude;
+      if (card?.kind === "helicopter") y += Math.sin(now / 420 + u.data.id) * 0.08;
+      u.root.position.set(u.rx, 0, u.rz);
+      if (u.body) {
+        u.body.position.y = y;
+        u.body.rotation.y = h;
+        if (card?.kind === "helicopter") u.body.rotation.z = Math.sin(now / 900 + u.data.id) * 0.04;
+      }
+      if (u.rotor) u.rotor.rotation.y = now / 45;
+      // Ownership chevron at the left end of the health bar, facing the camera (shape + colour cue).
+      const lift = u.footprint + 0.55 + y * 0.35;
+      const barW = 1.5;
+      u.marker.position.set(camUp.x * lift - right.x * (barW / 2 + 0.45), y + camUp.y * lift - right.y * (barW / 2 + 0.45), camUp.z * lift - right.z * (barW / 2 + 0.45));
+      u.marker.quaternion.copy(camQ);
+      if (this.localSlot === 1) u.marker.rotateZ(0); // chevron orientation is screen-relative already
+      if (u.zone && card?.kind === "sortie") {
+        const pulse = 0.75 + 0.25 * Math.sin(now / 120);
+        (u.zone.material as THREE.MeshBasicMaterial).opacity = u.data.state === "warning" ? pulse : 0.5;
+      }
+      const flying = card?.kind === "sortie" ? u.data.state === "pass" || u.data.state === "exit" : true;
+      if (u.body && flying && card?.kind !== "effect") {
+        // Air units cast a small separate grounding shadow.
+        pushShadow(u.rx + (u.altitude > 0 ? 0.6 : 0), u.rz + (u.altitude > 0 ? 0.4 : 0), u.footprint * (u.altitude > 0 ? 0.75 : 1.05), 1);
+      }
+      if (u.body && u.data.maxHp > 1 && card?.kind !== "sortie" && card?.kind !== "mine") {
+        pushBar(u.rx, y, u.rz, barW, Math.max(0, u.data.hp / u.data.maxHp), this.teamColor(u.data.owner), lift);
+      }
+    }
+    if (this.arena) {
+      for (const [id, mesh] of this.arena.structures) {
+        const s = this.structureHp.get(id);
+        if (!s) continue;
+        const owner = id.startsWith("s0") ? 0 : 1;
+        const isHq = id.endsWith("hq");
+        pushBar(mesh.position.x, isHq ? 2.6 : 1.9, mesh.position.z, isHq ? 3.0 : 2.2, Math.max(0, s.hp / s.max), this.teamColor(owner), isHq ? 2.2 : 1.6);
+      }
+    }
+    this.bars.bg.count = bars;
+    this.bars.fill.count = bars;
+    this.bars.bg.instanceMatrix.needsUpdate = true;
+    this.bars.fill.instanceMatrix.needsUpdate = true;
+    if (this.bars.fill.instanceColor) this.bars.fill.instanceColor.needsUpdate = true;
+    this.shadows.count = shadows;
+    this.shadows.instanceMatrix.needsUpdate = true;
+
+    for (const p of this.puffs) {
+      if (!p.mesh.visible) continue;
+      const k = (now - p.t0) / 500;
+      if (k >= 1) {
+        p.mesh.visible = false;
+        continue;
+      }
+      p.mesh.scale.setScalar(0.6 + k * 1.6);
+      (p.mesh.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - k);
+    }
+    for (const m of this.pending.values()) m.scale.setScalar(0.9 + 0.15 * Math.sin(now / 90));
+    if (this.preview.visible) this.previewRing.rotation.y = now / 800;
+    void this.estServerTick;
+
+    if (!this.contextLost) this.renderer.render(this.scene, this.camera);
+    const info = this.renderer.info.render;
+    this.stats.record(t, info.calls, info.triangles);
+  }
+
+  dispose() {
+    this.stop();
+    this.resizeObserver.disconnect();
+    this.canvas.removeEventListener("webglcontextlost", this.onLost);
+    this.canvas.removeEventListener("webglcontextrestored", this.onRestored);
+    this.clearEntities();
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
+      else mat?.dispose();
+    });
+    for (const g of this.geoCache.values()) g.dispose();
+    this.renderer.dispose();
+  }
+}

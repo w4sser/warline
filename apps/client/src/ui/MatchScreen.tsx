@@ -1,0 +1,230 @@
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent } from "react";
+import { CARD_BALANCE, checkPlacement, type Slot } from "@warline/content";
+import { GameView } from "../game/GameView.ts";
+import { portraitFor } from "../game/portraits.ts";
+import type { NetSession } from "../net/session.ts";
+import { Hud, formatTicks } from "./Hud.tsx";
+
+const LAYOUT = { top: 0.08, bottom: 0.19 };
+const REASONS: Record<string, string> = {
+  insufficient_supply: "Not enough Supply",
+  not_in_hand: "Card not in hand",
+  wrong_half: "Deploy on your own side",
+  deploy_zone: "Outside the deployment area",
+  structure: "Blocked by a structure",
+  river: "Cannot deploy in the river",
+  out_of_bounds: "Outside the arena",
+  phase: "Match not running",
+  invalid_coordinates: "Invalid placement",
+  rate_limited: "Too many commands",
+};
+
+interface Drag {
+  cardId: string;
+  pointerId: number;
+  sx: number;
+  sy: number;
+  moved: boolean;
+  x: number;
+  y: number;
+}
+
+export function MatchScreen({ session, onExit, showPerf }: { session: NetSession; onExit: () => void; showPerf: boolean }) {
+  useSyncExternalStore(session.subscribe, session.getVersion);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const viewRef = useRef<GameView | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [perfText, setPerfText] = useState("");
+  const [, force] = useState(0);
+  const slot = (session.hello?.slot ?? 0) as Slot;
+  const tickRate = session.hello?.tickRate ?? 20;
+
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const view = new GameView(canvas, { localSlot: slot, layout: LAYOUT });
+    viewRef.current = view;
+    session.setListener({
+      onEntity: (e) => view.upsertEntity({ id: e.id, owner: e.owner, cardId: e.cardId, x: e.x, z: e.z, heading: e.heading, hp: e.hp, maxHp: e.maxHp, state: e.state, tx: e.tx, tz: e.tz, stateEndTick: e.stateEndTick }),
+      onEntityRemoved: (id) => view.removeEntity(id),
+      onStructure: (id, hp, max) => view.setStructureHp(id, hp, max),
+      onTick: (t) => view.setServerTick(t, tickRate),
+      onAck: (a) => {
+        view.resolvePending(a.commandId);
+        if (a.status === "rejected") {
+          setToast(REASONS[a.reason ?? ""] ?? "Rejected");
+          setTimeout(() => setToast(null), 1600);
+        }
+      },
+    });
+    view.start();
+    (window as unknown as { __warline: unknown }).__warline = { view, session, stats: () => view.stats.snapshot() };
+    const timer = setInterval(() => force((n) => n + 1), 250);
+    return () => {
+      clearInterval(timer);
+      session.setListener({});
+      view.dispose();
+      viewRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    viewRef.current?.setLocalSlot(slot);
+  }, [slot]);
+
+  useEffect(() => {
+    if (!showPerf) return;
+    const t = setInterval(() => {
+      const s = viewRef.current?.stats.snapshot();
+      if (s) setPerfText(`fps ${s.fps.toFixed(0)}  p50 ${s.p50.toFixed(1)}ms  p95 ${s.p95.toFixed(1)}ms\ncalls ${s.calls}  tris ${(s.triangles / 1000).toFixed(1)}k\nrtt ${session.rttMs?.toFixed(0) ?? "-"}ms`);
+    }, 500);
+    return () => clearInterval(t);
+  }, [showPerf, session]);
+
+  const st = session.state as unknown as {
+    phase?: string;
+    phaseRemainingTicks?: number;
+    players?: Map<string, { name: string; connected: boolean; isBot: boolean; outpostsDestroyed: number }>;
+    resultId?: string;
+    winner?: number;
+    resultReason?: string;
+  } | null;
+  const priv = session.priv;
+  const supply = priv?.supply ?? 0;
+  const partial = priv && supply < priv.supplyCap ? Math.min(1, (priv.regenProgress + ((performance.now() - session.privAt) / 1000) * tickRate) / priv.regenInterval) : 0;
+  const me = st?.players?.get(String(slot));
+  const enemy = st?.players?.get(String(slot === 0 ? 1 : 0));
+  const phase = st?.phase ?? "waiting";
+  const canPlay = phase === "regulation" || phase === "overtime";
+
+  function placementAt(cardId: string, clientX: number, clientY: number) {
+    const view = viewRef.current;
+    const canvas = canvasRef.current;
+    if (!view || !canvas) return null;
+    const r = canvas.getBoundingClientRect();
+    const fy = (clientY - r.top) / r.height;
+    if (fy < LAYOUT.top || fy > 1 - LAYOUT.bottom || clientX < r.left || clientX > r.right) return null;
+    const w = view.screenToWorld(clientX, clientY);
+    if (!w) return null;
+    const legal = checkPlacement(slot, cardId, w.x, w.z).ok;
+    const affordable = (CARD_BALANCE[cardId]?.supply ?? 99) <= supply;
+    return { ...w, valid: legal && affordable && canPlay };
+  }
+
+  function commit(cardId: string, clientX: number, clientY: number) {
+    const p = placementAt(cardId, clientX, clientY);
+    viewRef.current?.setPreview(null);
+    if (!p) return false;
+    if (!p.valid) {
+      const affordable = (CARD_BALANCE[cardId]?.supply ?? 99) <= supply;
+      setToast(!canPlay ? REASONS.phase! : !affordable ? REASONS.insufficient_supply! : REASONS.deploy_zone!);
+      setTimeout(() => setToast(null), 1400);
+      return false;
+    }
+    const id = session.deploy(cardId, p.x, p.z);
+    viewRef.current?.addPending(id, p.x, p.z);
+    return true;
+  }
+
+  function onCardPointerDown(e: RPointerEvent<HTMLDivElement>, cardId: string) {
+    e.preventDefault();
+    setDrag({ cardId, pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, x: e.clientX, y: e.clientY });
+  }
+
+  useEffect(() => {
+    if (!drag) return;
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== drag.pointerId) return;
+      const moved = drag.moved || Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 10;
+      setDrag({ ...drag, moved, x: e.clientX, y: e.clientY });
+      if (moved) {
+        const p = placementAt(drag.cardId, e.clientX, e.clientY);
+        viewRef.current?.setPreview(p ? drag.cardId : null, p?.x, p?.z, p?.valid);
+      }
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== drag.pointerId) return;
+      if (drag.moved) {
+        commit(drag.cardId, e.clientX, e.clientY);
+        setSelected(null);
+      } else {
+        setSelected((s) => (s === drag.cardId ? null : drag.cardId));
+      }
+      setDrag(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  });
+
+  // Tap/tap: select a card, then tap the arena.
+  function onCanvasPointer(e: RPointerEvent<HTMLCanvasElement>) {
+    if (!selected) return;
+    if (e.type === "pointerup") {
+      if (commit(selected, e.clientX, e.clientY)) setSelected(null);
+      return;
+    }
+    const p = placementAt(selected, e.clientX, e.clientY);
+    viewRef.current?.setPreview(p ? selected : null, p?.x, p?.z, p?.valid);
+  }
+
+  const result = st?.resultId ? (st.winner === 2 ? "draw" : st.winner === slot ? "win" : "loss") : null;
+  const reasonText: Record<string, string> = {
+    forfeit: "Opponent forfeited or disconnected",
+    draw: "Equal outcome",
+    tiebreak_damage: "Decided by structure damage",
+    outposts: "More Outposts destroyed",
+    overtime_outpost: "Overtime Outpost destroyed",
+    hq_destroyed: "Headquarters destroyed",
+  };
+
+  return (
+    <div className="match">
+      <canvas ref={canvasRef} onPointerDown={onCanvasPointer} onPointerMove={onCanvasPointer} onPointerUp={onCanvasPointer} data-testid="arena" />
+      <Hud
+        ownName={me?.name ?? "You"}
+        enemyName={enemy ? `${enemy.name}${enemy.isBot ? " (BOT)" : ""}` : "—"}
+        timer={formatTicks(phase === "countdown" ? 180 * tickRate : st?.phaseRemainingTicks ?? 0, tickRate)}
+        overtime={phase === "overtime"}
+        outposts={[me?.outpostsDestroyed ?? 0, enemy?.outpostsDestroyed ?? 0]}
+        hand={priv?.hand ?? []}
+        next={priv?.next ?? null}
+        supply={supply}
+        supplyPartial={partial}
+        selected={selected}
+        onCardPointerDown={onCardPointerDown}
+      />
+      {session.status === "reconnecting" && <div className="banner warn">Connection lost — reconnecting…</div>}
+      {session.status !== "reconnecting" && enemy && !enemy.connected && !result && <div className="banner warn">Opponent disconnected — seat held</div>}
+      {toast && <div className="toast">{toast}</div>}
+      {showPerf && <div className="perf">{perfText}</div>}
+      {phase === "countdown" && (
+        <div className="overlay" style={{ background: "transparent", pointerEvents: "none" }}>
+          <div className="big">{Math.max(1, Math.ceil((st?.phaseRemainingTicks ?? 0) / tickRate))}</div>
+        </div>
+      )}
+      {drag?.moved && (
+        <div className="drag-ghost" style={{ left: drag.x, top: drag.y }}>
+          <img src={portraitFor(drag.cardId)} alt="" />
+        </div>
+      )}
+      {result && (
+        <div className="overlay" data-testid="result">
+          <div className={`result ${result}`}>{result === "win" ? "VICTORY" : result === "loss" ? "DEFEAT" : "DRAW"}</div>
+          <div className="note">{reasonText[st?.resultReason ?? ""] ?? ""}</div>
+          <div className="note" style={{ fontSize: 10 }}>Result {st?.resultId}</div>
+          <button className="btn primary" onClick={onExit}>
+            Return to menu
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

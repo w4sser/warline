@@ -1,7 +1,9 @@
 /**
  * Canonical arena coordinate system (shared by server, replay, tests, protocol).
  *
- * - Units: metres. Ground plane is XZ. +X = right as seen by slot 0, +Z = toward slot 1.
+ * - Units: metres. Ground plane is XZ. +Z points from slot 0's side toward slot 1's side.
+ *   (With the camera behind slot 0 looking +Z, world +X appears on slot 0's screen LEFT; the
+ *   arena is point-symmetric so this has no gameplay consequence.)
  * - Slot 0 ("south") owns z < 0 and sees its side at the bottom of the screen.
  * - Slot 1 ("north") owns z > 0. Its client rotates the CAMERA 180°, never the coordinates.
  * - The arena is mirror-symmetric under (x, z) -> (-x, -z) (point symmetry), so both
