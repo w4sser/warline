@@ -17,6 +17,9 @@ Next: TECH-2 thin end-to-end match (combat, Outpost/HQ destruction, rematch).
 | TECH-1 Reconnect / resync | ✅ Pass | Token reconnect + ack replay, stale-input rejection, input gating, page reload mid-match (browser E2E), seat takeover semantics, grace-expiry forfeit, lobby leave, room teardown |
 | TECH-1 Separate devices over LAN | ⏳ Pending | Requires owner hardware |
 
+## Online
+- Client: GitHub Pages (`w4sser/warline`, workflow `CI and Pages`). Server: Render blueprint `render.yaml`. Client↔server via repo variable `WARLINE_SERVER_URL`.
+
 ## Finished this round
 - Monorepo, content (12 MVP cards, arena, balance hypotheses, shared placement legality), headless simulation (lifecycle, Supply regen incl. last-minute acceleration, seeded deck cycle, atomic deploy, dedupe, lane movement, sortie warning/pass/exit state machine, emplacement/mine/effect expiry, overtime/tiebreak/draw/forfeit, checksums + replay).
 - Colyseus room: private create/join by code, bot room, ready/countdown, per-player private projection, acks with reasons, rate limit, reconnect grace (30 s hypothesis), forfeit, immutable result, tick metrics (`/metrics`), version check (`/health`).
