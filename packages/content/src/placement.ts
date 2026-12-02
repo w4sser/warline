@@ -12,13 +12,14 @@ const STRUCTURES = structureDefs();
  */
 /**
  * @param forwardLanes lanes (0/1) where the ENEMY outpost has fallen: the deploying slot may then
- * place ground cards in that lane on the enemy half up to the outpost line.
+ * place MOBILE GROUND cards (not emplacements, mines, helicopters or effects) in that lane on the
+ * enemy half up to the outpost line.
  */
 export function checkPlacement(slot: Slot, cardId: string, x: number, z: number, forwardLanes: readonly boolean[] = [false, false]): PlacementResult {
   const card = getCard(cardId);
   if (!card) return { ok: false, reason: "unknown_card" };
   if (!inArenaBounds(x, z)) return { ok: false, reason: "out_of_bounds" };
-  return checkRule(slot, card.placement, x, z, forwardLanes);
+  return checkRule(slot, card.placement, x, z, card.kind === "ground" ? forwardLanes : [false, false]);
 }
 
 function checkRule(slot: Slot, rule: PlacementRule, x: number, z: number, forwardLanes: readonly boolean[]): PlacementResult {

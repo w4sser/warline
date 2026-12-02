@@ -35,3 +35,17 @@ See the "Critic findings" section appended after each round.
 | T | Test gaps | Weak leak test; slot-1 UI deploy untested | Leak test now runs after acks/rejections and checks all message payloads; E2E deploys from slot 1 via its rotated camera |
 Additional defect found while fixing: fast drag could be misread as a tap (listener re-attach race) → ref-based drag handling.
 Remaining from critic (accepted / deferred): server-recorded replays not yet validated; no browser tests for latency/version mismatch/rematch; StrictMode paths only exercised in dev; `phase`-rejected ids are consumed (clients always mint fresh ids).
+
+## Critic findings — round 2 (TECH-2, independent agent, 2026-12-02) and resolution
+| # | Severity | Finding | Resolution |
+| --- | --- | --- | --- |
+| C1 | Critical | Forward deploy never enabled on the server (processCommand ignored fallen outposts); unit test only exercised the pure function | Fixed: lanes derived from authoritative structures in `processCommand`; forward area limited to mobile ground cards (design decision); test through `submitCommand` for both slots and card kinds |
+| I1 | Important | Units deployed behind their own Outpost/HQ stuck forever | Fixed: lane path sidesteps own structures; test for Outpost and HQ, both slots |
+| I2 | Important | Mirror fairness broke when one slot's units were spawned first (34/60 random armies diverged) | Fixed: two-phase movement from a start-of-tick snapshot, simultaneous separation, sign-symmetric dyadic quantization (exact sums), mirror-invariant tie-breaks, owner-frame lane choice at x = 0. Test: 24 random armies in both orders, 0 divergence |
+| I3 | Important | Static shooters locked onto targets in the hysteresis band they could not hit | Fixed: shooting always reacquires within weapon range; statics never use hysteresis. Test |
+| I4 | Important | Pure nearest targeting (AT shot a rifle screen instead of the tank) | Fixed: role-based preference derived from each weapon's own damage table, structures last, in-range first. Test: AT engages the tank; protected tank + screen win |
+| I5 | Important | Bunker outranged by everything armored, never fired | Range 3.8 → 4.3 (hypothesis). Armor is still meant to beat bunkers |
+| I6 | Important | Sideways teleports near the river from x-clamping | Fixed: off-bridge units are pushed back along z onto their bank. Test bounds per-tick displacement |
+| I7 | Important | Rematch deadlock after a drop | Fixed: rematch request cleared on drop. Net test |
+| m | Minor | Duplicate result ids across rematches; matchNumber unused; mines stacking on one vehicle / dead victims; string id tie-break; asymmetric exact-overlap; overlay for ownArea; shared FX cap | All fixed (matchId includes match number; client resets on matchNumber; ≤1 mine per vehicle per tick and no doomed victims; numeric/mirror tie-breaks; per-kind FX caps) |
+Claims corrected in STATUS/BALANCE accordingly. Lab now plays every seed from both seats.

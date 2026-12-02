@@ -149,7 +149,8 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     if (this.match) return;
     this.state.structures.clear();
     this.match = createMatch({
-      matchId: this.roomId,
+      // Unique per match in this room, so rematch result ids never collide.
+      matchId: `${this.roomId}-${this.state.matchNumber ?? 1}`,
       seed: this.seed,
       decks: [this.seats[0]!.deck, this.seats[1]!.deck],
       ...(this.timing ? { timing: this.timing } : {}),
@@ -282,6 +283,10 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     if (slot === undefined) return;
     const seat = this.seats[slot]!;
     seat.connected = false;
+    // A pending rematch request does not survive a drop (prevents a both-waiting deadlock).
+    (seat as Seat & { rematch?: boolean }).rematch = false;
+    const ps = this.state.players.get(String(slot));
+    if (ps) ps.rematch = false;
     this.syncPlayer(slot);
     // Clock and units continue on the server while the seat is reserved.
     try {

@@ -4,7 +4,7 @@ _Last updated: 2026-12-02 (after critic round 1). Brief: v0.7 (`docs/WARLINE_GAM
 
 ## Current milestone
 **TECH-0 — partially complete (device + native gates blocked).** **TECH-1 — automated gate passed** (local server; no separate-device test yet).
-**TECH-2 — automated gate passed** (combat, objectives, victory paths, rematch, human-vs-human and bot). Human playtest of the thin match pending.
+**TECH-2 — automated gate passed after critic round 2** (combat, objectives, forward deploy, victory paths, rematch, human-vs-human and bot; 1 critical + 7 important defects found and fixed). Human playtest of the thin match pending.
 Next: TECH-3 core ground counters with real-lane scenario distributions, then TECH-4 air (sortie strike/interception).
 
 | Gate | State | Evidence |
@@ -38,7 +38,7 @@ Single agent (lead/integrator) + one independent critic review per round (round 
 ## TECH-2 (2026-12-02)
 | Item | Evidence |
 | --- | --- |
-| Combat: per-weapon damage profiles, target masks, range/interval, deterministic nearest-target with hysteresis, simultaneous damage | `packages/simulation/src/combat.ts`, `combat.test.ts` |
+| Combat: per-weapon damage profiles, target masks, range/interval, role-based deterministic targeting (mirror-invariant), two-phase order-independent movement, simultaneous damage | `packages/simulation/src/combat.ts`, `combat.test.ts` |
 | Structures fire (ground + weak low-air), Outpost destruction → count, forward deploy in that lane, re-path to HQ | unit tests |
 | Victory: HQ end-of-tick, simultaneous HQ draw, regulation Outposts, overtime first Outpost, tiebreak | unit tests + lab |
 | Separation, structure footprints, river/bridge constraint | unit test |

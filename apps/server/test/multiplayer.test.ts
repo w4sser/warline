@@ -327,6 +327,24 @@ describe("TECH-1 authoritative room", () => {
     expect(b.room.state.resultId).toBe(a.room.state.resultId);
   });
 
+  it("rematch request does not survive a drop (no both-waiting deadlock)", async () => {
+    const { url, a, b } = await pair({ seed: 41, regulationTicks: 20, overtimeTicks: 10, reconnectSeconds: 10 });
+    await startMatch(a, b);
+    await waitFor(() => a.room.state.resultId !== "", 8000, "result");
+    b.room.send("rematch");
+    await waitFor(() => a.room.state.players.get("1")?.rematch === true, 3000, "B requested");
+    const token = b.room.reconnectionToken;
+    await b.room.leave(false);
+    await waitFor(() => a.room.state.players.get("1")?.rematch === false, 3000, "B's request cleared on drop");
+    const client = new Client(url);
+    const room = await client.reconnect(token);
+    room.reconnection.enabled = false;
+    cleanups.push(() => room.leave());
+    a.room.send("rematch");
+    room.send("rematch");
+    await waitFor(() => a.room.state.matchNumber === 2, 4000, "rematch after reconnect");
+  });
+
   it("/metrics is off by default and never exposes room codes", async () => {
     const { server, port } = await bootServer();
     cleanups.push(() => server.gracefullyShutdown(false));

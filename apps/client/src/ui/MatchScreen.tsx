@@ -85,6 +85,7 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
     viewRef.current?.setLocalSlot(slot);
   }, [slot]);
 
+
   useEffect(() => {
     if (!showPerf) return;
     const t = setInterval(() => {
@@ -104,6 +105,12 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
     winner?: number;
     resultReason?: string;
   } | null;
+  // New match in the same room (rematch): drop stale local selection/pending feedback.
+  useEffect(() => {
+    setSelected(null);
+    for (const id of session.pending.keys()) viewRef.current?.resolvePending(id);
+    session.pending.clear();
+  }, [st?.matchNumber, session]);
   const priv = session.priv;
   const supply = priv?.supply ?? 0;
   const partial = priv && supply < priv.supplyCap ? Math.min(1, (priv.regenProgress + ((performance.now() - session.privAt) / 1000) * tickRate) / priv.regenInterval) : 0;
@@ -121,7 +128,10 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
     return p === "ownGround" || p === "ownArea" ? "own" : p === "enemyGround" ? "enemy" : p === "anyAir" ? "any" : null;
   }
   useEffect(() => {
-    viewRef.current?.showDeployZones(zoneMode(drag?.moved ? drag.cardId : selected), forwardLanes);
+    const active = drag?.moved ? drag.cardId : selected;
+    // Forward lanes apply to mobile ground cards only (mirrors the server rule).
+    const fwd = active && getCard(active)?.kind === "ground" ? forwardLanes : [false, false];
+    viewRef.current?.showDeployZones(zoneMode(active), fwd);
   });
 
   function placementAt(cardId: string, clientX: number, clientY: number) {

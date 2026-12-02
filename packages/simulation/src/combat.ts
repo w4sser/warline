@@ -1,7 +1,15 @@
 /**
- * TECH-2 combat & movement. Deterministic: fixed iteration order (entity id ascending,
- * structures in definition order), simultaneous damage resolution, explicit target masks.
- * No render time, no randomness.
+ * TECH-2 combat & movement.
+ *
+ * Determinism & fairness rules (critic round 2):
+ * - Two-phase updates: every unit decides from the same start-of-tick snapshot; moves and
+ *   separation displacements are applied simultaneously afterwards.
+ * - Positions and displacements are quantized to a dyadic grid (2^-20 m) with sign-symmetric
+ *   rounding, so float sums are exact and independent of entity id / command arrival order.
+ * - Tie-breaks are mirror-invariant (expressed in the attacker's own frame), never "lower id first"
+ *   unless two candidates are physically identical.
+ * - Targeting is role-based: a weapon prefers the target classes it is best against (derived from
+ *   its own damage table; structures last), first among targets already in range.
  */
 import {
   AGGRO_EXTRA,
@@ -19,6 +27,13 @@ import type { Match } from "./match.ts";
 import type { Combatant, Entity, Structure, TargetRef } from "./types.ts";
 
 const DT = 1 / TICK_RATE;
+const GRID = 1 << 20;
+
+/** Sign-symmetric quantization to a dyadic grid: q(-v) === -q(v), sums of grid values are exact. */
+export function q(v: number): number {
+  const a = Math.round(Math.abs(v) * GRID) / GRID;
+  return v < 0 ? -a : a;
+}
 
 interface Resolved {
   ref: TargetRef;
@@ -33,7 +48,7 @@ function isMobile(e: Entity) {
   return e.kind === "ground" || e.kind === "helicopter";
 }
 
-/** Can this thing be shot at all (by anyone)? Sorties are interception-only (TECH-4); mines/effects are not targets. */
+/** Sorties are interception-only (TECH-4); mines/effects are not targets. */
 function isTargetableEntity(e: Entity) {
   return e.hp > 0 && (e.kind === "ground" || e.kind === "helicopter" || e.kind === "emplacement");
 }
@@ -48,6 +63,15 @@ function structureEdgeDistance(ax: number, az: number, s: Structure) {
   return Math.hypot(dx, dz);
 }
 
+/** Preference rank of a target class for a weapon: best damage first, structures always last. */
+function classRank(w: Weapon, cls: TargetClass): number {
+  if (cls === "structure") return 10;
+  const mine = w.damage[cls] ?? 0;
+  let rank = 0;
+  for (const [c, d] of Object.entries(w.damage)) if (c !== "structure" && (d ?? 0) > mine) rank++;
+  return rank;
+}
+
 function resolve(m: Match, ref: TargetRef, ax: number, az: number): Resolved | null {
   if (ref.kind === "entity") {
     const e = m.entities.get(ref.id);
@@ -59,57 +83,69 @@ function resolve(m: Match, ref: TargetRef, ax: number, az: number): Resolved | n
   return { ref, x: s.x, z: s.z, dist: structureEdgeDistance(ax, az, s), cls: "structure" };
 }
 
-/**
- * Nearest eligible enemy within `reach`; ties broken by units before structures, then by id.
- * A ground unit on its own side of the river ignores ground targets across the water unless it
- * can actually shoot them (prevents walking into the river).
- */
-function selectTarget(m: Match, owner: Slot, weapon: Weapon, ax: number, az: number, reach: number, excludeStructures = false): Resolved | null {
+/** Mirror-invariant ordering: (in-range first) → class rank → distance → lateral/depth in owner frame → id. */
+function better(w: Weapon, owner: Slot, c: Resolved, best: Resolved | null): boolean {
+  if (!best) return true;
+  const cIn = c.dist <= w.range;
+  const bIn = best.dist <= w.range;
+  if (cIn !== bIn) return cIn;
+  const rc = classRank(w, c.cls);
+  const rb = classRank(w, best.cls);
+  if (rc !== rb) return rc < rb;
+  if (c.dist !== best.dist) return c.dist < best.dist;
+  const f = forwardSign(owner);
+  if (c.x * f !== best.x * f) return c.x * f < best.x * f;
+  if (c.z * f !== best.z * f) return c.z * f < best.z * f;
+  if (c.ref.kind !== best.ref.kind) return c.ref.kind === "entity";
+  return c.ref.kind === "entity" && best.ref.kind === "entity" ? c.ref.id < best.ref.id : String(c.ref.id) < String(best.ref.id);
+}
+
+function selectTarget(m: Match, owner: Slot, w: Weapon, ax: number, az: number, reach: number): Resolved | null {
   let best: Resolved | null = null;
-  const better = (c: Resolved) => {
-    if (!best) return true;
-    if (c.dist !== best.dist) return c.dist < best.dist;
-    if (c.ref.kind !== best.ref.kind) return c.ref.kind === "entity";
-    return String(c.ref.id) < String(best.ref.id);
-  };
   for (const e of m.entities.values()) {
     if (e.owner === owner || !isTargetableEntity(e)) continue;
-    if (!(weapon.damage[e.targetClass]! > 0)) continue;
+    if (!((w.damage[e.targetClass] ?? 0) > 0)) continue;
     const d = edgeDistance(ax, az, e, e.radius);
     if (d > reach) continue;
     const c: Resolved = { ref: { kind: "entity", id: e.id }, x: e.x, z: e.z, dist: d, cls: e.targetClass };
-    if (better(c)) best = c;
+    if (better(w, owner, c, best)) best = c;
   }
-  if (!excludeStructures && weapon.damage.structure! > 0) {
+  if ((w.damage.structure ?? 0) > 0) {
     for (const s of m.structures) {
       if (s.owner === owner || s.hp <= 0) continue;
       const d = structureEdgeDistance(ax, az, s);
       if (d > reach) continue;
       const c: Resolved = { ref: { kind: "structure", id: s.id }, x: s.x, z: s.z, dist: d, cls: "structure" };
-      if (better(c)) best = c;
+      if (better(w, owner, c, best)) best = c;
     }
   }
   return best;
 }
 
-/** Keep the current target while valid and within range × hysteresis; otherwise reacquire. */
-function acquire(m: Match, c: Combatant, owner: Slot, ax: number, az: number, reach: number): Resolved | null {
+/**
+ * Keep the current target while valid (in range, or within range × hysteresis while still
+ * closing) and no strictly preferred class is available in range; otherwise reacquire.
+ */
+function acquire(m: Match, c: Combatant, owner: Slot, ax: number, az: number, reach: number, canMove: boolean): Resolved | null {
   const w = c.weapon!;
+  const fresh = selectTarget(m, owner, w, ax, az, reach);
   if (c.aim) {
-    const r = resolve(m, c.aim, ax, az);
-    if (r && w.damage[r.cls]! > 0 && r.dist <= Math.max(reach, w.range * TARGET_HYSTERESIS)) return r;
-    c.aim = null;
+    const cur = resolve(m, c.aim, ax, az);
+    const keepDist = canMove ? Math.max(reach, w.range * TARGET_HYSTERESIS) : w.range;
+    if (cur && (w.damage[cur.cls] ?? 0) > 0 && cur.dist <= keepDist) {
+      const freshPreferred = fresh && fresh.dist <= w.range && (cur.dist > w.range || classRank(w, fresh.cls) < classRank(w, cur.cls));
+      if (!freshPreferred) return cur;
+    }
   }
-  const r = selectTarget(m, owner, w, ax, az, reach);
-  c.aim = r ? r.ref : null;
-  return r;
+  c.aim = fresh ? fresh.ref : null;
+  return fresh;
 }
 
 function sameRiverSide(az: number, tz: number) {
   return Math.sign(az) === Math.sign(tz) || Math.abs(az) <= ARENA.bridgeApproachZ;
 }
 
-/** Lane path for a ground/air unit from its current position. */
+/** Lane path from the unit's current position, stepping around its own structures when deployed behind them. */
 export function laneWaypoints(m: Match, e: Entity): { x: number; z: number }[] {
   const f = forwardSign(e.owner);
   const laneX = ARENA.laneX[e.lane];
@@ -119,30 +155,36 @@ export function laneWaypoints(m: Match, e: Entity): { x: number; z: number }[] {
   const target = outpost.hp > 0 ? { x: laneX, z: f * (ARENA.outpost.z - ARENA.outpost.halfSize - (e.kind === "helicopter" ? 2.4 : 1.4)) } : hqApproach;
   if (e.kind === "helicopter") return [target];
   const pts: { x: number; z: number }[] = [];
-  if (e.z * f < -ARENA.bridgeApproachZ) pts.push({ x: laneX, z: -f * ARENA.bridgeApproachZ }, { x: laneX, z: f * ARENA.bridgeApproachZ });
-  else if (Math.abs(e.z) <= ARENA.bridgeApproachZ) pts.push({ x: laneX, z: f * ARENA.bridgeApproachZ });
+  let cx = e.x;
+  let cz = e.z;
+  // Own structures that block the straight path toward the river (deepest first).
+  const own = m.structures.filter((s) => s.owner === e.owner).sort((a, b) => b.z * -f - a.z * -f);
+  for (const s of own) {
+    const unitDepth = -cz * f;
+    const sDepth = -s.z * f;
+    const clear = s.halfSize + e.radius + 0.35;
+    if (unitDepth <= sDepth - s.halfSize || Math.abs(cx - s.x) >= clear) continue;
+    const side = s.kind === "hq" ? (laneX < 0 ? -1 : 1) : -Math.sign(s.x);
+    const sx = s.x + side * clear;
+    const frontZ = s.z + f * (s.halfSize + e.radius + 0.3);
+    pts.push({ x: sx, z: cz }, { x: sx, z: frontZ });
+    cx = sx;
+    cz = frontZ;
+  }
+  if (cz * f < -ARENA.bridgeApproachZ) pts.push({ x: laneX, z: -f * ARENA.bridgeApproachZ }, { x: laneX, z: f * ARENA.bridgeApproachZ });
+  else if (Math.abs(cz) <= ARENA.bridgeApproachZ) pts.push({ x: laneX, z: f * ARENA.bridgeApproachZ });
   pts.push(target);
-  return pts;
+  return pts.map((p) => ({ x: q(p.x), z: q(p.z) }));
 }
 
-function moveToward(e: Entity, tx: number, tz: number, budget: number): number {
-  const dx = tx - e.x;
-  const dz = tz - e.z;
+/** Pure step toward a point; returns the new position and remaining budget. */
+function stepToward(x: number, z: number, tx: number, tz: number, budget: number): { x: number; z: number; left: number; heading: number | null } {
+  const dx = tx - x;
+  const dz = tz - z;
   const d = Math.hypot(dx, dz);
-  if (d < 1e-9) {
-    e.x = tx;
-    e.z = tz;
-    return budget;
-  }
-  e.heading = Math.atan2(dx, dz);
-  if (d <= budget) {
-    e.x = tx;
-    e.z = tz;
-    return budget - d;
-  }
-  e.x += (dx / d) * budget;
-  e.z += (dz / d) * budget;
-  return 0;
+  if (d < 1e-9) return { x: tx, z: tz, left: budget, heading: null };
+  if (d <= budget) return { x: tx, z: tz, left: budget - d, heading: Math.atan2(dx, dz) };
+  return { x: x + (dx / d) * budget, z: z + (dz / d) * budget, left: 0, heading: Math.atan2(dx, dz) };
 }
 
 interface Hit {
@@ -155,58 +197,76 @@ export function combatTick(m: Match): { hits: Hit[] } {
   const hits: Hit[] = [];
   const ordered = [...m.entities.values()].sort((a, b) => a.id - b.id);
 
-  // Covering Fire: bounded speed assist for friendly ground units inside an active area (no stacking).
+  // Covering Fire: bounded speed assist for friendly ground units inside an active area (set → no stacking).
   const boosted = new Set<number>();
   for (const fx of ordered) {
     if (fx.kind !== "effect" || fx.cardId !== "coverfire") continue;
     for (const u of ordered) {
-      if (u.owner !== fx.owner || u.kind !== "ground") continue;
-      if (Math.hypot(u.x - fx.x, u.z - fx.z) <= (fx.radius || 2.2)) boosted.add(u.id);
+      if (u.owner === fx.owner && u.kind === "ground" && Math.hypot(u.x - fx.x, u.z - fx.z) <= fx.radius) boosted.add(u.id);
     }
   }
 
-  // Targeting + movement.
+  // Phase 1: decisions from the start-of-tick snapshot (no entity moves until all have decided).
+  const next = new Map<number, { x: number; z: number; heading: number }>();
   for (const e of ordered) {
     if (!isMobile(e) || e.hp <= 0) continue;
     const w = e.weapon;
+    const speed = e.speed * (boosted.has(e.id) ? COVERING_FIRE.speedMultiplier : 1);
+    let nx = e.x;
+    let nz = e.z;
+    let heading = e.heading;
     let engaged = false;
     if (w) {
-      const t = acquire(m, e, e.owner, e.x, e.z, w.range + AGGRO_EXTRA);
+      const t = acquire(m, e, e.owner, e.x, e.z, w.range + AGGRO_EXTRA, true);
       if (t && (e.kind === "helicopter" || sameRiverSide(e.z, t.z))) {
-        if (t.dist <= w.range) {
-          engaged = true;
-          e.heading = Math.atan2(t.x - e.x, t.z - e.z);
-        } else {
-          // Close distance toward the target (bounded aggro radius), never into the river.
-          const speed = e.speed * (boosted.has(e.id) ? COVERING_FIRE.speedMultiplier : 1);
-          moveToward(e, t.x, t.z, speed * DT);
-          engaged = true;
+        engaged = true;
+        heading = Math.atan2(t.x - e.x, t.z - e.z);
+        if (t.dist > w.range) {
+          const s = stepToward(e.x, e.z, t.x, t.z, speed * DT);
+          nx = s.x;
+          nz = s.z;
         }
-      } else if (t) {
-        e.aim = null;
-      }
+      } else if (t) e.aim = null;
     }
     if (!engaged) {
       if (e.waypoints.length === 0) e.waypoints = laneWaypoints(m, e);
-      let budget = e.speed * (boosted.has(e.id) ? COVERING_FIRE.speedMultiplier : 1) * DT;
+      let budget = speed * DT;
       for (let guard = 0; budget > 0 && e.waypoints.length > 0 && guard < 8; guard++) {
         const wp = e.waypoints[0]!;
-        budget = moveToward(e, wp.x, wp.z, budget);
-        if (e.x === wp.x && e.z === wp.z) e.waypoints.shift();
+        const s = stepToward(nx, nz, wp.x, wp.z, budget);
+        nx = s.x;
+        nz = s.z;
+        budget = s.left;
+        if (s.heading !== null) heading = s.heading;
+        if (nx === wp.x && nz === wp.z) e.waypoints.shift();
         else break;
       }
     }
     e.state = engaged ? "engaging" : e.waypoints.length ? "moving" : "holding";
+    next.set(e.id, { x: q(nx), z: q(nz), heading });
+  }
+  // Phase 2: apply all moves at once.
+  for (const e of ordered) {
+    const n = next.get(e.id);
+    if (!n) continue;
+    e.x = n.x;
+    e.z = n.z;
+    e.heading = n.heading;
   }
 
   separate(m, ordered);
 
-  // Attacks (units + emplacements), then structures. Damage is queued and applied simultaneously.
-  const fire = (c: Combatant, owner: Slot, ax: number, az: number, reach: number) => {
+  // Attacks: decided from post-move positions; damage queued and applied simultaneously by the caller.
+  const fire = (c: Combatant, owner: Slot, ax: number, az: number) => {
     if (!c.weapon) return;
     if (c.cooldown > 0) c.cooldown--;
-    const t = acquire(m, c, owner, ax, az, reach);
-    if (!t || t.dist > c.weapon.range || c.cooldown > 0) return;
+    let t = c.aim ? resolve(m, c.aim, ax, az) : null;
+    if (!t || t.dist > c.weapon.range || !((c.weapon.damage[t.cls] ?? 0) > 0)) {
+      // Only ever lock onto something we can actually shoot right now.
+      t = selectTarget(m, owner, c.weapon, ax, az, c.weapon.range);
+      c.aim = t ? t.ref : null;
+    }
+    if (!t || c.cooldown > 0) return;
     hits.push({ ref: t.ref, amount: c.weapon.damage[t.cls]! });
     c.cooldown = c.weapon.intervalTicks;
     c.shotTick = m.tick;
@@ -215,30 +275,38 @@ export function combatTick(m: Match): { hits: Hit[] } {
   };
   for (const e of ordered) {
     if (e.hp <= 0 || !e.weapon) continue;
-    if (e.kind === "emplacement") fire(e, e.owner, e.x, e.z, e.weapon.range);
-    else if (isMobile(e)) fire(e, e.owner, e.x, e.z, e.weapon.range);
+    if (e.kind === "emplacement" || isMobile(e)) fire(e, e.owner, e.x, e.z);
   }
   for (const s of m.structures) {
     if (s.hp <= 0 || !s.weapon) continue;
-    fire(s, s.owner, s.x, s.z, s.weapon.range);
+    fire(s, s.owner, s.x, s.z);
   }
 
-  // Mines: one bounded vehicle-only damage event, then consumed.
+  // Mines: one bounded vehicle-only damage event each, then consumed. A vehicle is hit by at
+  // most one mine per tick, and never after it is already doomed this tick.
+  const pending = new Map<number, number>();
+  for (const h of hits) if (h.ref.kind === "entity") pending.set(h.ref.id, (pending.get(h.ref.id) ?? 0) + h.amount);
+  const minedThisTick = new Set<number>();
   for (const mine of ordered) {
     if (mine.kind !== "mine" || mine.hp <= 0) continue;
     let victim: Entity | null = null;
     let bd = Infinity;
+    const f = forwardSign(mine.owner);
     for (const v of ordered) {
-      if (v.owner === mine.owner || v.kind !== "ground" || v.hp <= 0) continue;
+      if (v.owner === mine.owner || v.kind !== "ground" || v.hp <= 0 || minedThisTick.has(v.id)) continue;
       if (v.targetClass !== "light" && v.targetClass !== "armor") continue;
+      if (v.hp - (pending.get(v.id) ?? 0) <= 0) continue;
       const d = Math.hypot(v.x - mine.x, v.z - mine.z);
-      if (d <= MINES.triggerRadius && (d < bd || (d === bd && victim && v.id < victim.id))) {
+      if (d > MINES.triggerRadius) continue;
+      if (d < bd || (d === bd && victim && v.x * f < victim.x * f)) {
         victim = v;
         bd = d;
       }
     }
     if (victim) {
+      minedThisTick.add(victim.id);
       hits.push({ ref: { kind: "entity", id: victim.id }, amount: MINES.damage });
+      pending.set(victim.id, (pending.get(victim.id) ?? 0) + MINES.damage);
       mine.hp = 0;
       m.events.push({ id: `mine:${mine.id}`, type: "mine_triggered", entityId: mine.id, victimId: victim.id, x: mine.x, z: mine.z, tick: m.tick });
     }
@@ -247,10 +315,15 @@ export function combatTick(m: Match): { hits: Hit[] } {
   return { hits };
 }
 
-/** Pairwise separation (deterministic order), structure footprints and river/bridge constraint. */
+/**
+ * Simultaneous, order-independent separation: every displacement is computed from the same
+ * post-move snapshot, quantized, summed exactly, then applied. Then structure footprints and the
+ * river constraint (push back along z onto the bank, never sideways teleports).
+ */
 function separate(m: Match, ordered: Entity[]) {
   const movers = ordered.filter((e) => isMobile(e) && e.hp > 0);
   const statics = ordered.filter((e) => e.kind === "emplacement" && e.hp > 0);
+  const disp = new Map<number, { x: number; z: number }>(movers.map((e) => [e.id, { x: 0, z: 0 }]));
   for (let i = 0; i < movers.length; i++) {
     const a = movers[i]!;
     const aAir = a.kind === "helicopter";
@@ -263,56 +336,69 @@ function separate(m: Match, ordered: Entity[]) {
       const min = a.radius + b.radius;
       if (d >= min) continue;
       if (d < 1e-6) {
-        // Exact overlap: deterministic split along the lane axis, mirror-invariant per owner.
-        dx = (a.owner === 0 ? 1 : -1) * 1e-3;
-        dz = 0;
+        // Exact overlap: split laterally in each unit's own frame (mirror-invariant).
+        if (a.owner !== b.owner) {
+          dx = 0;
+          dz = forwardSign(a.owner) * 1e-3;
+        } else {
+          dx = forwardSign(a.owner) * 1e-3;
+          dz = 0;
+        }
         d = 1e-3;
       }
       const push = (min - d) / 2;
-      const nx = dx / d;
-      const nz = dz / d;
-      a.x -= nx * push;
-      a.z -= nz * push;
-      b.x += nx * push;
-      b.z += nz * push;
-    }
-    for (const s of statics) {
-      if (aAir) continue;
-      pushOut(a, s.x, s.z, a.radius + s.radius);
+      const px = q((dx / d) * push);
+      const pz = q((dz / d) * push);
+      const da = disp.get(a.id)!;
+      const db = disp.get(b.id)!;
+      da.x -= px;
+      da.z -= pz;
+      db.x += px;
+      db.z += pz;
     }
   }
   for (const a of movers) {
+    const d = disp.get(a.id)!;
+    a.x = q(a.x + d.x);
+    a.z = q(a.z + d.z);
+  }
+  for (const a of movers) {
     if (a.kind === "helicopter") continue;
+    const f = forwardSign(a.owner);
+    // Emplacements: push out, nearest first in the unit's own frame (order-independent for mirrors).
+    const near = statics.filter((s) => Math.hypot(a.x - s.x, a.z - s.z) < a.radius + s.radius);
+    near.sort((s1, s2) => Math.hypot(a.x - s1.x, a.z - s1.z) - Math.hypot(a.x - s2.x, a.z - s2.z) || s1.x * f - s2.x * f);
+    for (const s of near) pushOut(a, s.x, s.z, a.radius + s.radius, f);
     for (const s of m.structures) {
       if (s.hp <= 0) continue;
       const lim = s.halfSize + a.radius * 0.8;
       const dx = a.x - s.x;
       const dz = a.z - s.z;
       if (Math.abs(dx) < lim && Math.abs(dz) < lim) {
-        if (Math.abs(dx) / lim > Math.abs(dz) / lim) a.x = s.x + Math.sign(dx || 1) * lim;
-        else a.z = s.z + Math.sign(dz || (a.owner === 0 ? -1 : 1)) * lim;
+        if (Math.abs(dx) > Math.abs(dz)) a.x = q(s.x + (dx < 0 ? -lim : lim));
+        else a.z = q(s.z + (dz < 0 ? -lim : dz > 0 ? lim : -f * lim));
       }
     }
-    // River: ground units may only be in the river band on a bridge.
-    if (Math.abs(a.z) < ARENA.riverHalfDepth + a.radius) {
-      const laneX = ARENA.laneX[a.x < 0 ? 0 : 1];
-      const half = ARENA.bridgeHalfWidth - a.radius * 0.5;
-      a.x = Math.min(laneX + half, Math.max(laneX - half, a.x));
+    // River: off a bridge, a ground unit is pushed back onto its bank along z.
+    const band = ARENA.riverHalfDepth + a.radius;
+    if (Math.abs(a.z) < band) {
+      const onBridge = ARENA.laneX.some((lx) => Math.abs(a.x - lx) <= ARENA.bridgeHalfWidth - a.radius * 0.5);
+      if (!onBridge) a.z = q(a.z > 0 ? band : a.z < 0 ? -band : -f * band);
     }
-    a.x = Math.max(-ARENA.halfWidth + a.radius, Math.min(ARENA.halfWidth - a.radius, a.x));
-    a.z = Math.max(-ARENA.halfLength + a.radius, Math.min(ARENA.halfLength - a.radius, a.z));
+    a.x = q(Math.max(-ARENA.halfWidth + a.radius, Math.min(ARENA.halfWidth - a.radius, a.x)));
+    a.z = q(Math.max(-ARENA.halfLength + a.radius, Math.min(ARENA.halfLength - a.radius, a.z)));
   }
 }
 
-function pushOut(a: Entity, x: number, z: number, min: number) {
+function pushOut(a: Entity, x: number, z: number, min: number, f: 1 | -1) {
   const dx = a.x - x;
   const dz = a.z - z;
   const d = Math.hypot(dx, dz);
   if (d >= min) return;
   if (d < 1e-6) {
-    a.x += min;
+    a.z = q(z - f * min);
     return;
   }
-  a.x = x + (dx / d) * min;
-  a.z = z + (dz / d) * min;
+  a.x = q(x + (dx / d) * min);
+  a.z = q(z + (dz / d) * min);
 }

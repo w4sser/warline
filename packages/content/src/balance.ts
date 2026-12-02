@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.2.0";
+export const BALANCE_VERSION = "bal-0.2.1";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -110,7 +110,7 @@ export const WEAPONS: Record<string, Weapon> = {
   // Hind: anti-infantry / light gunship; cannot be hit by ground-only weapons.
   hind: { damage: { infantry: 45, light: 50, armor: 25, structure: 40 }, intervalTicks: t(0.7), range: 4.0 },
   // Bunker: short-range ground-only fire.
-  bunker: { damage: { infantry: 30, light: 25, armor: 8 }, intervalTicks: t(0.8), range: 3.8 },
+  bunker: { damage: { infantry: 30, light: 25, armor: 8 }, intervalTicks: t(0.8), range: 4.3 },
 };
 
 /** Defensive structures fire at ground and (weakly) low air. They never engage sorties. */

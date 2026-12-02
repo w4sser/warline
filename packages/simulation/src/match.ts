@@ -21,7 +21,7 @@ import {
   type Slot,
 } from "@warline/content";
 import { shuffled } from "./rng.ts";
-import { combatTick, laneWaypoints } from "./combat.ts";
+import { combatTick, laneWaypoints, q } from "./combat.ts";
 import type {
   Command,
   CommandAck,
@@ -36,7 +36,7 @@ import type {
   Structure,
 } from "./types.ts";
 
-export const SIMULATION_VERSION = "sim-0.2.0";
+export const SIMULATION_VERSION = "sim-0.2.1";
 /** Hard cap on processed command ids per player per match (a 4-min match at 10 cmd/s is 2400). */
 export const MAX_COMMANDS_PER_MATCH = 4000;
 const CHECKSUM_EVERY_TICKS = TICK_RATE; // once per second
@@ -266,7 +266,10 @@ function processCommand(m: Match, slot: Slot, cmd: Command): void {
   if (handIndex < 0) return reject("not_in_hand");
   const bal = CARD_BALANCE[card.id]!;
   if (p.supply < bal.supply) return reject("insufficient_supply");
-  const placement = checkPlacement(slot, card.id, cmd.x, cmd.z);
+  // Forward deployment opens in a lane once the ENEMY outpost there has fallen (server-derived).
+  const enemy = opponent(slot);
+  const forwardLanes = [0, 1].map((l) => (m.structures.find((st) => st.owner === enemy && st.kind === "outpost" && st.lane === l)?.hp ?? 1) <= 0);
+  const placement = checkPlacement(slot, card.id, cmd.x, cmd.z, forwardLanes);
   if (!placement.ok) return reject(placement.reason);
 
   // Atomic commit: Supply, rotation, entity creation, public telegraph.
@@ -293,7 +296,8 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
   const card = getCard(cardId)!;
   const bal = CARD_BALANCE[cardId]!;
   const f = forwardSign(owner);
-  const lane = laneOf(x);
+  // x === 0 is ambiguous: resolve in the owner's frame so mirrored spawns pick mirrored lanes.
+  const lane: 0 | 1 = x === 0 ? (owner === 0 ? 0 : 1) : laneOf(x);
   const laneX = ARENA.laneX[lane];
   const e: Entity = {
     id: m.nextEntityId++,
@@ -302,8 +306,8 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
     kind: card.kind,
     unitClass: card.unitClass,
     layer: card.layer,
-    x,
-    z,
+    x: q(x),
+    z: q(z),
     heading: f > 0 ? 0 : Math.PI,
     hp: bal.hp,
     maxHp: bal.hp,

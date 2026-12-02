@@ -234,3 +234,120 @@ describe("fairness with combat", () => {
     expect(JSON.stringify(publicView(r.match).structures)).toBe(JSON.stringify(publicView(m).structures));
   });
 });
+
+describe("critic round 2 regressions", () => {
+  it("C1: forward deploy works through the real command path, for mobile ground cards only, both slots", () => {
+    const m = arena(20);
+    for (const id of ["s1-op0", "s0-op1"]) m.structures.find((s) => s.id === id)!.hp = 1;
+    spawnForScenario(m, 0, "strv121", -5.5, ARENA.outpost.z - 3);
+    spawnForScenario(m, 1, "strv121", 5.5, -(ARENA.outpost.z - 3));
+    run(m, 200, () => m.players[0].outpostsDestroyed > 0 && m.players[1].outpostsDestroyed > 0);
+    expect(m.players.map((p) => p.outpostsDestroyed)).toEqual([1, 1]);
+    for (const p of m.players) p.supply = 10;
+    m.players[0].hand = ["rifle", "bunker", "hind", "jeep"];
+    m.players[1].hand = ["rifle", "bunker", "hind", "jeep"];
+    const ack = (slot: Slot, id: string, cardId: string, x: number, z: number) => {
+      submitCommand(m, slot, { type: "deploy", commandId: id, cardId, x, z });
+      step(m);
+      return m.acks.find((a) => a.commandId === id)!;
+    };
+    expect(ack(0, "f0", "rifle", -5, 6).status).toBe("accepted");
+    expect(ack(1, "f1", "rifle", 5, -6).status).toBe("accepted");
+    expect(ack(0, "f2", "jeep", 5, 6).reason).toBe("wrong_half"); // other lane still closed
+    expect(ack(0, "f3", "bunker", -5, 6).reason).toBe("wrong_half"); // emplacements never forward
+    expect(ack(1, "f4", "hind", 5, -6).reason).toBe("wrong_half");
+  });
+
+  it("I1: units deployed behind their own Outpost/HQ route around it", () => {
+    const m = arena(21, { structuresFire: false });
+    const a = spawnForScenario(m, 0, "rifle", -5.5, -12);
+    const b = spawnForScenario(m, 1, "rifle", 5.5, 12); // different lanes: they never meet
+    run(m, 20 * 20);
+    expect(a.z).toBeGreaterThan(0);
+    expect(b.z).toBeLessThan(0);
+    const m2 = arena(21, { structuresFire: false });
+    const c = spawnForScenario(m2, 0, "jeep", 0.2, -15); // behind own HQ
+    run(m2, 20 * 8);
+    expect(c.z).toBeGreaterThan(-8);
+  });
+
+  it("I2: mirror fairness holds regardless of spawn/command order", () => {
+    let s = 12345;
+    const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    const cards = ["rifle", "jeep", "strv121", "strf9040", "antiarmor", "gepard", "hind"];
+    let diverged = 0;
+    for (let trial = 0; trial < 24; trial++) {
+      const m = arena(1);
+      const army: [string, number, number][] = [];
+      const n = 3 + Math.floor(rnd() * 8);
+      for (let i = 0; i < n; i++) army.push([cards[Math.floor(rnd() * cards.length)]!, (rnd() < 0.5 ? -1 : 1) * (3 + rnd() * 4), -(2.5 + rnd() * 10)]);
+      if (trial % 2 === 0) {
+        for (const [c, x, z] of army) spawnForScenario(m, 0, c, x, z);
+        for (const [c, x, z] of army) spawnForScenario(m, 1, c, -x, -z);
+      } else {
+        for (const [c, x, z] of [...army].reverse()) spawnForScenario(m, 1, c, -x, -z);
+        for (const [c, x, z] of army) spawnForScenario(m, 0, c, x, z);
+      }
+      let err = 0;
+      const mir = (id: string) => id.replace(/^s(\d)/, (_, d) => `s${1 - +d}`).replace(/op(\d)/, (_, l) => `op${1 - +l}`);
+      for (let t = 0; t < 2400 && m.phase !== "ended"; t++) {
+        step(m);
+        for (const st of m.structures) err = Math.max(err, Math.abs(m.structures.find((o) => o.id === mir(st.id))!.hp - st.hp));
+      }
+      if (err > 0 || m.players[0].outpostsDestroyed !== m.players[1].outpostsDestroyed || (m.result && m.result.winner !== null)) diverged++;
+    }
+    expect(diverged).toBe(0);
+  });
+
+  it("I3: a static shooter never stays locked on a target it cannot hit", () => {
+    const m = arena(22);
+    const op = m.structures.find((s) => s.id === "s1-op0")!;
+    const far = spawnForScenario(m, 0, "strv121", op.x, op.z - op.halfSize - 5.4);
+    far.weapon = null; // keep it parked in the hysteresis band
+    far.speed = 0;
+    run(m, 5);
+    const rifle = spawnForScenario(m, 0, "rifle", op.x + 1.6, op.z - op.halfSize - 0.8);
+    rifle.speed = 0;
+    run(m, 100);
+    expect(rifle.hp).toBeLessThan(CARD_BALANCE.rifle!.hp);
+  });
+
+  it("I4: role-based targeting — AT prefers armor over a nearer rifle screen; protected tank survives", () => {
+    const m = arena(23, { structuresFire: false });
+    const tank = spawnForScenario(m, 0, "strv121", -5.5, -4);
+    const rifle = spawnForScenario(m, 0, "rifle", -5.5, -2.6);
+    const at = spawnForScenario(m, 1, "antiarmor", -5.5, 3);
+    run(m, 900, () => !alive(m, at) || !alive(m, tank));
+    expect(tank.hp).toBeLessThan(CARD_BALANCE.strv121!.hp); // AT engaged the tank, not the rifle
+    expect(alive(m, at)).toBe(false); // the screen + tank win the combined fight
+    expect(alive(m, tank)).toBe(true);
+    void rifle;
+  });
+
+  it("I6: no sideways teleports near the river (bounded per-tick displacement)", () => {
+    const m = arena(24, { structuresFire: false });
+    spawnForScenario(m, 1, "rifle", -3, 2.5);
+    const jeep = spawnForScenario(m, 0, "jeep", -1, -3);
+    let px = jeep.x;
+    let pz = jeep.z;
+    for (let t = 0; t < 300 && alive(m, jeep); t++) {
+      step(m);
+      expect(Math.hypot(jeep.x - px, jeep.z - pz)).toBeLessThan(0.6);
+      px = jeep.x;
+      pz = jeep.z;
+    }
+  });
+
+  it("mines: a vehicle triggers at most one mine per tick", () => {
+    const m = arena(25, { structuresFire: false });
+    for (let i = 0; i < 3; i++) spawnForScenario(m, 1, "mines", -5.5 + (i - 1) * 0.3, 4);
+    const tank = spawnForScenario(m, 0, "strv121", -5.5, 2.6);
+    let maxPerTick = 0;
+    for (let t = 0; t < 100; t++) {
+      step(m);
+      maxPerTick = Math.max(maxPerTick, m.events.filter((e) => e.type === "mine_triggered").length);
+    }
+    expect(maxPerTick).toBe(1);
+    void tank;
+  });
+});

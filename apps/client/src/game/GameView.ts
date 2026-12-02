@@ -333,7 +333,9 @@ export class GameView {
   private acquireFx(kind: Fx["kind"]): Fx | null {
     let f = this.fx.find((x) => !x.mesh.visible && x.kind === kind);
     if (!f) {
-      if (this.fx.length >= 96) return null;
+      // Per-kind caps so a long firefight can never starve destruction bursts.
+      const cap = kind === "tracer" ? 40 : kind === "flash" ? 60 : 16;
+      if (this.fx.filter((x) => x.kind === kind).length >= cap) return null;
       const geo = kind === "tracer" ? this.fxGeo.tracer : this.fxGeo.ball;
       const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
       f = { mesh: new THREE.Mesh(geo, mat), t0: 0, dur: 100, kind };
