@@ -28,6 +28,8 @@
 | 2026-12-02 | Order-independent simulation: snapshot decisions, simultaneous separation, 2^-20 m sign-symmetric quantization | Critic I2: mirror fairness depended on command arrival order | sequential updates |
 | 2026-12-02 | Role-based targeting derived from each weapon's damage table (structures last, in-range first) | Brief: role priority; critic I4 | nearest-only |
 | 2026-12-02 | Balance evaluated by net trade in Supply-equivalents incl. objective value (Outpost ≈ 8, HQ ≈ 12) over a fixed engagement window, across early/on-time/crossed/late timings | Brief: compare cost + outcome + objective damage + tempo; timing mix for the 70–85 % target | survival-only criteria |
-| 2026-12-02 | IFV (Strf 9040) is an armored target class | Brief matrix: AT is its answer; fixes Combined Arms dominance (85 %→62 % in bot lab) | light class |
+| 2026-12-02 | ~~IFV (Strf 9040) is an armored target class~~ — reverted same day (critic round 3: broke M02, effect overstated) | — | — |
 | 2026-12-02 | Covering Fire boosts units inside the area at any time during its 3 s, until expiry | Brief: "for an initial 3 seconds"; previous version had no measurable effect | inside-only |
 | 2026-12-02 | Bot = threat assessment + best counter by authored damage/Supply + planned pushes + cycling; difficulty = reaction delay | Brief: credible pressure and counterplay without cheating | random bot |
+| 2026-12-02 | Scenario methodology v2 (time-based delays, illegal excluded, baseline + trade metrics) | Critic round 3 | v1 |
+| 2026-12-02 | Emplacements keep 1.8 m extra clearance from structures | Units wedged between bunker and Outpost | — |

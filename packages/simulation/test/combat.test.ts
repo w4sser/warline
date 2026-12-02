@@ -351,3 +351,46 @@ describe("critic round 2 regressions", () => {
     void tank;
   });
 });
+
+describe("critic round 3 regressions", () => {
+  it("I1: units converging on a shared bridge waypoint never deadlock (no unit frozen while 'moving')", () => {
+    const m = arena(30);
+    const A = [spawnForScenario(m, 0, "strv121", -5.5, -4), spawnForScenario(m, 0, "strf9040", -5.0, -6), spawnForScenario(m, 0, "rifle", -6.0, -3)];
+    let responded = false;
+    const still = new Map<number, number>();
+    const last = new Map<number, { x: number; z: number }>();
+    for (let t = 0; t < 20 * 60 && m.phase !== "ended"; t++) {
+      if (!responded && A[0]!.z >= -1) {
+        spawnForScenario(m, 1, "antiarmor", -6.3, 7);
+        spawnForScenario(m, 1, "rifle", -5.7, 5.8);
+        responded = true;
+      }
+      step(m);
+      for (const e of m.entities.values()) {
+        if (e.kind !== "ground") continue;
+        const p = last.get(e.id);
+        const frozen = p && p.x === e.x && p.z === e.z && e.state === "moving";
+        still.set(e.id, frozen ? (still.get(e.id) ?? 0) + 1 : 0);
+        expect(still.get(e.id)!, `${e.cardId}#${e.id} frozen while moving at (${e.x},${e.z})`).toBeLessThan(20 * 3);
+        last.set(e.id, { x: e.x, z: e.z });
+      }
+    }
+    expect(m.structures.find((s) => s.id === "s1-op0")!.hp).toBeLessThan(2500);
+  });
+});
+
+describe("obstacle steering", () => {
+  it("units never get stuck behind their own bunker (both slots, head-on and offset)", () => {
+    for (const [bx, ux] of [[-5.5, -5.5], [-5.0, -5.5], [-6.0, -5.5]] as const) {
+      const m = arena(31, { structuresFire: false });
+      spawnForScenario(m, 0, "bunker", bx, -6);
+      spawnForScenario(m, 1, "bunker", -bx, 6);
+      const a = spawnForScenario(m, 0, "rifle", ux, -7.6);
+      const b = spawnForScenario(m, 1, "rifle", -ux, 7.6);
+      run(m, 20 * 12);
+      expect(a.z, `slot0 rifle past bunker (${bx},${ux})`).toBeGreaterThan(-4);
+      expect(b.z, `slot1 rifle past bunker (${bx},${ux})`).toBeLessThan(4);
+      expect(a.x).toBeCloseTo(-b.x, 6);
+    }
+  });
+});

@@ -24,6 +24,26 @@ describe("bot commander (legal information only)", () => {
     expect(cmd.z).toBeGreaterThan(ARENA.deploy.minAbsZ - 1e-9); // own half
   });
 
+  it("answers deep threats (at the Outpost / HQ) instead of skipping them", () => {
+    for (const depth of [4.8, 7, 9, 11]) {
+      const m = started();
+      m.players[1].hand = ["antiarmor", "rifle", "bunker", "jeep"];
+      m.players[1].supply = 6;
+      spawnForScenario(m, 0, "strv121", -5.5, depth);
+      const cmd = new BotCommander(1, 1, 0).decide(publicView(m), privateView(m, 1));
+      expect(cmd?.cardId, `depth ${depth}`).toBe("antiarmor");
+    }
+  });
+
+  it("answers the most valuable class in a push, not the screen in front", () => {
+    const m = started();
+    m.players[1].hand = ["antiarmor", "jeep", "bunker", "rifle"];
+    m.players[1].supply = 6;
+    spawnForScenario(m, 0, "strv121", -5.5, 1.0);
+    spawnForScenario(m, 0, "rifle", -5.5, 2.4);
+    expect(new BotCommander(1, 1, 0).decide(publicView(m), privateView(m, 1))?.cardId).toBe("antiarmor");
+  });
+
   it("answers persistent air with Gepard and never uses ground-only cards against it", () => {
     const m = started();
     m.players[1].hand = ["gepard", "strv121", "antiarmor", "rifle"];
@@ -48,5 +68,25 @@ describe("bot commander (legal information only)", () => {
     }
     expect(accepted).toBeGreaterThan(20);
     expect(rejected).toBe(0);
+  });
+
+  it("end-to-end mirror: identical decks and bot seeds on both seats give a mirrored match", () => {
+    const m = createMatch({ matchId: "mir", seed: 11, decks: [[...STARTER_DECKS.combinedArms], [...STARTER_DECKS.combinedArms]] });
+    // Identical hands/queues so both bots see mirrored worlds.
+    m.players[1].hand = m.players[0].hand.slice();
+    m.players[1].queue = m.players[0].queue.slice();
+    setReady(m, 0);
+    setReady(m, 1);
+    const bots = [new BotCommander(0, 42, 20), new BotCommander(1, 42, 20)];
+    const mir = (id: string) => id.replace(/^s(\d)/, (_, d) => `s${1 - +d}`).replace(/op(\d)/, (_, l) => `op${1 - +l}`);
+    for (let t = 0; t < 20 * 240 && m.phase !== "ended"; t++) {
+      for (const b of bots) {
+        const c = b.decide(publicView(m), privateView(m, b.slot));
+        if (c) submitCommand(m, b.slot, { type: "deploy", ...c });
+      }
+      step(m);
+      for (const s of m.structures) expect(m.structures.find((o) => o.id === mir(s.id))!.hp, `tick ${m.tick} ${s.id}`).toBe(s.hp);
+    }
+    expect(m.result?.winner ?? null).toBeNull();
   });
 });

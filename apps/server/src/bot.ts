@@ -40,6 +40,14 @@ export class BotCommander {
     this.rng = { s: seed ^ 0x5bd1e995 };
   }
 
+  /** Mirror-invariant helpers: random lane picks and lateral jitter are made in the bot's own frame. */
+  private ownLane(l: 0 | 1): 0 | 1 {
+    return this.slot === 0 ? l : l === 0 ? 1 : 0;
+  }
+  private jitter(scale: number): number {
+    return (this.rand() - 0.5) * scale * forwardSign(this.slot);
+  }
+
   private rand(): number {
     this.rng.s = (this.rng.s + 0x6d2b79f5) | 0;
     let t = this.rng.s;
@@ -68,7 +76,8 @@ export class BotCommander {
     for (const lane of [0, 1] as const) {
       const enemies = pub.entities.filter((e) => e.owner !== this.slot && (lane === 0 ? e.x < 0 : e.x >= 0) && this.isUnit(e.cardId));
       // Only units that are on our half or about to cross matter for a response.
-      const relevant = enemies.filter((e) => this.ownDepth(e.z) > -3.5);
+      // Only units actually crossing or across matter: a unit idling on its own bank is bait.
+      const relevant = enemies.filter((e) => this.ownDepth(e.z) > -1.5);
       if (!relevant.length) continue;
       const byClass: Partial<Record<TargetClass, number>> = {};
       let value = 0;
@@ -111,7 +120,8 @@ export class BotCommander {
 
     // 1. Respond to the biggest threat with the best counter we hold.
     for (const t of this.threats(pub)) {
-      const cls = t.lead.cls;
+      // Answer the class carrying the most value in the push, not just whatever walks in front.
+      const cls = (Object.entries(t.byClass) as [TargetClass, number][]).sort((a, b) => b[1] - a[1])[0]![0];
       if (this.defendedBy(pub, t.lane, cls) >= 2 && t.value < 6) continue;
       const options = hand
         .filter((c) => this.isUnit(c) || c === "bunker")
@@ -120,14 +130,21 @@ export class BotCommander {
         .sort((a, b) => b.eff - a.eff);
       // Mines ahead of a vehicle push.
       if ((cls === "armor" || cls === "light") && hand.includes("mines") && t.depth < 4 && this.rand() < 0.6) {
-        const c = this.cmd("mines", laneX(t.lane) + (this.rand() - 0.5) * 0.6, this.toWorldZ(Math.max(ARENA.deploy.minAbsZ + 0.3, t.depth + 2.5)), priv);
+        const c = this.cmd("mines", laneX(t.lane) + this.jitter(0.6), this.toWorldZ(Math.max(ARENA.deploy.minAbsZ + 0.3, t.depth + 2.5)), priv);
         if (c) return c;
       }
       for (const o of options) {
-        const depth = Math.min(8.2, Math.max(ARENA.deploy.minAbsZ + 0.4, t.depth + (o.c === "bunker" ? 2.5 : 3.2)));
-        const x = laneX(t.lane) + (t.x < laneX(t.lane) ? 0.8 : -0.8);
-        const c = this.cmd(o.c, x, this.toWorldZ(depth), priv);
-        if (c) return c;
+        // Candidate points from ideal to fallback; deep threats (at the Outpost/HQ) get answered
+        // beside them instead of being silently skipped (critic round 3).
+        const ideal = t.depth + (o.c === "bunker" ? 2.5 : 3.2);
+        const depths = [ideal, t.depth + 1.5, t.depth, t.depth - 1.5, 7.0, 5.5, 4.0].map((d) => Math.min(ARENA.deploy.maxAbsZ - 0.3, Math.max(ARENA.deploy.minAbsZ + 0.3, d)));
+        const side = t.x < laneX(t.lane) ? 1 : -1;
+        const xs = [laneX(t.lane) + side * 0.8, laneX(t.lane) - side * 0.8, laneX(t.lane) + side * 2.2, laneX(t.lane) * 0.4];
+        for (const d of depths)
+          for (const x of xs) {
+            const c = this.cmd(o.c, x, this.toWorldZ(d), priv);
+            if (c) return c;
+          }
       }
       // Air threat with no AA in hand: hold Supply for it rather than spending elsewhere.
       if (cls === "air" && !hand.includes("gepard") && priv.supply < 8) return null;
@@ -138,10 +155,10 @@ export class BotCommander {
     const ownPush = (lane: 0 | 1) => pub.entities.filter((e) => e.owner === this.slot && (lane === 0 ? e.x < 0 : e.x >= 0) && this.isUnit(e.cardId) && this.ownDepth(e.z) < 6);
     if (this.pushLane === null || ownPush(this.pushLane).length === 0) {
       if (priv.supply >= 8 || (priv.supply >= 7 && this.rand() < 0.3)) {
-        this.pushLane = enemyPresence[0]! === enemyPresence[1]! ? (this.rand() < 0.5 ? 0 : 1) : enemyPresence[0]! < enemyPresence[1]! ? 0 : 1;
+        this.pushLane = enemyPresence[0]! === enemyPresence[1]! ? this.ownLane(this.rand() < 0.5 ? 0 : 1) : enemyPresence[0]! < enemyPresence[1]! ? 0 : 1;
         const anchor = hand.find((c) => PUSH_ANCHORS.includes(c));
         if (anchor) {
-          const c = this.cmd(anchor, laneX(this.pushLane) + (this.rand() - 0.5), this.toWorldZ(ARENA.deploy.minAbsZ + 3.5 + this.rand() * 2), priv);
+          const c = this.cmd(anchor, laneX(this.pushLane) + this.jitter(1), this.toWorldZ(ARENA.deploy.minAbsZ + 3.5 + this.rand() * 2), priv);
           if (c) return c;
         }
       }
@@ -156,7 +173,7 @@ export class BotCommander {
       }
       const sup = hand.find((c) => SUPPORT.includes(c));
       if (sup && priv.supply >= (CARD_BALANCE[sup]?.supply ?? 9) + 2) {
-        const c = this.cmd(sup, laneX(lane) + (this.rand() - 0.5), this.toWorldZ(Math.min(ARENA.deploy.maxAbsZ - 1, Math.max(ARENA.deploy.minAbsZ + 0.5, front + 1.5))), priv);
+        const c = this.cmd(sup, laneX(lane) + this.jitter(1), this.toWorldZ(Math.min(ARENA.deploy.maxAbsZ - 1, Math.max(ARENA.deploy.minAbsZ + 0.5, front + 1.5))), priv);
         if (c) return c;
       }
     }
@@ -167,9 +184,9 @@ export class BotCommander {
       for (const c of order) {
         if (!hand.includes(c)) continue;
         const card = getCard(c)!;
-        const lane: 0 | 1 = this.rand() < 0.5 ? 0 : 1;
+        const lane: 0 | 1 = this.ownLane(this.rand() < 0.5 ? 0 : 1);
         const z = card.placement === "enemyGround" ? -this.toWorldZ(6) : this.toWorldZ(7);
-        const x = card.placement === "anyAir" || card.placement === "enemyGround" ? laneX(lane) : laneX(lane) + 1;
+        const x = card.placement === "anyAir" || card.placement === "enemyGround" ? laneX(lane) : laneX(lane) + forwardSign(this.slot);
         const cmd = this.cmd(c, x, z, priv);
         if (cmd) return cmd;
       }

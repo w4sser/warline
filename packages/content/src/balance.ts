@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.3.0";
+export const BALANCE_VERSION = "bal-0.3.1";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -74,8 +74,6 @@ export function targetClassOf(unitClass: string): TargetClass {
     case "infantry":
       return "infantry";
     case "tank":
-    case "ifv":
-      // Brief: AT is the (timing-dependent) hard answer to IFVs; rifles barely scratch them.
       return "armor";
     case "helicopter":
     case "jet":

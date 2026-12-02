@@ -210,6 +210,54 @@ export function combatTick(m: Match): { hits: Hit[] } {
     for (const id of tagged) boosted.add(id);
   }
 
+  // Static obstacles (emplacements) do not move: movers slide around them instead of walking
+  // into them and being pushed back forever (critic round 3 follow-up: bunker deadlock).
+  const obstacles = ordered.filter((o) => o.kind === "emplacement" && o.hp > 0);
+  const slide = (e: Entity, fromX: number, fromZ: number, toX: number, toZ: number): { x: number; z: number } => {
+    let x = toX;
+    let z = toZ;
+    if (e.kind !== "ground") return { x, z };
+    for (const o of obstacles) {
+      const min = e.radius + o.radius + 0.02;
+      const dx = x - o.x;
+      const dz = z - o.z;
+      const d = Math.hypot(dx, dz);
+      if (d >= min) continue;
+      // Tangent to the obstacle at the current position, oriented toward the intended motion.
+      const rx = fromX - o.x;
+      const rz = fromZ - o.z;
+      const rl = Math.hypot(rx, rz) || 1;
+      let tx = -rz / rl;
+      let tz = rx / rl;
+      const mx = toX - fromX;
+      const mz = toZ - fromZ;
+      if (tx * mx + tz * mz < 0) {
+        tx = -tx;
+        tz = -tz;
+      }
+      if (Math.abs(tx * mx + tz * mz) < 1e-9) {
+        // Head-on: pick the side in the unit's own frame (mirror-invariant).
+        const f = forwardSign(e.owner);
+        if (tx * f < 0) {
+          tx = -tx;
+          tz = -tz;
+        }
+      }
+      const len = Math.hypot(mx, mz);
+      x = fromX + tx * len;
+      z = fromZ + tz * len;
+      // Keep outside the obstacle.
+      const ox = x - o.x;
+      const oz = z - o.z;
+      const ol = Math.hypot(ox, oz) || 1;
+      if (ol < min) {
+        x = o.x + (ox / ol) * min;
+        z = o.z + (oz / ol) * min;
+      }
+    }
+    return { x, z };
+  };
+
   // Phase 1: decisions from the start-of-tick snapshot (no entity moves until all have decided).
   const next = new Map<number, { x: number; z: number; heading: number }>();
   for (const e of ordered) {
@@ -235,6 +283,10 @@ export function combatTick(m: Match): { hits: Hit[] } {
     if (!engaged) {
       if (e.waypoints.length === 0) e.waypoints = laneWaypoints(m, e);
       let budget = speed * DT;
+      // A waypoint counts as reached within an arrival radius: separation can keep several units
+      // from ever sitting exactly on a shared point (critic round 3: permanent deadlock).
+      const arrive = Math.max(0.35, e.radius);
+      while (e.waypoints.length > 1 && Math.hypot(e.waypoints[0]!.x - nx, e.waypoints[0]!.z - nz) <= arrive) e.waypoints.shift();
       for (let guard = 0; budget > 0 && e.waypoints.length > 0 && guard < 8; guard++) {
         const wp = e.waypoints[0]!;
         const s = stepToward(nx, nz, wp.x, wp.z, budget);
@@ -245,9 +297,14 @@ export function combatTick(m: Match): { hits: Hit[] } {
         if (nx === wp.x && nz === wp.z) e.waypoints.shift();
         else break;
       }
+      // The final waypoint (hold point) is also reached within the radius: hold instead of jittering.
+      if (e.waypoints.length === 1 && Math.hypot(e.waypoints[0]!.x - nx, e.waypoints[0]!.z - nz) <= arrive * 0.5) {
+        e.waypoints.shift();
+      }
     }
     e.state = engaged ? "engaging" : e.waypoints.length ? "moving" : "holding";
-    next.set(e.id, { x: q(nx), z: q(nz), heading });
+    const slid = slide(e, e.x, e.z, nx, nz);
+    next.set(e.id, { x: q(slid.x), z: q(slid.z), heading });
   }
   // Phase 2: apply all moves at once.
   for (const e of ordered) {

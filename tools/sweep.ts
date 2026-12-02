@@ -1,23 +1,12 @@
-import { STRUCTURE_HP, STARTER_DECKS, type Slot } from "@warline/content";
-import { createMatch, privateView, publicView, setReady, step, submitCommand } from "@warline/simulation";
-import { BotCommander } from "../apps/server/src/bot.ts";
+/** Parameter sweep helper: edit CONFIGS. Prints scenario rates (methodology v2). */
+import { STRUCTURE_WEAPONS } from "@warline/content";
 import { rates } from "./scenarios.ts";
-function lab(n: number) {
-  const reasons: Record<string, number> = {};
-  let ca = 0;
-  for (let i = 0; i < n * 2; i++) {
-    const seed = 1000 + (i >> 1), caSlot = i % 2;
-    const decks: [string[], string[]] = caSlot === 0 ? [[...STARTER_DECKS.combinedArms], [...STARTER_DECKS.counterTempo]] : [[...STARTER_DECKS.counterTempo], [...STARTER_DECKS.combinedArms]];
-    const m = createMatch({ matchId: "l" + i, seed, decks });
-    const bots = [new BotCommander(0, seed, 24), new BotCommander(1, seed + 7, 24)];
-    setReady(m, 0); setReady(m, 1);
-    while (m.phase !== "ended") { for (const b of bots) { const c = b.decide(publicView(m), privateView(m, b.slot)); if (c) submitCommand(m, b.slot as Slot, { type: "deploy", ...c }); } step(m); }
-    reasons[m.result!.reason] = (reasons[m.result!.reason] ?? 0) + 1;
-    if (m.result?.winner === caSlot) ca++;
+const base = JSON.parse(JSON.stringify(STRUCTURE_WEAPONS));
+const CONFIGS: [string, number][] = [["outpost dmg ×1.0", 1], ["outpost dmg ×0.75", 0.75], ["outpost dmg ×0.6", 0.6]];
+for (const [name, k] of CONFIGS) {
+  for (const kind of ["hq", "outpost"] as const) {
+    STRUCTURE_WEAPONS[kind] = JSON.parse(JSON.stringify(base[kind]));
+    if (kind === "outpost") for (const c of Object.keys(STRUCTURE_WEAPONS.outpost.damage) as (keyof typeof STRUCTURE_WEAPONS.outpost.damage)[]) STRUCTURE_WEAPONS.outpost.damage[c] = Math.round(base.outpost.damage[c] * k);
   }
-  return { ...reasons, ca: `${ca}/${n * 2}` };
-}
-for (const hp of [2500, 2200]) {
-  (STRUCTURE_HP as { outpost: number }).outpost = hp;
-  console.log(`outpostHp=${hp}`, JSON.stringify(rates(["M00","M01", "M01b"])), JSON.stringify(lab(20)));
+  console.log(name.padEnd(20), JSON.stringify(rates()));
 }

@@ -19,6 +19,8 @@ export function checkPlacement(slot: Slot, cardId: string, x: number, z: number,
   const card = getCard(cardId);
   if (!card) return { ok: false, reason: "unknown_card" };
   if (!inArenaBounds(x, z)) return { ok: false, reason: "out_of_bounds" };
+  // Emplacements must leave a passable corridor next to structures (units would otherwise wedge).
+  if (card.kind === "emplacement" && hitsStructure(x, z, 1.8)) return { ok: false, reason: "structure" };
   return checkRule(slot, card.placement, x, z, card.kind === "ground" ? forwardLanes : [false, false]);
 }
 
@@ -60,7 +62,7 @@ function checkRule(slot: Slot, rule: PlacementRule, x: number, z: number, forwar
   }
 }
 
-function hitsStructure(x: number, z: number): boolean {
-  const c = ARENA.deploy.structureClearance;
+function hitsStructure(x: number, z: number, extra = 0): boolean {
+  const c = ARENA.deploy.structureClearance + extra;
   return STRUCTURES.some((s) => Math.abs(x - s.x) <= s.halfSize + c && Math.abs(z - s.z) <= s.halfSize + c);
 }

@@ -49,3 +49,17 @@ Remaining from critic (accepted / deferred): server-recorded replays not yet val
 | I7 | Important | Rematch deadlock after a drop | Fixed: rematch request cleared on drop. Net test |
 | m | Minor | Duplicate result ids across rematches; matchNumber unused; mines stacking on one vehicle / dead victims; string id tie-break; asymmetric exact-overlap; overlay for ownArea; shared FX cap | All fixed (matchId includes match number; client resets on matchNumber; ≤1 mine per vehicle per tick and no doomed victims; numeric/mirror tie-breaks; per-kind FX caps) |
 Claims corrected in STATUS/BALANCE accordingly. Lab now plays every seed from both seats.
+
+## Critic findings — round 3 (TECH-3 evidence, 2026-12-02) and resolution
+| # | Severity | Finding | Resolution |
+| --- | --- | --- | --- |
+| C1 | Critical | M01 75 % was an artifact of the timing grid (late trigger fired after the Outpost fell; placement irrelevant) | Methodology v2: delays in seconds 0–30 s, per-delay breakdown, response window, distinct-outcome count |
+| C2 | Critical | 66 illegal placements and unspawned responses counted in rates | Illegal placements excluded before simulation and reported; responses always spawn by time |
+| C3 | Critical | Criteria ignored the unanswered baseline | Two metrics (positive trade, beats baseline); each target names its metric |
+| I1 | Important | Units deadlocked on shared waypoints (8/40 lab matches) | Arrival radius + hold radius; slide around emplacements; emplacement clearance rule. Tests fail without the fix. Lab stuck units 0–1 |
+| I2 | Important | IFV armor class broke M02 and the claimed fix was overstated | Reverted; Strf stat nerf kept; claim corrected |
+| I3 | Important | Bot skipped deep threats (clamped placement illegal) | Candidate-point fallback; test at depths 4.8–11 |
+| I4 | Important | Bot answered only the lead unit's class; could be baited from across the river | Answers the highest-value class; ignores units not crossing; tests |
+| I5 | Important | Covering Fire has no value | Recorded as fail; redesign needs owner decision |
+| I6 | Important | Lab is a weak balance signal | Stated in BALANCE.md; seat-check tool added; bot made mirror-invariant; full mirrored bot match test |
+| m | Minor | boostTagged not in checksum; claims in docs | Added to checksum; docs rewritten |
