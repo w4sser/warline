@@ -5,7 +5,7 @@ _Last updated: 2026-12-02 (after critic round 1). Brief: v0.7 (`docs/WARLINE_GAM
 ## Current milestone
 **TECH-0 — partially complete (device + native gates blocked).** **TECH-1 — automated gate passed** (local server; no separate-device test yet).
 **TECH-2 — automated gate passed after critic round 2** (combat, objectives, forward deploy, victory paths, rematch, human-vs-human and bot; 1 critical + 7 important defects found and fixed). Human playtest of the thin match pending.
-**TECH-3 — evidence complete, balance targets partly unmet** (critic round 3 withdrew the first numbers; methodology v2 and 3 simulation fixes). Pass: M01 within a ~15 s response window, M01b, M02 Strf, M05, mines vs armor, fairness. Fail/open: M02 Rifle, M05b, Bunker value, Covering Fire value, pacing (80 % tiebreaks with bots). Next decisions need human matches.
+**TECH-3 — evidence complete, balance targets partly unmet** (critic round 3 withdrew the first numbers; methodology v2 and 3 simulation fixes). Pass: M01 within a ~15 s response window, M01b, M02 Strf, M05, mines vs armor, fairness. Covering Fire redesigned (owner decision: shield/suppress) → M07 situational pass. Fail/open: M02 Rifle, M05b, Bunker value, pacing (80 % tiebreaks with bots). Next decisions need human matches.
 Next: TECH-4 air (sortie strike/interception, Draken/Viggen).
 
 | Gate | State | Evidence |

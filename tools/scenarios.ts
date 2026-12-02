@@ -232,15 +232,27 @@ function summarize(s: Scenario, rows: Row[], base: Outcome) {
   };
 }
 
-/** M07 special: compare boosted vs unboosted pushes directly. */
+/**
+ * M07 Covering Fire (owner decision 2026-12-02: protects units; own half = shield, enemy half =
+ * suppression). Compares the same engagement with and without the card. Gain is in
+ * Supply-equivalents for the side that casts it; the card costs 2.
+ */
 function m07() {
   const rows: string[] = [];
-  for (const z of [-4, -6]) {
-    const push: Spawn[] = [{ ...tank, z }, { slot: 0, cardId: "rifle", x: -5.5, z: z + 1.4 }];
-    const plain = simulate(push, 7);
-    const boosted = simulate([...push, { slot: 0, cardId: "coverfire", x: -5.5, z: -2.0, delay: (z === -4 ? 2 : 4) }], 7);
-    const emptyLane = simulate([...push, { slot: 0, cardId: "coverfire", x: 5.5, z: -2.0, delay: 2 }], 7);
-    rows.push(`| push from z=${z} | ${plain.net} | ${boosted.net} | ${emptyLane.net} | ${Math.round((plain.net - boosted.net) * 10) / 10} |`);
+  const at = (delay: number): Spawn => ({ slot: 1, cardId: "antiarmor", x: -5.5, z: 5.5, delay });
+  for (const delay of [3, 6, 9]) {
+    // Offensive: attacker pushes Strv 121 + Rifle, suppresses the AT that answers.
+    const push: Spawn[] = [tank, { slot: 0, cardId: "rifle", x: -5.5, z: -2.6 }, at(delay)];
+    const off0 = simulate(push, 7);
+    const off1 = simulate([...push, { slot: 0, cardId: "coverfire", x: -5.5, z: 5.0, delay: delay + 2 }], 7);
+    rows.push(`| offensive (suppress the AT), AT at +${delay}s | ${-off0.net} | ${-off1.net} | ${Math.round((off0.net - off1.net) * 10) / 10} |`);
+  }
+  for (const delay of [3, 6, 9]) {
+    // Defensive: defender answers with AT + Rifle and shields them where the fight happens.
+    const base: Spawn[] = [tank, { slot: 0, cardId: "strf9040", x: -5.0, z: -6 }, at(delay), { slot: 1, cardId: "rifle", x: -4.9, z: 4.3, delay }];
+    const def0 = simulate(base, 7);
+    const def1 = simulate([...base, { slot: 1, cardId: "coverfire", x: -5.3, z: 4.6, delay: delay + 2 }], 7);
+    rows.push(`| defensive (shield AT + Rifle) vs Strv 121 + Strf 9040, answer at +${delay}s | ${def0.net} | ${def1.net} | ${Math.round((def1.net - def0.net) * 10) / 10} |`);
   }
   return rows;
 }
@@ -282,8 +294,8 @@ if (process.argv[1]?.endsWith("scenarios.ts")) {
     detail.push("");
   }
   const m7 = m07();
-  md.push("", "## M07 Covering Fire (attacker view; lower defender net is better for the attacker)", "", "| Push | Defender net, no boost | With boost on the push | Boost cast on the empty lane | Gain from boost (Supply-eq.; boost costs 2) |", "| --- | ---: | ---: | ---: | ---: |", ...m7);
-  console.log("M07", m7.join(" "));
+  md.push("", "## M07 Covering Fire (net from the CASTER's view; positive = better for the caster)", "", "| Case | Caster net without | Caster net with | Gain (Supply-eq.; card costs 2) |", "| --- | ---: | ---: | ---: |", ...m7);
+  console.log("M07\n" + m7.join("\n"));
   md.push("", "## Details", "", ...detail);
   writeFileSync(`docs/balance/scenarios-${BALANCE_VERSION}.md`, md.join("\n"));
   writeFileSync(`docs/balance/scenarios-${BALANCE_VERSION}.json`, JSON.stringify({ balance: BALANCE_VERSION, simulation: SIMULATION_VERSION, scenarios: json }, null, 1));

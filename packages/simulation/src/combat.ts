@@ -193,21 +193,25 @@ interface Hit {
 }
 
 /** One combat/movement tick for all mobile units, emplacements, structures and mines. */
-export function combatTick(m: Match): { hits: Hit[] } {
+export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number> } {
   const hits: Hit[] = [];
   const ordered = [...m.entities.values()].sort((a, b) => a.id - b.id);
 
-  // Covering Fire: friendly ground units that are inside the area at any point during its 3 s
-  // lifetime are boosted until the effect expires (brief: "for 3 seconds"). Set → no stacking;
-  // nothing persists after expiry because the effect entity (and its tag set) is removed.
-  const boosted = new Set<number>();
+  // Covering Fire (owner decision 2026-12-02): own half = shield own units, enemy half = suppress
+  // enemy units. Units inside the area at any time during the lifetime keep the effect until
+  // expiry. Sets → no stacking; nothing persists after the effect entity is removed.
+  const shielded = new Set<number>();
+  const suppressed = new Set<number>();
   for (const fx of ordered) {
     if (fx.kind !== "effect" || fx.cardId !== "coverfire") continue;
+    const offensive = fx.z * forwardSign(fx.owner) > 0; // centre on the enemy half
     const tagged = (fx.boostTagged ??= []);
     for (const u of ordered) {
-      if (u.owner === fx.owner && u.kind === "ground" && !tagged.includes(u.id) && Math.hypot(u.x - fx.x, u.z - fx.z) <= fx.radius) tagged.push(u.id);
+      if (u.kind !== "ground" || tagged.includes(u.id)) continue;
+      const eligible = offensive ? u.owner !== fx.owner : u.owner === fx.owner;
+      if (eligible && Math.hypot(u.x - fx.x, u.z - fx.z) <= fx.radius) tagged.push(u.id);
     }
-    for (const id of tagged) boosted.add(id);
+    for (const id of tagged) (offensive ? suppressed : shielded).add(id);
   }
 
   // Static obstacles (emplacements) do not move: movers slide around them instead of walking
@@ -263,7 +267,7 @@ export function combatTick(m: Match): { hits: Hit[] } {
   for (const e of ordered) {
     if (!isMobile(e) || e.hp <= 0) continue;
     const w = e.weapon;
-    const speed = e.speed * (boosted.has(e.id) ? COVERING_FIRE.speedMultiplier : 1);
+    const speed = e.speed;
     let nx = e.x;
     let nz = e.z;
     let heading = e.heading;
@@ -328,7 +332,11 @@ export function combatTick(m: Match): { hits: Hit[] } {
       c.aim = t ? t.ref : null;
     }
     if (!t || c.cooldown > 0) return;
-    hits.push({ ref: t.ref, amount: c.weapon.damage[t.cls]! });
+    const base = c.weapon.damage[t.cls]!;
+    // Only units can be suppressed (structures have string ids).
+    const cid = (c as unknown as { id: unknown }).id;
+    const isSuppressed = typeof cid === "number" && suppressed.has(cid);
+    hits.push({ ref: t.ref, amount: isSuppressed ? base * COVERING_FIRE.suppressedDamageMultiplier : base });
     c.cooldown = c.weapon.intervalTicks;
     c.shotTick = m.tick;
     c.aimX = t.x;
@@ -373,7 +381,7 @@ export function combatTick(m: Match): { hits: Hit[] } {
     }
   }
 
-  return { hits };
+  return { hits, shielded };
 }
 
 /**

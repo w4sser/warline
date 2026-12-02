@@ -1,6 +1,6 @@
 {
- "balance": "bal-0.3.1",
- "simulation": "sim-0.3.1",
+ "balance": "bal-0.4.0",
+ "simulation": "sim-0.4.0",
  "scenarios": {
   "M01": {
    "summary": {

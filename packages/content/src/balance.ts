@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.3.1";
+export const BALANCE_VERSION = "bal-0.4.0";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -46,7 +46,7 @@ export const CARD_BALANCE: Record<string, CardBalance> = {
   hind: { supply: 5, hp: 900, speed: 1.6 },
   viggen: { supply: 4, hp: 1, speed: 0, radius: 2.0 },
   draken: { supply: 4, hp: 1, speed: 0, radius: 2.5 },
-  coverfire: { supply: 2, hp: 1, speed: 0, lifetimeTicks: 3 * TICK_RATE, radius: 2.2 },
+  coverfire: { supply: 2, hp: 1, speed: 0, lifetimeTicks: 4 * TICK_RATE, radius: 2.4 },
   jeep: { supply: 2, hp: 420, speed: 2.2 },
 };
 
@@ -131,7 +131,13 @@ export const UNIT_RADIUS: Record<string, number> = {
 };
 
 export const MINES = { damage: 550, triggerRadius: 1.2 } as const;
-export const COVERING_FIRE = { speedMultiplier: 1.2 } as const;
+/**
+ * Covering Fire (owner decision 2026-12-02): protects your units. Placement decides the mode:
+ * - own half  → DEFENSIVE: your ground units in the area take ×damageTakenMultiplier.
+ * - enemy half → OFFENSIVE (suppression): enemy ground units in the area deal ×suppressedDamageMultiplier.
+ * Units tagged at any time during the lifetime keep the effect until expiry. No stacking.
+ */
+export const COVERING_FIRE = { damageTakenMultiplier: 0.5, suppressedDamageMultiplier: 0.5 } as const;
 /** Extra distance beyond weapon range at which a unit notices and moves toward a target. */
 export const AGGRO_EXTRA = 1.8;
 /** Keep a target while it stays within range × this factor (prevents target flicker). */

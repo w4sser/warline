@@ -147,20 +147,44 @@ describe("defensive utility and boosts", () => {
     expect(m.events.length >= 0).toBe(true);
   });
 
-  it("covering fire: +20% speed inside the area, no effect outside, expires", () => {
-    const base = arena(13, { structuresFire: false });
-    const a = spawnForScenario(base, 0, "rifle", 5.5, -8);
-    const z0 = a.z;
-    run(base, 20);
-    const plain = a.z - z0;
-    const m = arena(13, { structuresFire: false });
-    const b = spawnForScenario(m, 0, "rifle", 5.5, -8);
-    spawnForScenario(m, 0, "coverfire", 5.5, -7.5);
-    const z1 = b.z;
-    run(m, 20);
-    expect((b.z - z1) / plain).toBeCloseTo(1.2, 1);
-    run(m, MATCH_RULES.countdownTicks + 60);
-    expect([...m.entities.values()].some((e) => e.cardId === "coverfire")).toBe(false);
+  it("covering fire DEFENSIVE (own half): own units in the area take 50% less damage until expiry, no stacking", () => {
+    const hit = (withCf: number) => {
+      const m = arena(13, { structuresFire: false });
+      const t = spawnForScenario(m, 0, "strv121", -5.5, -5);
+      t.speed = 0;
+      for (let i = 0; i < withCf; i++) spawnForScenario(m, 0, "coverfire", -5.5, -5);
+      const at = spawnForScenario(m, 1, "antiarmor", -5.5, -1.2);
+      at.speed = 0;
+      run(m, 60);
+      return CARD_BALANCE.strv121!.hp - t.hp;
+    };
+    const plain = hit(0);
+    expect(plain).toBeGreaterThan(0);
+    expect(hit(1) / plain).toBeCloseTo(0.5, 6);
+    expect(hit(2) / plain).toBeCloseTo(0.5, 6); // two areas do not stack
+  });
+
+  it("covering fire OFFENSIVE (enemy half): enemy units in the area deal 50% less damage; expires after 4 s", () => {
+    const taken = (withCf: boolean, ticks: number) => {
+      const m = arena(13, { structuresFire: false });
+      const t = spawnForScenario(m, 0, "strv121", -5.5, 1.0);
+      t.speed = 0;
+      const at = spawnForScenario(m, 1, "antiarmor", -5.5, 4.0);
+      at.speed = 0;
+      if (withCf) spawnForScenario(m, 0, "coverfire", -5.5, 4.0);
+      run(m, ticks);
+      return CARD_BALANCE.strv121!.hp - t.hp;
+    };
+    expect(taken(true, 70) / taken(false, 70)).toBeCloseTo(0.5, 6);
+    // After expiry the suppression is gone: later shots hit at full strength.
+    const late = (cf: boolean) => taken(cf, 200) - taken(cf, 100);
+    expect(late(true)).toBeCloseTo(late(false), 6);
+  });
+
+  it("covering fire placement: legal on either half, not out of bounds", () => {
+    expect(checkPlacement(0, "coverfire", -5, -5).ok).toBe(true);
+    expect(checkPlacement(0, "coverfire", -5, 6).ok).toBe(true);
+    expect(checkPlacement(0, "coverfire", -5, 20).ok).toBe(false);
   });
 
   it("bunker shoots ground but cannot hit air", () => {

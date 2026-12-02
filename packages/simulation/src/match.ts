@@ -1,6 +1,7 @@
 import {
   ARENA,
   CARD_BALANCE,
+  COVERING_FIRE,
   CONTENT_VERSION,
   HAND_SIZE,
   MATCH_RULES,
@@ -36,7 +37,7 @@ import type {
   Structure,
 } from "./types.ts";
 
-export const SIMULATION_VERSION = "sim-0.3.1";
+export const SIMULATION_VERSION = "sim-0.4.0";
 /** Hard cap on processed command ids per player per match (a 4-min match at 10 cmd/s is 2400). */
 export const MAX_COMMANDS_PER_MATCH = 4000;
 const CHECKSUM_EVERY_TICKS = TICK_RATE; // once per second
@@ -361,12 +362,12 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
 }
 
 function updateEntities(m: Match): void {
-  const { hits } = combatTick(m);
-  // Simultaneous damage resolution.
+  const { hits, shielded } = combatTick(m);
+  // Simultaneous damage resolution (Covering Fire shield reduces damage taken; mines included).
   for (const h of hits) {
     if (h.ref.kind === "entity") {
       const e = m.entities.get(h.ref.id);
-      if (e) e.hp -= h.amount;
+      if (e) e.hp -= shielded.has(e.id) ? h.amount * COVERING_FIRE.damageTakenMultiplier : h.amount;
     } else {
       const id = h.ref.id;
       const s = m.structures.find((x) => x.id === id);

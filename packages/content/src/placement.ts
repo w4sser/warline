@@ -55,6 +55,7 @@ function checkRule(slot: Slot, rule: PlacementRule, x: number, z: number, forwar
       if (Math.abs(x) > d.maxAbsX || -own > d.maxAbsZ) return { ok: false, reason: "deploy_zone" };
       return { ok: true };
     }
+    case "anyArea":
     case "anyAir": {
       if (Math.abs(x) > d.maxAbsX || Math.abs(z) > d.maxAbsZ) return { ok: false, reason: "deploy_zone" };
       return { ok: true };

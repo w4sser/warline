@@ -125,7 +125,7 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
 
   function zoneMode(cardId: string | null): "own" | "enemy" | "any" | null {
     const p = cardId ? getCard(cardId)?.placement : null;
-    return p === "ownGround" || p === "ownArea" ? "own" : p === "enemyGround" ? "enemy" : p === "anyAir" ? "any" : null;
+    return p === "ownGround" || p === "ownArea" ? "own" : p === "enemyGround" ? "enemy" : p === "anyAir" || p === "anyArea" ? "any" : null;
   }
   useEffect(() => {
     const active = drag?.moved ? drag.cardId : selected;

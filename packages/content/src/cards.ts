@@ -21,8 +21,9 @@ export type CardKind = "ground" | "emplacement" | "mine" | "helicopter" | "sorti
  * - ownArea: own-half area target (effects), may include bridge approaches
  * - enemyGround: enemy-half ground point (ground-attack sorties)
  * - anyAir: any in-bounds point (interception sorties)
+ * - anyArea: any in-bounds ground area on either half (Covering Fire: own half = defensive, enemy half = offensive)
  */
-export type PlacementRule = "ownGround" | "ownArea" | "enemyGround" | "anyAir";
+export type PlacementRule = "ownGround" | "ownArea" | "enemyGround" | "anyAir" | "anyArea";
 
 /** Target layers (bit mask). */
 export const Layer = {
@@ -60,7 +61,7 @@ export const CARDS: readonly CardDef[] = [
   { id: "hind", name: "Mi-24 Hind", category: "offensive", kind: "helicopter", placement: "ownGround", unitClass: "helicopter", layer: Layer.LowAir, role: "Persistent anti-light-ground gunship", nation: "Soviet Union", era: "Cold War" },
   { id: "viggen", name: "AJ 37 Viggen", category: "strike", kind: "sortie", placement: "enemyGround", unitClass: "jet", layer: Layer.Sortie, role: "One telegraphed area strike", nation: "Sweden", era: "Cold War" },
   { id: "draken", name: "J 35B Draken", category: "strike", kind: "sortie", placement: "anyAir", unitClass: "jet", layer: Layer.Sortie, role: "Interception sortie", nation: "Sweden", era: "Cold War" },
-  { id: "coverfire", name: "Covering Fire", category: "boost", kind: "effect", placement: "ownArea", unitClass: "effect", layer: 0, role: "Bounded ground advance boost", nation: null, era: null },
+  { id: "coverfire", name: "Covering Fire", category: "boost", kind: "effect", placement: "anyArea", unitClass: "effect", layer: 0, role: "Protect your units: shield own troops (own half) or suppress enemies (enemy half)", nation: null, era: null },
   { id: "jeep", name: "Willys Jeep", category: "offensive", kind: "ground", placement: "ownGround", unitClass: "light_vehicle", layer: Layer.Ground, role: "Fast inexpensive lane pressure", nation: "USA", era: "WWII" },
 ];
 

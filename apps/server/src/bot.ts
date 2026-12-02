@@ -146,6 +146,14 @@ export class BotCommander {
             if (c) return c;
           }
       }
+      // Defensive Covering Fire: shield our units already fighting this push on our half.
+      if (hand.includes("coverfire")) {
+        const mine = pub.entities.filter((e) => e.owner === this.slot && getCard(e.cardId)?.kind === "ground" && e.state === "engaging" && this.ownDepth(e.z) > ARENA.riverHalfDepth && (t.lane === 0 ? e.x < 0 : e.x >= 0));
+        if (mine.length >= 1) {
+          const c = this.cmd("coverfire", mine[0]!.x, mine[0]!.z, priv);
+          if (c) return c;
+        }
+      }
       // Air threat with no AA in hand: hold Supply for it rather than spending elsewhere.
       if (cls === "air" && !hand.includes("gepard") && priv.supply < 8) return null;
     }
@@ -167,9 +175,14 @@ export class BotCommander {
       const lane = this.pushLane;
       const group = ownPush(lane);
       const front = group.reduce((a, e) => Math.min(a, this.ownDepth(e.z)), 99);
-      if (hand.includes("coverfire") && group.length >= 2 && front < 3 && front > ARENA.riverHalfDepth) {
-        const c = this.cmd("coverfire", laneX(lane), this.toWorldZ(Math.max(ARENA.riverHalfDepth + 0.2, front)), priv);
-        if (c) return c;
+      // Offensive Covering Fire: suppress the enemy units our push is fighting on their half.
+      if (hand.includes("coverfire")) {
+        const engagedFoes = pub.entities.filter((e) => e.owner !== this.slot && this.isUnit(e.cardId) && getCard(e.cardId)!.kind === "ground" && (lane === 0 ? e.x < 0 : e.x >= 0) && this.ownDepth(e.z) < -ARENA.riverHalfDepth && group.some((g) => Math.hypot(g.x - e.x, g.z - e.z) < 5));
+        if (engagedFoes.length) {
+          const f = engagedFoes[0]!;
+          const c = this.cmd("coverfire", f.x, f.z, priv);
+          if (c) return c;
+        }
       }
       const sup = hand.find((c) => SUPPORT.includes(c));
       if (sup && priv.supply >= (CARD_BALANCE[sup]?.supply ?? 9) + 2) {
