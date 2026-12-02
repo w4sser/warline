@@ -677,7 +677,7 @@ export class GameView {
         // Air units cast a small separate grounding shadow.
         pushShadow(u.rx + (u.altitude > 0 ? 0.6 : 0), u.rz + (u.altitude > 0 ? 0.4 : 0), u.footprint * (u.altitude > 0 ? 0.75 : 1.05), 1);
       }
-      if (u.body && u.data.maxHp > 1 && card?.kind !== "sortie" && card?.kind !== "mine") {
+      if (u.body && u.data.maxHp > 1 && card?.kind !== "mine" && (card?.kind !== "sortie" || u.data.state === "pass")) {
         pushBar(u.rx, y, u.rz, barW, Math.max(0, u.data.hp / u.data.maxHp), this.teamColor(u.data.owner), lift);
       }
     }

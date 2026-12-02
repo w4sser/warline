@@ -141,6 +141,21 @@ export class NetSession {
     room.onMessage("hello", (m: HelloMsg) => {
       this.hello = m;
       this.versionMismatch = m.contentVersion !== CONTENT_VERSION ? `Server content ${m.contentVersion} ≠ client ${CONTENT_VERSION}. Reload the page.` : null;
+      if (this.versionMismatch) {
+        // Stale cached client after a deploy: reload once per server version, bypassing the HTML cache.
+        const key = `warline:reloaded:${m.contentVersion}`;
+        try {
+          if (!sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, "1");
+            sessionStorage.removeItem(TOKEN_KEY);
+            const u = new URL(location.href);
+            u.searchParams.set("v", String(Date.now()));
+            location.replace(u.toString());
+          }
+        } catch {
+          /* storage unavailable: banner remains */
+        }
+      }
       this.bump();
     });
     room.onMessage("private", (m: PrivateMsg) => {

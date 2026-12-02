@@ -1,6 +1,7 @@
 import {
   ARENA,
   CARD_BALANCE,
+  SORTIES,
   COVERING_FIRE,
   CONTENT_VERSION,
   HAND_SIZE,
@@ -380,6 +381,8 @@ function updateEntities(m: Match): void {
   for (const e of [...m.entities.values()].sort((a, b) => a.id - b.id)) {
     if (e.hp <= 0) {
       m.entities.delete(e.id);
+      if (e.kind === "sortie" && SORTIES[e.cardId]?.role === "strike" && !e.attackSpent)
+        m.events.push({ id: `miss:${e.id}`, type: "sortie_missed", entityId: e.id, owner: e.owner, cardId: e.cardId, reason: "cancelled", tick: m.tick });
       if (e.kind === "mine") m.events.push({ id: `exp:${e.id}`, type: "expired", entityId: e.id, tick: m.tick });
       else m.events.push({ id: `des:${e.id}`, type: "destroyed", entityId: e.id, owner: e.owner, cardId: e.cardId, x: e.x, z: e.z, tick: m.tick });
       continue;
@@ -429,6 +432,12 @@ export function checksum(m: Match): number {
     mix(Math.round(e.z * 1000));
     mix(Math.round(e.hp));
     mix(e.boostTagged?.length ?? 0);
+    if (e.kind === "sortie") {
+      for (let i = 0; i < (e.state ?? "").length; i++) mix(e.state!.charCodeAt(i));
+      mix(Math.round((e.progress ?? 0) * 1e6));
+      mix(e.attackSpent ? 1 : 0);
+      mix(e.expiresTick ?? -1);
+    }
   }
   for (const s of m.structures) mix(Math.round(s.hp));
   for (const p of m.players) mix(p.outpostsDestroyed);

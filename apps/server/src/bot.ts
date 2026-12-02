@@ -9,7 +9,7 @@
  * inert cards when Supply is capped. Difficulty = reaction delay and decision noise, never stats
  * or income.
  */
-import { ARENA, CARD_BALANCE, WEAPONS, checkPlacement, forwardSign, getCard, targetClassOf, type Slot, type TargetClass } from "@warline/content";
+import { SORTIES, ARENA, CARD_BALANCE, WEAPONS, checkPlacement, forwardSign, getCard, targetClassOf, type Slot, type TargetClass } from "@warline/content";
 import type { PrivateView, PublicView } from "@warline/simulation";
 import type { DeployCardMsg } from "@warline/protocol";
 
@@ -120,7 +120,9 @@ export class BotCommander {
 
     // 0. Air: intercept an announced enemy strike (public warning marker) with Draken.
     if (hand.includes("draken")) {
-      const incoming = pub.entities.filter((e) => e.owner !== this.slot && getCard(e.cardId)?.kind === "sortie" && getCard(e.cardId)!.role.includes("strike") && (e.state === "warning" || e.state === "pass"));
+      // Only while the warning still leaves time for a Draken to arrive, and only if none of ours covers it.
+      const covered = (x: number, z: number) => pub.entities.some((o) => o.owner === this.slot && o.cardId === "draken" && Math.hypot(o.tx - x, o.tz - z) <= 2.5);
+      const incoming = pub.entities.filter((e) => e.owner !== this.slot && SORTIES[e.cardId]?.role === "strike" && e.state === "warning" && e.stateEndTick - pub.tick >= 4 && !covered(e.tx, e.tz));
       for (const s of incoming) {
         const c = this.cmd("draken", s.tx, s.tz, priv);
         if (c) return c;

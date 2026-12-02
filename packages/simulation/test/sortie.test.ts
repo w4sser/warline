@@ -163,6 +163,52 @@ describe("interception sortie (Draken)", () => {
 });
 
 describe("air fairness", () => {
+  it("mirrored Draken vs Draken: same result whichever seat's command arrived first (both trade)", () => {
+    const outcome = (firstSlot: 0 | 1) => {
+      const m = arena({ structuresFire: false });
+      const a = spawnForScenario(m, firstSlot, "draken", firstSlot === 0 ? 1 : -1, firstSlot === 0 ? 1 : -1);
+      const b = spawnForScenario(m, firstSlot === 0 ? 1 : 0, "draken", firstSlot === 0 ? -1 : 1, firstSlot === 0 ? -1 : 1);
+      const evs = runCollect(m, 20 * 6);
+      const by = (slot: 0 | 1) => ofType(evs, "intercepted").filter((e) => e.owner === slot).length;
+      void a; void b;
+      return [by(0), by(1)];
+    };
+    expect(outcome(0)).toEqual(outcome(1));
+    expect(outcome(0)[0]).toBe(outcome(0)[1]);
+  });
+
+  it("a Draken killed by AA in the same tick does not intercept", () => {
+    const m = arena({ structuresFire: false });
+    const v = spawnForScenario(m, 0, "viggen", 2, 6);
+    const d = spawnForScenario(m, 1, "draken", 2, 6);
+    for (const s of [v, d]) s.state = "pass";
+    d.progress = d.releaseAt!;
+    d.expiresTick = m.tick + 30;
+    v.progress = v.releaseAt! - 1e-9;
+    m.events = [];
+    sortieTick(m, [{ ref: { kind: "entity", id: d.id }, amount: d.hp }]);
+    expect(m.events.some((e) => e.type === "intercepted")).toBe(false);
+    expect(m.events.some((e) => e.type === "sortie_release")).toBe(true);
+  });
+
+  it("AA kill before the release tick tells the owner the strike was cancelled", () => {
+    const m = arena({ structuresFire: false });
+    const g = spawnForScenario(m, 1, "gepard", 2, 9);
+    g.speed = 0;
+    const v = spawnForScenario(m, 0, "viggen", 2, 12);
+    const evs = runCollect(m, 20 * 8);
+    expect(ofType(evs, "sortie_missed").some((e) => e.entityId === v.id && e.reason === "cancelled")).toBe(true);
+  });
+
+  it("Draken destroys a full-hp Hind outright (bypasses the damage/shield path)", () => {
+    const m = arena({ structuresFire: false });
+    const hind = spawnForScenario(m, 0, "hind", -5.5, 3);
+    hind.speed = 0;
+    spawnForScenario(m, 1, "draken", -5.5, 3);
+    runCollect(m, 20 * 6);
+    expect(m.entities.has(hind.id)).toBe(false);
+  });
+
   it("mirrored strikes and interceptions give mirrored results", () => {
     const m = arena({ structuresFire: false });
     const u0 = spawnForScenario(m, 0, "strv121", -2, -6);

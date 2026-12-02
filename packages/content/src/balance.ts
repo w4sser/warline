@@ -67,14 +67,14 @@ export interface SortieDef {
   /** Strike radius / interception radius around the marked point (m). */
   radius: number;
   /** Interceptor: half-length of the eligible window along the route around the marked point (m). */
-  windowM?: number;
+  holdTicks?: number;
   /** Interceptor: damage to a helicopter (sorties hit before release are cancelled outright). */
   vsHelicopter?: number;
 }
 
 export const SORTIES: Record<string, SortieDef> = {
   viggen: { role: "strike", warningTicks: 2 * TICK_RATE, speed: 14, hp: 160, radius: 2.0, damage: { infantry: 300, light: 260, armor: 200, structure: 300 } },
-  draken: { role: "intercept", warningTicks: Math.round(0.8 * TICK_RATE), speed: 18, hp: 160, radius: 3.0, windowM: 4.0, vsHelicopter: 900 },
+  draken: { role: "intercept", warningTicks: Math.round(0.8 * TICK_RATE), speed: 18, hp: 160, radius: 3.0, holdTicks: Math.round(1.5 * TICK_RATE), vsHelicopter: 900 },
 };
 
 /** @deprecated kept for older callers; use SORTIES. */
