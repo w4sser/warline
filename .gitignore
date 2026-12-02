@@ -5,3 +5,9 @@ test-results
 playwright-report
 *.log
 .env
+
+# Capacitor native build outputs
+apps/client/android/app/build
+apps/client/android/.gradle
+apps/client/android/build
+apps/client/android/app/src/main/assets/public

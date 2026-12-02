@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { ARENA, structureDefs } from "@warline/content";
 import { PAL, TEAM_COLOR } from "./palette.ts";
-import { conifer, hq, outpost, rock } from "./models.ts";
+import { colorize, conifer, hq, merge, outpost, rock } from "./models.ts";
 
 export interface ArenaHandles {
   group: THREE.Group;
@@ -44,11 +44,13 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
   const groundMesh = new THREE.Mesh(ground, material);
   group.add(groundMesh);
 
+  // All static ground decals and bridges are merged into ONE vertex-coloured mesh (1 draw call).
+  const staticParts: THREE.BufferGeometry[] = [];
   const flat = (w: number, d: number, color: number, x: number, z: number, y = 0.01) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color }));
-    m.position.set(x, y, z);
-    group.add(m);
-    return m;
+    staticParts.push(colorize(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, z), color));
+  };
+  const solid = (w: number, h: number, d: number, color: number, x: number, y: number, z: number) => {
+    staticParts.push(colorize(new THREE.BoxGeometry(w, h, d).translate(x, y, z), color));
   };
 
   // Dirt lanes: HQ apron -> outposts -> bridges, both halves.
@@ -65,27 +67,22 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
   for (const sx of [-1, 1]) flat(0.25, ARENA.halfLength * 2, PAL.grassDark, sx * (ARENA.halfWidth + 0.15), 0, 0.011);
 
   // River with banks.
-  const water = flat(W, ARENA.riverHalfDepth * 2, PAL.water, 0, 0, 0.02);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(W, ARENA.riverHalfDepth * 2).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: PAL.water }));
+  water.position.y = 0.02;
+  group.add(water);
   for (const sz of [-1, 1]) flat(W, 0.25, PAL.dirtDark, 0, sz * (ARENA.riverHalfDepth + 0.08), 0.021);
   for (let i = 0; i < 6; i++) flat(1.2 + rand() * 2, 0.12, PAL.waterLight, -8 + rand() * 16, (rand() - 0.5) * 1.2, 0.022);
 
   // Bridges (exactly two).
   for (const lx of ARENA.laneX) {
     const deckLen = ARENA.riverHalfDepth * 2 + 1.4;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(ARENA.bridgeHalfWidth * 2, 0.22, deckLen), new THREE.MeshLambertMaterial({ color: PAL.wood }));
-    deck.position.set(lx, 0.11, 0);
-    group.add(deck);
-    for (let k = -3; k <= 3; k++) {
-      const plank = new THREE.Mesh(new THREE.BoxGeometry(ARENA.bridgeHalfWidth * 2, 0.02, 0.06), new THREE.MeshLambertMaterial({ color: PAL.woodDark }));
-      plank.position.set(lx, 0.23, k * (deckLen / 7));
-      group.add(plank);
-    }
-    for (const sx of [-1, 1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.35, deckLen), new THREE.MeshLambertMaterial({ color: PAL.concrete }));
-      rail.position.set(lx + sx * (ARENA.bridgeHalfWidth + 0.05), 0.3, 0);
-      group.add(rail);
-    }
+    solid(ARENA.bridgeHalfWidth * 2, 0.22, deckLen, PAL.wood, lx, 0.11, 0);
+    for (let k = -3; k <= 3; k++) solid(ARENA.bridgeHalfWidth * 2, 0.02, 0.06, PAL.woodDark, lx, 0.23, k * (deckLen / 7));
+    for (const sx of [-1, 1]) solid(0.18, 0.35, deckLen, PAL.concrete, lx + sx * (ARENA.bridgeHalfWidth + 0.05), 0.3, 0);
   }
+
+  const staticMesh = new THREE.Mesh(merge(staticParts), material);
+  group.add(staticMesh);
 
   // Structures (team panels: own team blue, enemy red — relative to the local viewer).
   const structures = new Map<string, THREE.Mesh>();

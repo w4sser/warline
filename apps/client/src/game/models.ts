@@ -10,7 +10,7 @@ import { PAL } from "./palette.ts";
 
 type Part = THREE.BufferGeometry;
 
-function colorize(g: Part, color: number): Part {
+export function colorize(g: Part, color: number): Part {
   const geo = g.index ? g.toNonIndexed() : g;
   const c = new THREE.Color(color);
   const n = geo.getAttribute("position").count;
@@ -75,7 +75,7 @@ function plate(points: [number, number][], thickness: number, color: number, y =
   return colorize(g, color);
 }
 
-function merge(parts: Part[]): THREE.BufferGeometry {
+export function merge(parts: Part[]): THREE.BufferGeometry {
   const g = mergeGeometries(parts, false)!;
   g.computeVertexNormals();
   g.computeBoundingSphere();

@@ -9,15 +9,18 @@
     "preview": "vite preview --host"
   },
   "dependencies": {
+    "@capacitor/android": "9.0.0",
+    "@capacitor/core": "9.0.0",
     "@colyseus/sdk": "0.18.10",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "three": "0.187.0",
     "@warline/content": "0.1.0",
     "@warline/protocol": "0.1.0",
-    "@warline/simulation": "0.1.0"
+    "@warline/simulation": "0.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.0.0",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">WARLINE</string>
+    <string name="title_activity_main">WARLINE</string>
+    <string name="package_name">se.wildlabs.warline</string>
+    <string name="custom_url_scheme">se.wildlabs.warline</string>
+</resources>
