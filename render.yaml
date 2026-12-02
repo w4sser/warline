@@ -1,0 +1,17 @@
+# Render Blueprint for the authoritative WARLINE server (free web service; WebSockets supported).
+# Free instances sleep when idle: the first connection after a pause can take ~1 minute.
+services:
+  - type: web
+    name: warline-server
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev
+    startCommand: npm start -w @warline/server
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: 0.0.0.0

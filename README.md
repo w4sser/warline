@@ -38,3 +38,9 @@ tests/e2e         Playwright specs
 docs/             Design, decisions, networking, engine, balance, QA, captures
 main-ref/         Visual reference candidates (not approved) and source brief
 ```
+
+## Online (GitHub Pages + Render)
+- **Client:** `.github/workflows/pages.yml` tests and deploys `apps/client/dist` to GitHub Pages on every push to `main` (Settings → Pages → Source: *GitHub Actions*).
+- **Server:** `render.yaml` blueprint (Render → New → Blueprint → this repo). Free tier sleeps when idle.
+- Connect them: repository variable `WARLINE_SERVER_URL = wss://<your-service>.onrender.com`, then re-run the workflow. Any page can also override with `?server=wss://…`.
+- Render bench without a server: `<pages-url>/?bench=v01&perf`.
