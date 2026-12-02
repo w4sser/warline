@@ -145,6 +145,33 @@ describe("deploy command validation", () => {
   });
 });
 
+describe("dedupe over a whole match", () => {
+  it("an accepted id stays unusable after hundreds of rejected commands; replay still matches", () => {
+    const m = started(12);
+    const p = m.players[0];
+    p.supply = 10;
+    const card = p.hand.find((c) => !["viggen", "coverfire", "draken"].includes(c))!;
+    expect(deploy(m, 0, card, -5, -6, "orig").status).toBe("accepted");
+    for (let i = 0; i < 300; i++) submitCommand(m, 0, { type: "deploy", commandId: `junk${i}`, cardId: "nope", x: -5, z: -6 });
+    step(m);
+    p.supply = 10;
+    const supply = p.supply;
+    const n = m.entities.size;
+    const again = deploy(m, 0, p.hand.find((c) => !["viggen", "coverfire", "draken"].includes(c))!, -5, -6, "orig");
+    expect(again.status).toBe("duplicate");
+    expect(p.supply).toBe(supply);
+    expect(m.entities.size).toBe(n);
+  });
+
+  it("commands submitted after the result are answered with a phase rejection", () => {
+    const m = started(14);
+    forfeit(m, 0);
+    submitCommand(m, 1, { type: "deploy", commandId: "late", cardId: m.players[1].hand[0]!, x: 5, z: 6 });
+    step(m);
+    expect(m.acks).toEqual([expect.objectContaining({ commandId: "late", status: "rejected", reason: "phase" })]);
+  });
+});
+
 describe("fairness", () => {
   it("mirrored commands produce mirrored entity paths for both slots", () => {
     const m = createMatch({ matchId: "t", seed: 5, decks: [[...STARTER_DECKS.combinedArms], [...STARTER_DECKS.combinedArms]] });

@@ -19,7 +19,10 @@ export interface PlayerState {
   hand: string[];
   /** Cycle queue: queue[0] is the "next" card. */
   queue: string[];
-  /** Bounded dedupe memory: commandId -> outcome. */
+  /**
+   * Every command id processed this match -> outcome. Ids are never reusable within a match
+   * (bounded by MAX_COMMANDS_PER_MATCH), so a retransmission can never charge or spawn twice.
+   */
   recentCommands: Map<string, CommandOutcome>;
   outpostsDestroyed: number;
 }
@@ -90,7 +93,10 @@ export type RejectReason =
   | "structure"
   | "deploy_zone"
   | "unknown_card"
-  | "rate_limited";
+  | "rate_limited"
+  | "command_limit"
+  | "malformed"
+  | "stale";
 
 export type CommandOutcome =
   | { status: "accepted"; tick: number; entityId: number }

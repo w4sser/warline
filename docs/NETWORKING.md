@@ -5,7 +5,7 @@
 2. Second player `client.joinById(code, {...})`. `maxClients` 2 (private) / 1 (bot; bot occupies slot 1 server-side).
 3. When both seats are filled the simulation match is created (decks frozen, seed chosen server-side) and the room is locked.
 4. Each player sends `ready`; both ready → 3 s countdown → regulation → (overtime) → ended.
-5. Result is written once (`resultId = <roomId>:<tick>`) and is immutable. Room disposes when clients leave.
+5. Result is written once (`resultId = <roomId>:<tick>`) and is immutable. Clients are disconnected 60 s after the result (linger, hook-configurable) and the room disposes (tested).
 
 ## Authority / visibility (implemented)
 | Data | Where | Who receives |
@@ -15,6 +15,7 @@
 | Hand, next card, exact Supply, regen progress/interval | `private` message to the owning session only | Owner |
 | Acks (accepted/rejected/duplicate + reason + tick) | `ack` to the sender only | Sender |
 | Rule events (phase, deployed, expired, sortie_warning, match_end) | `events` broadcast — only already-public facts | Both |
+`/metrics` is disabled by default (`WARLINE_METRICS=1`) and anonymous — room ids are join codes.
 Server-only configuration (seed, reconnect seconds, timing overrides, bot reaction) comes from server-side `RoomHooks` (tests/dev), **never** from client create/join options (strict zod schema rejects unknown keys).
 
 ## Canonical coordinates
@@ -22,13 +23,15 @@ Metres, XZ ground plane, slot 0 owns z < 0, slot 1 owns z > 0, arena point-symme
 
 ## Commands
 `deploy { commandId (1–64 chars), cardId (≤32), x, z (finite), clientTick? (diagnostic) }` — strict schema, unknown fields rejected.
-Validation order: schema → per-seat token bucket (10/s, burst 10) → queued → at next tick: dedupe → phase → finite coords → card exists → in hand → Supply → placement. On accept, Supply, rotation, entity and public telegraph commit atomically in the same tick. Dedupe memory: last 256 command ids per player; a duplicate returns `duplicate` with the original outcome and never re-charges or re-spawns. Colyseus `maxMessagesPerSecond = 60`, WebSocket `maxPayload` 16 KB.
+Validation order: per-seat token bucket (every deploy message, valid or not) → schema (`malformed` / `invalid_coordinates`) → staleness (10/s, burst 10) → queued → at next tick: dedupe → phase → finite coords → card exists → in hand → Supply → placement. On accept, Supply, rotation, entity and public telegraph commit atomically in the same tick. Command ids are unique for the whole match (cap 4000 per player → `command_limit`); a duplicate returns `duplicate` with the original outcome and never re-charges or re-spawns. Colyseus `maxMessagesPerSecond = 60`, WebSocket `maxPayload` 16 KB.
 
 ## Reconnect
 - Drop → seat reserved for **30 s** (hypothesis), match clock and units continue, opponent sees "Opponent disconnected".
 - SDK auto-reconnect on transient drops; page reload uses the reconnection token stored in `sessionStorage`. On rejoin the server re-sends `hello` + `private`; Colyseus sends a full state baseline.
 - Grace expiry or consented leave during a match → forfeit (opponent wins). No bot takeover.
-- Lobby (before match creation): leaving frees the seat.
+- Lobby (phase `waiting`, even after both joined): leaving frees the seat, discards the un-started match and unlocks the room (tested).
+- Acks for commands processed while a seat is disconnected are kept (last 32 per seat) and replayed on reconnect.
+- Clients send `seenTick`; the server rejects a command as `stale` if it was issued against a view more than 40 ticks (2 s) old — this stops input queued by the transport during an outage from landing late. The client also refuses input unless connected.
 
 ## Tests (automated, local)
 `apps/server/test/multiplayer.test.ts` (real server + real SDK clients): join/ready/start; deployment visible to both and private update only for owner; forged card, wrong half, NaN, out-of-bounds, on-structure, extra `slot` field, malformed, oversized, wrong type → rejected with unchanged state; duplicate id → one spawn; insufficient Supply; opponent receives no unrevealed card ids or private state (schema + all messages); unconsented drop → opponent continues → token reconnect restores slot/hand with fresh baseline; grace expiry forfeit; complete match to identical result id on both; protocol mismatch and client-supplied server options rejected; full room; bot match; 200 ms simulated RTT (ack ≈ 264 ms, opponent visible ≈ 305 ms in the recorded run).

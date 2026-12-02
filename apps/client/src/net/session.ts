@@ -3,6 +3,7 @@
  * private owner-only state and acknowledgements. It never advances the simulation.
  */
 import { Callbacks, Client, type Room } from "@colyseus/sdk";
+import { CONTENT_VERSION } from "@warline/content";
 import { PROTOCOL_VERSION, ROOM_NAME, type AckMsg, type HelloMsg, type PrivateMsg, type SimEvent } from "@warline/protocol";
 import { serverUrl } from "../config.ts";
 
@@ -51,6 +52,9 @@ export class NetSession {
   privAt = 0;
   rttMs: number | null = null;
   lastReject: { reason: string; at: number } | null = null;
+  /** Set when the server runs different rules/content than this client bundle. */
+  versionMismatch: string | null = null;
+  serverTick = 0;
   pending = new Map<string, { cardId: string; x: number; z: number; at: number }>();
   /** Bumped on every change for React subscriptions. */
   version = 0;
@@ -122,6 +126,7 @@ export class NetSession {
     sessionStorage.setItem(TOKEN_KEY, room.reconnectionToken);
     room.onMessage("hello", (m: HelloMsg) => {
       this.hello = m;
+      this.versionMismatch = m.contentVersion !== CONTENT_VERSION ? `Server content ${m.contentVersion} ≠ client ${CONTENT_VERSION}. Reload the page.` : null;
       this.bump();
     });
     room.onMessage("private", (m: PrivateMsg) => {
@@ -161,6 +166,7 @@ export class NetSession {
       this.bump();
     });
 
+    const entitySubs = new Map<number, () => void>();
     const cb = Callbacks.get(room as never) as unknown as {
       onAdd: (prop: string, h: (v: never, k: string) => void, immediate?: boolean) => () => void;
       onRemove: (prop: string, h: (v: never, k: string) => void) => () => void;
@@ -170,14 +176,26 @@ export class NetSession {
     this.detachState.push(
       cb.onAdd("entities", (e: EntityLike) => {
         this.listener.onEntity?.(e);
-        cb.onChange(e, () => this.listener.onEntity?.(e));
+        entitySubs.set(e.id, cb.onChange(e, () => this.listener.onEntity?.(e)));
       }),
-      cb.onRemove("entities", (e: EntityLike) => this.listener.onEntityRemoved?.(e.id)),
+      cb.onRemove("entities", (e: EntityLike) => {
+        entitySubs.get(e.id)?.();
+        entitySubs.delete(e.id);
+        this.listener.onEntityRemoved?.(e.id);
+      }),
+      () => {
+        for (const off of entitySubs.values()) off();
+        entitySubs.clear();
+      },
       cb.onAdd("structures", (s: { id: string; hp: number; maxHp: number }) => {
         this.listener.onStructure?.(s.id, s.hp, s.maxHp);
         cb.onChange(s, () => this.listener.onStructure?.(s.id, s.hp, s.maxHp));
       }),
-      cb.listen("tick", (t: number) => this.listener.onTick?.(t)),
+      cb.listen("tick", (t: number) => {
+        this.serverTick = t;
+        this.expirePending();
+        this.listener.onTick?.(t);
+      }),
     );
     room.onStateChange(() => this.bump());
     this.startPing();
@@ -197,13 +215,31 @@ export class NetSession {
     this.room?.send("ready");
   }
 
-  /** Sends a command; returns its id. Effects are provisional until the server acknowledges. */
-  deploy(cardId: string, x: number, z: number): string {
+  /** Input is only accepted while connected: nothing is queued through an outage. */
+  get canSend(): boolean {
+    return this.status === "connected" && !!this.room && !this.versionMismatch;
+  }
+
+  /** Sends a command; returns its id, or null if not connected. Effects stay provisional until acked. */
+  deploy(cardId: string, x: number, z: number): string | null {
+    if (!this.canSend) return null;
     const commandId = newCommandId();
     this.pending.set(commandId, { cardId, x, z, at: performance.now() });
-    this.room?.send("deploy", { commandId, cardId, x, z });
+    this.room!.send("deploy", { commandId, cardId, x, z, seenTick: this.serverTick });
     this.bump();
     return commandId;
+  }
+
+  /** Pending commands with no answer for 5 s are dropped from the UI (server outcome still authoritative). */
+  onPendingExpired: ((commandId: string) => void) | null = null;
+  private expirePending() {
+    const now = performance.now();
+    for (const [id, p] of this.pending) {
+      if (now - p.at > 5000) {
+        this.pending.delete(id);
+        this.onPendingExpired?.(id);
+      }
+    }
   }
 
   async leave() {

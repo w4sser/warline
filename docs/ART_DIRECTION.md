@@ -24,4 +24,4 @@ Locked direction from brief v0.6/v0.7: **Stylized Military Miniatures** — Clas
 - `docs/captures/stress_bench_390x844.png` — profiling scene.
 
 ## Current conventions (provisional)
-Camera 70° ortho, battlefield band 73% of height, HUD top 8% / bottom 19%. Tank ≈ 45–50 CSS px long at 390 px width (upper edge of 32–45 target), infantry group ≈ 25–30 px after 1.55× readability scale. Palette per brief. Own = blue, enemy = red + up/down chevrons; vehicles keep identical paint on both sides.
+Camera 70° ortho, battlefield band 73% of height, HUD top 8% / bottom 19%. After match-LOD scaling: tank ≈ 40 CSS px long at 390 px width (target 32–45), infantry group ≈ 30 px (24–36), helicopter/jet ≈ 45–55 px (40–58). Measured by eye from captures; automated measurement is a TODO. Palette per brief. Own = blue, enemy = red + up/down chevrons; vehicles keep identical paint on both sides.

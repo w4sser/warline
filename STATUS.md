@@ -1,6 +1,6 @@
 # STATUS — WARLINE
 
-_Last updated: 2026-12-02. Brief: v0.7 (`docs/WARLINE_GAME_DESIGN_v0.7.md`)._
+_Last updated: 2026-12-02 (after critic round 1). Brief: v0.7 (`docs/WARLINE_GAME_DESIGN_v0.7.md`)._
 
 ## Current milestone
 **TECH-0 — partially complete (device + native gates blocked).** **TECH-1 — automated gate passed** (local server; no separate-device test yet).
@@ -12,9 +12,9 @@ Next: TECH-2 thin end-to-end match (combat, Outpost/HQ destruction, rematch).
 | TECH-0 Three.js portrait scene | ✅ Done (greybox) | `?bench=v01`, `?bench=stress`; captures in `docs/captures/` |
 | TECH-0 Baseline profiling | ⚠️ Partial | Software-WebGL (SwiftShader) only: V01 39 draw calls / 24.9k tris; stress 41 units 142 calls / 41.4k tris. **Frame times are NOT device performance.** No real-device numbers yet |
 | TECH-0 Capacitor smoke | ⚠️ Blocked | Capacitor 9 config + Android project generated; Gradle build blocked: Android SDK not installed (licence acceptance needs the owner). iOS needs macOS/Xcode. No device coverage |
-| TECH-1 Two real clients, one room | ✅ Pass | `apps/server/test/multiplayer.test.ts` (12 tests, real SDK clients) + `tests/e2e/multiplayer.spec.ts` (two independent browser contexts) |
+| TECH-1 Two real clients, one room | ✅ Pass | `apps/server/test/multiplayer.test.ts` (19 tests, real SDK clients) + `tests/e2e/multiplayer.spec.ts` (two independent browser contexts, both slots deploy via UI) |
 | TECH-1 Server tick / validated command / public + private state | ✅ Pass | 20 Hz fixed tick, `deploy` command validated (zod + simulation), schema public state, targeted private messages |
-| TECH-1 Reconnect / resync | ✅ Pass | SDK token reconnect (net test) and page reload mid-match (browser E2E); grace-expiry forfeit |
+| TECH-1 Reconnect / resync | ✅ Pass | Token reconnect + ack replay, stale-input rejection, input gating, page reload mid-match (browser E2E), seat takeover semantics, grace-expiry forfeit, lobby leave, room teardown |
 | TECH-1 Separate devices over LAN | ⏳ Pending | Requires owner hardware |
 
 ## Finished this round
@@ -23,7 +23,7 @@ Next: TECH-2 thin end-to-end match (combat, Outpost/HQ destruction, rematch).
 - Client: portrait 9:16 frame, fixed 70° orthographic camera rotated per slot (canonical coordinates), greybox stylized arena + 12 procedural unit silhouettes, ownership rings + shape-coded chevrons + health bars, interpolation (110 ms buffer), drag-and-drop and tap/tap deploy with local preview (advisory), pending markers, rejection toasts, real connection banners, card portraits rendered from the same models, perf overlay.
 
 ## Active ownership
-Single agent (lead/integrator) + one independent critic review per round. No parallel builder agents this round.
+Single agent (lead/integrator) + one independent critic review per round (round 1: 6 important defects found and fixed — see `docs/QA.md`). No parallel builder agents this round.
 
 ## Blockers
 1. Android SDK licence acceptance / installation — owner action (or run `npx cap sync android && ./gradlew assembleDebug` locally).
@@ -35,6 +35,7 @@ Single agent (lead/integrator) + one independent critic review per round. No par
 1. TECH-2: combat (target masks, damage, range, deterministic targeting), Outpost/HQ destruction + forward deploy zone, victory paths, rematch, M09 lifecycle tests.
 2. Real-device runs of `?bench=v01&perf` and a LAN match; fill the device matrix.
 3. Reduce per-unit draw calls (instanced rings/markers) before content grows.
+4. Second critic round on TECH-2 (and re-check of round-1 fixes).
 
 ## Unresolved risks
 - Camera angle: brief locks 70–80°, supplied V01 candidate reads ≈50–55°. Readability of vehicle sides at 70° is weaker. Owner decision needed.

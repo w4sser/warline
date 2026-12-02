@@ -36,8 +36,11 @@ export const DeployCardSchema = z
     cardId: z.string().min(1).max(32),
     x: finite,
     z: finite,
-    /** Client tick hint: diagnostics only. */
-    clientTick: z.number().int().nonnegative().optional(),
+    /**
+     * Last authoritative tick the client had seen when the player issued the command. Used only
+     * to reject commands that sat in a reconnect queue (stale input); never grants authority.
+     */
+    seenTick: z.number().int().nonnegative().optional(),
   })
   .strict();
 export type DeployCardMsg = z.infer<typeof DeployCardSchema>;
@@ -54,6 +57,9 @@ export const ServerMsg = {
   pong: "pong",
   error: "error",
 } as const;
+
+/** Commands issued against a view older than this many ticks are rejected as stale. */
+export const STALE_COMMAND_TICKS = 40;
 
 export interface HelloMsg {
   protocolVersion: number;

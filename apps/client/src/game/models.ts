@@ -351,19 +351,21 @@ export interface ModelSpec {
   /** Team ring radius / blob shadow radius. */
   footprint: number;
   rotor?: { radius: number; y: number; z: number };
+  /** Match-LOD scale so on-screen sizes hit the V01 pixel targets (tank 32–45 px at 390 px width). */
+  scale?: number;
 }
 
 export const UNIT_MODELS: Record<string, ModelSpec> = {
-  strv121: { geometry: tankStrv121, altitude: 0, footprint: 1.25 },
-  strf9040: { geometry: ifvStrf9040, altitude: 0, footprint: 1.15 },
-  gepard: { geometry: aaGepard, altitude: 0, footprint: 1.2 },
-  jeep: { geometry: jeepWillys, altitude: 0, footprint: 0.85 },
-  rifle: { geometry: () => infantryGroup("rifle"), altitude: 0, footprint: 0.9 },
-  antiarmor: { geometry: () => infantryGroup("antiarmor"), altitude: 0, footprint: 0.8 },
-  hind: { geometry: helicopterHind, altitude: 2.6, footprint: 1.3, rotor: { radius: 1.9, y: 0.86, z: 0.2 } },
-  viggen: { geometry: jetViggen, altitude: 4.2, footprint: 1.5 },
-  draken: { geometry: jetDraken, altitude: 4.6, footprint: 1.4 },
-  bunker: { geometry: bunker, altitude: 0, footprint: 1.2 },
+  strv121: { geometry: tankStrv121, altitude: 0, footprint: 0.9, scale: 0.68 },
+  strf9040: { geometry: ifvStrf9040, altitude: 0, footprint: 0.82, scale: 0.68 },
+  gepard: { geometry: aaGepard, altitude: 0, footprint: 0.85, scale: 0.68 },
+  jeep: { geometry: jeepWillys, altitude: 0, footprint: 0.62, scale: 0.75 },
+  rifle: { geometry: () => infantryGroup("rifle"), altitude: 0, footprint: 0.75, scale: 0.82 },
+  antiarmor: { geometry: () => infantryGroup("antiarmor"), altitude: 0, footprint: 0.68, scale: 0.82 },
+  hind: { geometry: helicopterHind, altitude: 2.6, footprint: 0.9, scale: 0.68, rotor: { radius: 1.9, y: 0.86, z: 0.2 } },
+  viggen: { geometry: jetViggen, altitude: 4.2, footprint: 1.0, scale: 0.66 },
+  draken: { geometry: jetDraken, altitude: 4.6, footprint: 0.95, scale: 0.66 },
+  bunker: { geometry: bunker, altitude: 0, footprint: 1.1, scale: 0.9 },
   mines: { geometry: mineToken, altitude: 0, footprint: 1.2 },
   coverfire: { geometry: () => new THREE.BufferGeometry(), altitude: 0, footprint: 2.2 },
 };

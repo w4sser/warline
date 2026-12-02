@@ -39,7 +39,8 @@ test("two browser clients: create/join, ready, drag-deploy, visible on both, rec
   await expect(a.getByTestId("timer")).toHaveText(/2:5\d|3:00/, { timeout: 10_000 });
 
   // Drag the first affordable card from A's hand onto A's own half (lower part of the arena).
-  const cards = a.getByTestId("hand").locator(".card:not(.poor)");
+  const PERSISTENT = '.card:not(.poor):not([data-card="coverfire"]):not([data-card="viggen"]):not([data-card="draken"]):not([data-card="mines"])';
+  const cards = a.getByTestId("hand").locator(PERSISTENT);
   await expect(cards.first()).toBeVisible();
   const cardId = await cards.first().getAttribute("data-card");
   const src = (await cards.first().boundingBox())!;
@@ -54,6 +55,25 @@ test("two browser clients: create/join, ready, drag-deploy, visible on both, rec
 
   await expect.poll(() => entityCount(a), { timeout: 5000 }).toBe(1);
   await expect.poll(() => entityCount(b), { timeout: 5000 }).toBe(1);
+  // Slot 1 deploys through its own rotated camera (canonical z > 0 is B's own half).
+  // Persistent ground units only (effects expire within 3 s, sorties target the enemy half).
+  const bCards = b.getByTestId("hand").locator(PERSISTENT);
+  const bCard = await bCards.first().getAttribute("data-card");
+  const bSrc = (await bCards.first().boundingBox())!;
+  const bTarget = bCard === "viggen" ? await arenaPoint(b, -4, -7) : await arenaPoint(b, -4, 5);
+  expect(bTarget.y).toBeGreaterThan(422); // B's own half is on the lower half of B's screen
+  await b.mouse.move(bSrc.x + bSrc.width / 2, bSrc.y + bSrc.height / 2);
+  await b.mouse.down();
+  await b.mouse.move(bTarget.x, bTarget.y - 40, { steps: 6 });
+  await b.mouse.move(bTarget.x, bTarget.y, { steps: 4 });
+  await b.mouse.up();
+  await expect.poll(() => entityCount(a), { timeout: 5000 }).toBe(2);
+  await expect.poll(() => entityCount(b), { timeout: 5000 }).toBe(2);
+  const owners = await a.evaluate(() => [...(window as unknown as { __warline: { session: { state: { entities: Map<string, { owner: number; z: number }> } } } }).__warline.session.state.entities.values()].map((e) => ({ owner: e.owner, z: e.z })));
+  // B's freshly deployed unit is on B's own half in canonical coordinates (A's unit may already be advancing).
+  const bUnit = owners.find((e) => e.owner === 1);
+  expect(bUnit, "B's unit present").toBeTruthy();
+  if (bCard !== "viggen") expect(bUnit!.z).toBeGreaterThan(0);
   await a.waitForTimeout(800);
   await a.screenshot({ path: "docs/captures/e2e_client_A_slot0.png" });
   await b.screenshot({ path: "docs/captures/e2e_client_B_slot1.png" });
@@ -66,7 +86,7 @@ test("two browser clients: create/join, ready, drag-deploy, visible on both, rec
   const tickBefore = await b.evaluate(() => (window as unknown as { __warline: { session: { state: { tick: number } } } }).__warline.session.state.tick);
   await a.reload();
   await expect(a.getByTestId("arena")).toBeVisible({ timeout: 10_000 });
-  await expect.poll(() => entityCount(a), { timeout: 5000 }).toBe(1);
+  await expect.poll(() => entityCount(a), { timeout: 5000 }).toBe(2);
   const tickAfter = await a.evaluate(() => (window as unknown as { __warline: { session: { state: { tick: number }; hello: { slot: number } } } }).__warline.session.state.tick);
   expect(tickAfter).toBeGreaterThan(tickBefore);
   const slotAfter = await a.evaluate(() => (window as unknown as { __warline: { session: { hello: { slot: number } } } }).__warline.session.hello.slot);

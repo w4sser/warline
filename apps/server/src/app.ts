@@ -12,6 +12,8 @@ export interface StartOptions {
   /** Server-side room hooks (tests/dev). Never client-controlled. */
   hooks?: RoomHooks;
   latencyMs?: number;
+  /** Expose anonymous /metrics (default: WARLINE_METRICS=1). */
+  exposeMetrics?: boolean;
 }
 
 export async function startServer(opts: StartOptions) {
@@ -20,9 +22,12 @@ export async function startServer(opts: StartOptions) {
   app.get("/health", (_req, res) => {
     res.json({ ok: true, protocolVersion: PROTOCOL_VERSION, contentVersion: CONTENT_VERSION, simulationVersion: SIMULATION_VERSION });
   });
-  app.get("/metrics", (_req, res) => {
-    res.json(Object.fromEntries([...globalRoomMetrics.entries()].map(([id, f]) => [id, f()])));
-  });
+  // Room ids are private join codes: metrics are anonymous and only exposed when explicitly enabled.
+  if (opts.exposeMetrics ?? process.env.WARLINE_METRICS === "1") {
+    app.get("/metrics", (_req, res) => {
+      res.json({ rooms: globalRoomMetrics.size, perRoom: [...globalRoomMetrics.values()].map((f) => f()) });
+    });
+  }
   const server = new Server({ transport, greet: false } as ConstructorParameters<typeof Server>[0]);
   const RoomClass = opts.hooks ? hookedRoom(opts.hooks) : WarlineRoom;
   server.define(ROOM_NAME, RoomClass);

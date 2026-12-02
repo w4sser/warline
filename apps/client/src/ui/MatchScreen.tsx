@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent } from "react";
-import { CARD_BALANCE, checkPlacement, type Slot } from "@warline/content";
+import { CARD_BALANCE, MATCH_RULES, checkPlacement, type Slot } from "@warline/content";
 import { GameView } from "../game/GameView.ts";
 import { portraitFor } from "../game/portraits.ts";
 import type { NetSession } from "../net/session.ts";
@@ -17,6 +17,9 @@ const REASONS: Record<string, string> = {
   phase: "Match not running",
   invalid_coordinates: "Invalid placement",
   rate_limited: "Too many commands",
+  stale: "Command expired (connection lag)",
+  malformed: "Invalid command",
+  command_limit: "Command limit reached",
 };
 
 interface Drag {
@@ -58,12 +61,14 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
         }
       },
     });
+    session.onPendingExpired = (id) => view.resolvePending(id);
     view.start();
     (window as unknown as { __warline: unknown }).__warline = { view, session, stats: () => view.stats.snapshot() };
     const timer = setInterval(() => force((n) => n + 1), 250);
     return () => {
       clearInterval(timer);
       session.setListener({});
+      session.onPendingExpired = null;
       view.dispose();
       viewRef.current = null;
     };
@@ -97,7 +102,7 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
   const me = st?.players?.get(String(slot));
   const enemy = st?.players?.get(String(slot === 0 ? 1 : 0));
   const phase = st?.phase ?? "waiting";
-  const canPlay = phase === "regulation" || phase === "overtime";
+  const canPlay = (phase === "regulation" || phase === "overtime") && session.canSend;
 
   function placementAt(cardId: string, clientX: number, clientY: number) {
     const view = viewRef.current;
@@ -124,34 +129,47 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
       return false;
     }
     const id = session.deploy(cardId, p.x, p.z);
+    if (!id) return false;
     viewRef.current?.addPending(id, p.x, p.z);
     return true;
   }
 
+  // Drag state lives in a ref so no pointer event is lost between React commits (fast flicks).
+  const dragRef = useRef<Drag | null>(null);
+  const handlers = useRef({ placementAt, commit });
+  handlers.current = { placementAt, commit };
+
   function onCardPointerDown(e: RPointerEvent<HTMLDivElement>, cardId: string) {
     e.preventDefault();
-    setDrag({ cardId, pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, x: e.clientX, y: e.clientY });
+    dragRef.current = { cardId, pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, x: e.clientX, y: e.clientY };
+    setDrag(dragRef.current);
   }
 
   useEffect(() => {
-    if (!drag) return;
+    const isMove = (d: Drag, x: number, y: number) => d.moved || Math.hypot(x - d.sx, y - d.sy) > 10;
     const move = (e: PointerEvent) => {
-      if (e.pointerId !== drag.pointerId) return;
-      const moved = drag.moved || Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 10;
-      setDrag({ ...drag, moved, x: e.clientX, y: e.clientY });
-      if (moved) {
-        const p = placementAt(drag.cardId, e.clientX, e.clientY);
-        viewRef.current?.setPreview(p ? drag.cardId : null, p?.x, p?.z, p?.valid);
+      const d = dragRef.current;
+      if (!d || e.pointerId !== d.pointerId) return;
+      d.moved = isMove(d, e.clientX, e.clientY);
+      d.x = e.clientX;
+      d.y = e.clientY;
+      setDrag({ ...d });
+      if (d.moved) {
+        const p = handlers.current.placementAt(d.cardId, e.clientX, e.clientY);
+        viewRef.current?.setPreview(p ? d.cardId : null, p?.x, p?.z, p?.valid);
       }
     };
     const up = (e: PointerEvent) => {
-      if (e.pointerId !== drag.pointerId) return;
-      if (drag.moved) {
-        commit(drag.cardId, e.clientX, e.clientY);
+      const d = dragRef.current;
+      if (!d || e.pointerId !== d.pointerId) return;
+      dragRef.current = null;
+      if (isMove(d, e.clientX, e.clientY)) {
+        handlers.current.commit(d.cardId, e.clientX, e.clientY);
         setSelected(null);
       } else {
-        setSelected((s) => (s === drag.cardId ? null : drag.cardId));
+        setSelected((s) => (s === d.cardId ? null : d.cardId));
       }
+      viewRef.current?.setPreview(null);
       setDrag(null);
     };
     window.addEventListener("pointermove", move);
@@ -162,7 +180,7 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
     };
-  });
+  }, []);
 
   // Tap/tap: select a card, then tap the arena.
   function onCanvasPointer(e: RPointerEvent<HTMLCanvasElement>) {
@@ -177,7 +195,7 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
 
   const result = st?.resultId ? (st.winner === 2 ? "draw" : st.winner === slot ? "win" : "loss") : null;
   const reasonText: Record<string, string> = {
-    forfeit: "Opponent forfeited or disconnected",
+    forfeit: result === "win" ? "Opponent forfeited or disconnected" : "You left or were disconnected too long",
     draw: "Equal outcome",
     tiebreak_damage: "Decided by structure damage",
     outposts: "More Outposts destroyed",
@@ -191,7 +209,7 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
       <Hud
         ownName={me?.name ?? "You"}
         enemyName={enemy ? `${enemy.name}${enemy.isBot ? " (BOT)" : ""}` : "—"}
-        timer={formatTicks(phase === "countdown" ? 180 * tickRate : st?.phaseRemainingTicks ?? 0, tickRate)}
+        timer={formatTicks(phase === "countdown" ? MATCH_RULES.regulationTicks : st?.phaseRemainingTicks ?? 0, tickRate)}
         overtime={phase === "overtime"}
         outposts={[me?.outpostsDestroyed ?? 0, enemy?.outpostsDestroyed ?? 0]}
         hand={priv?.hand ?? []}
@@ -201,7 +219,8 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
         selected={selected}
         onCardPointerDown={onCardPointerDown}
       />
-      {session.status === "reconnecting" && <div className="banner warn">Connection lost — reconnecting…</div>}
+      {session.status === "reconnecting" && <div className="banner warn">Connection lost — reconnecting… (input paused)</div>}
+      {session.versionMismatch && <div className="banner warn">{session.versionMismatch}</div>}
       {session.status !== "reconnecting" && enemy && !enemy.connected && !result && <div className="banner warn">Opponent disconnected — seat held</div>}
       {toast && <div className="toast">{toast}</div>}
       {showPerf && <div className="perf">{perfText}</div>}

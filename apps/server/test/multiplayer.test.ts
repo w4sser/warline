@@ -136,15 +136,21 @@ describe("TECH-1 authoritative room", () => {
     expect(a.room.state.entities.size).toBe(entities);
   });
 
-  it("opponent never receives unrevealed cards or private state", async () => {
+  it("opponent never receives unrevealed cards or private state (incl. after acks/rejections)", async () => {
     const { a, b } = await pair({ seed: 77 });
     await startMatch(a, b);
+    // Exercise A's private paths: a rejected and an accepted command.
+    a.room.send("deploy", { commandId: "leak-rej", cardId: a.priv!.hand[0], x: -5, z: 6 });
+    await waitFor(() => a.acks.find((x) => x.commandId === "leak-rej"), 3000, "rejection");
     await sleep(500);
-    // Cards that only player A owns (Combined Arms minus Counter & Tempo).
-    const aOnly = STARTER_DECKS.combinedArms.filter((c) => !(STARTER_DECKS.counterTempo as readonly string[]).includes(c));
+    // Cards only A owns, minus anything A has actually revealed by deploying.
+    const revealed = new Set([...b.room.state.entities.values()].map((e: { cardId: string }) => e.cardId));
+    const aOnly = STARTER_DECKS.combinedArms.filter((c) => !(STARTER_DECKS.counterTempo as readonly string[]).includes(c) && !revealed.has(c));
     const dump = JSON.stringify(b.all) + JSON.stringify(b.room.state.toJSON());
     for (const c of aOnly) expect(dump.includes(`"${c}"`), `leaked ${c}`).toBe(false);
+    expect(dump.includes("leak-rej"), "A's ack reached B").toBe(false);
     for (const m of b.all.filter((x) => x.type === "private")) expect((m.payload as { slot: number }).slot).toBe(1);
+    for (const m of b.all.filter((x) => x.type !== "private")) expect(JSON.stringify(m.payload)).not.toMatch(/"(hand|supply|queue|deck|next|regenProgress)"/);
     expect(JSON.stringify(b.room.state.toJSON())).not.toMatch(/hand|supply|queue|deck/i);
   });
 
@@ -194,12 +200,12 @@ describe("TECH-1 authoritative room", () => {
     await waitFor(() => a.room.state.resultId !== "" && b.room.state.resultId !== "", 10000, "result on both");
     expect(a.room.state.resultId).toBe(b.room.state.resultId);
     expect(a.room.state.winner).toBe(b.room.state.winner);
-    expect(a.room.state.winner).toBe(2); // draw: no combat in TECH-1, equal tiebreak
+    expect(a.room.state.winner).toBe(2); // draw: no combat in TECH-1, equal tiebreak (seat continues until teardown)
     expect(a.room.state.phase).toBe("ended");
     // Commands after the end are rejected.
     a.room.send("deploy", { commandId: "late", cardId: a.priv!.hand[0], x: -5, z: -6 });
-    const ack = await waitFor(() => a.acks.find((x) => x.commandId === "late"), 3000, "late ack").catch(() => null);
-    if (ack) expect(ack.status).toBe("rejected");
+    const ack = await waitFor(() => a.acks.find((x) => x.commandId === "late"), 3000, "late ack");
+    expect(ack).toMatchObject({ status: "rejected", reason: "phase" });
   });
 
   it("rejects incompatible protocol version and client-supplied server options", async () => {
@@ -247,6 +253,66 @@ describe("TECH-1 authoritative room", () => {
     await sleep(300);
     expect(a.acks.find((x) => x.commandId === "old")).toBeUndefined();
     expect(b.room.state.entities.size).toBe(1);
+  });
+
+  it("leaving the lobby before start frees the seat and reopens the room (no fake result)", async () => {
+    const { url, a, b } = await pair({ seed: 31 });
+    await b.room.leave(true);
+    await waitFor(() => a.room.state.players.size === 1, 3000, "seat freed");
+    expect(a.room.state.resultId).toBe("");
+    const c = await joinPlayer(url, a.room.roomId);
+    await waitFor(() => c.hello, 3000, "new joiner");
+    expect(c.hello!.slot).toBe(1);
+    await startMatch(a, c);
+  });
+
+  it("acks for commands processed while disconnected are replayed on reconnect", async () => {
+    const { url, a, b } = await pair({ seed: 33, reconnectSeconds: 10 });
+    await startMatch(a, b);
+    const card = groundCard(a);
+    const token = a.room.reconnectionToken;
+    a.room.send("deploy", { commandId: "in-flight", cardId: card, ...ownPoint(0) });
+    await a.room.leave(false); // drop immediately after sending
+    await sleep(300);
+    const client = new Client(url);
+    const room = await client.reconnect(token);
+    room.reconnection.enabled = false;
+    const a2: TestPlayer = { client, room, hello: null, priv: null, acks: [], all: [] };
+    wire(a2);
+    cleanups.push(() => room.leave());
+    const ack = await waitFor(() => a2.acks.find((x) => x.commandId === "in-flight"), 3000, "replayed ack");
+    expect(["accepted", "rejected"]).toContain(ack.status);
+  });
+
+  it("stale commands (queued through an outage) are rejected", async () => {
+    const { a, b } = await pair({ seed: 35 });
+    await startMatch(a, b);
+    await sleep(2500); // > STALE_COMMAND_TICKS (2 s)
+    a.room.send("deploy", { commandId: "stale", cardId: groundCard(a), ...ownPoint(0), seenTick: 1 });
+    const ack = await waitFor(() => a.acks.find((x) => x.commandId === "stale"), 3000, "stale ack");
+    expect(ack).toMatchObject({ status: "rejected", reason: "stale" });
+    a.room.send("deploy", { commandId: "fresh", cardId: groundCard(a), ...ownPoint(0), seenTick: a.room.state.tick });
+    expect((await waitFor(() => a.acks.find((x) => x.commandId === "fresh"), 3000, "fresh ack")).status).toBe("accepted");
+  });
+
+  it("room is torn down after the result (clients disconnected, room disposed)", async () => {
+    const { a, b } = await pair({ seed: 37, regulationTicks: 20, overtimeTicks: 10, resultLingerSeconds: 1 });
+    let aLeft = false;
+    let bLeft = false;
+    a.room.onLeave(() => (aLeft = true));
+    b.room.onLeave(() => (bLeft = true));
+    await startMatch(a, b);
+    await waitFor(() => a.room.state.resultId !== "", 8000, "result");
+    await waitFor(() => aLeft && bLeft, 5000, "both disconnected after linger");
+    const { matchMaker } = await import("@colyseus/core");
+    await waitFor(() => !matchMaker.getLocalRoomById(a.room.roomId), 3000, "room disposed");
+  });
+
+  it("/metrics is off by default and never exposes room codes", async () => {
+    const { server, port } = await bootServer();
+    cleanups.push(() => server.gracefullyShutdown(false));
+    const res = await fetch(`http://127.0.0.1:${port}/metrics`);
+    expect(res.status).toBe(404);
   });
 
   for (const rtt of [100, 200]) it(`works under simulated ${rtt} ms RTT: ack latency recorded`, async () => {

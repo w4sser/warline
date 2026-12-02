@@ -15,3 +15,8 @@
 | 2026-12-02 | Own team blue / enemy red relative to the viewer, plus up/down chevron shape cue | Brief: colour-independent team cues; ownership overlay separate from vehicle paint | — |
 | 2026-12-02 | No national insignia on structures; neutral team panels | Brief: avoid political symbols/extremist insignia; supplied candidate shows a Soviet emblem on the enemy HQ → not adopted | — |
 | 2026-12-02 | Procedural merged-geometry greybox models (1 draw call each) until authored glTF in TECH-6 | Fast iteration; same model family used for card portraits | — |
+| 2026-12-02 | Command ids unique per match (not a sliding window) | Critic #5: window allowed re-charge after 256 rejections | 256-entry window |
+| 2026-12-02 | `seenTick` staleness window 40 ticks (2 s), hypothesis | Critic #3: SDK flushes queued sends after reconnect | — |
+| 2026-12-02 | Room lingers 60 s after result, then disconnects/disposes | Critic #6; keeps result screen, frees resources | — |
+| 2026-12-02 | `/metrics` opt-in and anonymous | Critic #1: room ids are private join codes | public /metrics |
+| 2026-12-02 | Match-LOD unit scale (vehicles ×0.68, jets ×0.66, infantry ×0.82) | Critic V: units were ≈2× V01 pixel targets | — |

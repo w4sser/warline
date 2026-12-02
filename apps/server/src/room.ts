@@ -18,6 +18,7 @@ import {
   JoinOptionsSchema,
   PingSchema,
   PROTOCOL_VERSION,
+  STALE_COMMAND_TICKS,
   ServerMsg,
   type AckMsg,
   type HelloMsg,
@@ -36,6 +37,8 @@ interface Seat {
   connected: boolean;
   /** Token bucket for command rate limiting. */
   tokens: number;
+  /** Recent acks, replayed on reconnect so pending client commands always resolve. */
+  recentAcks: AckMsg[];
 }
 
 const MAX_CATCHUP_TICKS = 4;
@@ -52,6 +55,8 @@ export interface RoomHooks {
   regulationTicks?: number;
   overtimeTicks?: number;
   botReactionTicks?: number;
+  /** Seconds the room lingers after a result before disconnecting clients and disposing. */
+  resultLingerSeconds?: number;
 }
 
 export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
@@ -68,6 +73,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
   timing: { regulationTicks?: number; overtimeTicks?: number } | undefined;
   metrics = new TickMetrics(TICK_MS);
   private lastPrivateKey: [string, string] = ["", ""];
+  private teardownScheduled = false;
   private sessionSlot = new Map<string, Slot>();
 
   /** Overridden by a server-defined subclass in tests (see app.ts). */
@@ -123,12 +129,12 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
   override onJoin(client: Client, _options: unknown, auth: JoinOptions) {
     const slot: Slot = this.seats[0] === null ? 0 : 1;
     const deck = auth.deck ?? (slot === 0 ? [...STARTER_DECKS.combinedArms] : [...STARTER_DECKS.counterTempo]);
-    this.seats[slot] = { slot, sessionId: client.sessionId, name: auth.name ?? `Commander ${slot + 1}`, deck, isBot: false, connected: true, tokens: COMMAND_BURST };
+    this.seats[slot] = { slot, sessionId: client.sessionId, name: auth.name ?? `Commander ${slot + 1}`, deck, isBot: false, connected: true, tokens: COMMAND_BURST, recentAcks: [] };
     this.sessionSlot.set(client.sessionId, slot);
     this.syncPlayer(slot);
 
     if (this.mode === "bot") {
-      this.seats[1] = { slot: 1, sessionId: null, name: "Training Bot", deck: [...STARTER_DECKS.counterTempo], isBot: true, connected: true, tokens: 0 };
+      this.seats[1] = { slot: 1, sessionId: null, name: "Training Bot", deck: [...STARTER_DECKS.counterTempo], isBot: true, connected: true, tokens: 0, recentAcks: [] };
       this.syncPlayer(1);
     }
     if (this.seats[0] && this.seats[1]) this.startMatchShell();
@@ -184,27 +190,35 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     this.syncPlayer(slot);
   }
 
+  private sendAck(slot: Slot, ack: AckMsg) {
+    const seat = this.seats[slot];
+    if (!seat || seat.isBot) return;
+    seat.recentAcks.push(ack);
+    if (seat.recentAcks.length > 32) seat.recentAcks.shift();
+    // If the seat is disconnected the ack is kept and replayed on reconnect.
+    this.clientForSlot(slot)?.send(ServerMsg.ack, ack);
+  }
+
   private handleDeploy(client: Client, raw: unknown) {
     const slot = this.slotOf(client);
     if (slot === undefined) return;
     const seat = this.seats[slot]!;
     const commandId = typeof (raw as { commandId?: unknown })?.commandId === "string" ? String((raw as { commandId: string }).commandId).slice(0, 64) : "";
     const tick = this.state.tick;
+    // Rate limit applies to every deploy message, valid or not.
+    if (seat.tokens < 1) return this.sendAck(slot, { commandId, status: "rejected", reason: "rate_limited", tick });
+    seat.tokens -= 1;
     const parsed = DeployCardSchema.safeParse(raw);
     if (!parsed.success) {
-      client.send(ServerMsg.ack, { commandId, status: "rejected", reason: "invalid_coordinates", tick } satisfies AckMsg);
-      return;
+      const coordIssue = parsed.error.issues.every((i) => i.path[0] === "x" || i.path[0] === "z");
+      return this.sendAck(slot, { commandId, status: "rejected", reason: coordIssue ? "invalid_coordinates" : "malformed", tick });
     }
-    if (seat.tokens < 1) {
-      client.send(ServerMsg.ack, { commandId, status: "rejected", reason: "rate_limited", tick } satisfies AckMsg);
-      return;
+    if (!this.match) return this.sendAck(slot, { commandId, status: "rejected", reason: "phase", tick });
+    const { commandId: id, cardId, x, z, seenTick } = parsed.data;
+    // Input queued by the transport during an outage must not land seconds later.
+    if (seenTick !== undefined && (seenTick > tick || tick - seenTick > STALE_COMMAND_TICKS)) {
+      return this.sendAck(slot, { commandId: id, status: "rejected", reason: "stale", tick });
     }
-    seat.tokens -= 1;
-    if (!this.match) {
-      client.send(ServerMsg.ack, { commandId, status: "rejected", reason: "phase", tick } satisfies AckMsg);
-      return;
-    }
-    const { commandId: id, cardId, x, z } = parsed.data;
     submitCommand(this.match, slot, { type: "deploy", commandId: id, cardId, x, z });
   }
 
@@ -241,6 +255,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     this.syncPlayer(slot);
     this.sendHello(client, slot);
     this.sendPrivate(slot, true);
+    for (const ack of seat.recentAcks) client.send(ServerMsg.ack, ack);
   }
 
   override onLeave(client: Client) {
@@ -250,10 +265,21 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     const seat = this.seats[slot]!;
     seat.connected = false;
     seat.sessionId = null;
-    if (!this.match) {
-      // Lobby: free the seat.
+    if (!this.match || this.match.phase === "waiting") {
+      // Lobby (match not started): free the seat, discard the un-started match and reopen the room.
       this.seats[slot] = null;
       this.state.players.delete(String(slot));
+      if (this.match) {
+        this.match = null;
+        this.bot = null;
+        this.state.structures.clear();
+        for (const s of [0, 1] as Slot[]) {
+          const seatS = this.seats[s];
+          const ps = this.state.players.get(String(s));
+          if (seatS && ps) ps.ready = false;
+        }
+        if (this.mode === "private") void this.unlock();
+      }
       return;
     }
     if (this.match.phase !== "ended") {
@@ -269,7 +295,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
   }
 
   private onFrame(deltaMs: number) {
-    if (!this.match) return;
+    if (!this.match || (this.match.phase === "ended" && this.match.pending.length === 0)) return;
     this.accumulator += deltaMs;
     let steps = 0;
     while (this.accumulator >= TICK_MS && steps < MAX_CATCHUP_TICKS) {
@@ -287,6 +313,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
 
   private tickOnce() {
     const m = this.match!;
+    if (m.phase === "ended" && m.pending.length === 0) return;
     const t0 = performance.now();
     // Token bucket refill.
     for (const seat of this.seats) if (seat && !seat.isBot) seat.tokens = Math.min(COMMAND_BURST, seat.tokens + COMMAND_RATE_PER_SEC / TICK_RATE);
@@ -303,11 +330,16 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
   private afterStep(events: Match["events"]) {
     const m = this.match!;
     for (const ack of m.acks) {
-      if (ack.slot === (this.bot?.slot ?? -1)) continue;
       const { slot, ...rest } = ack;
-      this.clientForSlot(slot)?.send(ServerMsg.ack, rest satisfies AckMsg);
+      this.sendAck(slot, rest);
     }
     m.acks = [];
+    if (m.result && !this.teardownScheduled) {
+      this.teardownScheduled = true;
+      const linger = this.hooks.resultLingerSeconds ?? 60;
+      // Release timers/room shortly after the immutable result; clients keep the result screen.
+      this.clock.setTimeout(() => void this.disconnect(), linger * 1000);
+    }
     this.syncState(publicView(m));
     if (events.length) this.broadcast(ServerMsg.events, { events });
     m.events = [];

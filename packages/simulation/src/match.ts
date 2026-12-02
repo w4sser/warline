@@ -32,7 +32,8 @@ import type {
 } from "./types.ts";
 
 export const SIMULATION_VERSION = "sim-0.1.0";
-const DEDUPE_MEMORY = 256;
+/** Hard cap on processed command ids per player per match (a 4-min match at 10 cmd/s is 2400). */
+export const MAX_COMMANDS_PER_MATCH = 4000;
 const CHECKSUM_EVERY_TICKS = TICK_RATE; // once per second
 
 interface Pending {
@@ -142,6 +143,8 @@ export function step(m: Match): void {
   m.events = [];
   m.acks = [];
   if (m.phase === "ended") {
+    // Every submitted command gets an explicit answer, even after the result.
+    for (const p of m.pending) m.acks.push({ slot: p.slot, commandId: p.command.commandId, status: "rejected", reason: "phase", tick: m.tick });
     m.pending = [];
     return;
   }
@@ -225,10 +228,6 @@ function regenSupply(m: Match): void {
 
 function remember(p: PlayerState, commandId: string, outcome: CommandOutcome): void {
   p.recentCommands.set(commandId, outcome);
-  if (p.recentCommands.size > DEDUPE_MEMORY) {
-    const oldest = p.recentCommands.keys().next().value;
-    if (oldest !== undefined) p.recentCommands.delete(oldest);
-  }
 }
 
 function processCommand(m: Match, slot: Slot, cmd: Command): void {
@@ -236,6 +235,10 @@ function processCommand(m: Match, slot: Slot, cmd: Command): void {
   const prior = p.recentCommands.get(cmd.commandId);
   if (prior) {
     m.acks.push({ slot, commandId: cmd.commandId, status: "duplicate", original: prior, tick: m.tick });
+    return;
+  }
+  if (p.recentCommands.size >= MAX_COMMANDS_PER_MATCH) {
+    m.acks.push({ slot, commandId: cmd.commandId, status: "rejected", reason: "command_limit", tick: m.tick });
     return;
   }
   const reject = (reason: Extract<CommandOutcome, { status: "rejected" }>["reason"]) => {

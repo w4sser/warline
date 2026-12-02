@@ -239,7 +239,9 @@ export class GameView {
   private geometryFor(cardId: string): THREE.BufferGeometry {
     let g = this.geoCache.get(cardId);
     if (!g) {
-      g = UNIT_MODELS[cardId]?.geometry() ?? new THREE.BoxGeometry(1, 1, 1);
+      const spec = UNIT_MODELS[cardId];
+      g = spec?.geometry() ?? new THREE.BoxGeometry(1, 1, 1);
+      if (spec?.scale && spec.scale !== 1) g.scale(spec.scale, spec.scale, spec.scale);
       this.geoCache.set(cardId, g);
     }
     return g;
@@ -260,6 +262,8 @@ export class GameView {
     u.data = { ...e };
     const last = u.samples[u.samples.length - 1];
     if (!last || last.x !== e.x || last.z !== e.z || last.h !== e.heading) {
+      // A unit that was stationary gets an anchor sample so motion doesn't interpolate across the idle gap.
+      if (last && now - last.t > 200) u.samples.push({ t: now - 50, x: last.x, z: last.z, h: last.h });
       u.samples.push({ t: now, x: e.x, z: e.z, h: e.heading });
       if (u.samples.length > 8) u.samples.shift();
     }
@@ -303,9 +307,10 @@ export class GameView {
     }
     let rotor: THREE.Mesh | null = null;
     if (spec?.rotor && body) {
-      rotor = new THREE.Mesh(rotorDisc(spec.rotor.radius), this.material);
+      const k = spec.scale ?? 1;
+      rotor = new THREE.Mesh(rotorDisc(spec.rotor.radius * k), this.material);
       rotor.userData.ownGeometry = true;
-      rotor.position.set(0, spec.rotor.y, spec.rotor.z);
+      rotor.position.set(0, spec.rotor.y * k, spec.rotor.z * k);
       body.add(rotor);
     }
     const footprint = spec?.footprint ?? 1;
