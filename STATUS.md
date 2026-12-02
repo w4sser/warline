@@ -10,7 +10,7 @@ Next: TECH-2 thin end-to-end match (combat, Outpost/HQ destruction, rematch).
 | --- | --- | --- |
 | TECH-0 Stack/repo | ✅ Done | npm workspaces, strict TS, committed lockfile, pinned versions (`docs/ENGINE.md`), root commands documented in README |
 | TECH-0 Three.js portrait scene | ✅ Done (greybox) | `?bench=v01`, `?bench=stress`; captures in `docs/captures/` |
-| TECH-0 Baseline profiling | ⚠️ Partial | Software-WebGL (SwiftShader) only: V01 39 draw calls / 24.9k tris; stress 41 units 142 calls / 41.4k tris. **Frame times are NOT device performance.** No real-device numbers yet |
+| TECH-0 Baseline profiling | ⚠️ Partial — first real device: iPhone Safari V01 bench 56 fps / p95 17 ms (vsync-bound); stress bench pending. | Software-WebGL (SwiftShader) only: V01 39 draw calls / 24.9k tris; stress 41 units 142 calls / 41.4k tris. **Frame times are NOT device performance.** No real-device numbers yet |
 | TECH-0 Capacitor smoke | ⚠️ Blocked | Capacitor 9 config + Android project generated; Gradle build blocked: Android SDK not installed (licence acceptance needs the owner). iOS needs macOS/Xcode. No device coverage |
 | TECH-1 Two real clients, one room | ✅ Pass | `apps/server/test/multiplayer.test.ts` (19 tests, real SDK clients) + `tests/e2e/multiplayer.spec.ts` (two independent browser contexts, both slots deploy via UI) |
 | TECH-1 Server tick / validated command / public + private state | ✅ Pass | 20 Hz fixed tick, `deploy` command validated (zod + simulation), schema public state, targeted private messages |

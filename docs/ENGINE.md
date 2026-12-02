@@ -55,7 +55,8 @@ Observations: static arena merged to 1 draw call (was 76 → 39 in V01). Per-uni
 ### Device matrix
 | Device | OS / WebView | GPU | Preset | DPR | Units/effects | Build | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| _none yet_ | | | | | | | pending owner hardware |
+| iPhone (owner), 2026-12-02 | iOS Safari (browser, not Capacitor) | Apple GPU | default | 1.5 (device 3) | `bench=v01`: 8 units, 39 calls, 24.9k tris | Pages build af99f70~ | **56 fps, p50 17.0 ms, p95 17.0 ms** (vsync-bound). Finding: supply row clipped by Safari toolbar → switched to `dvh` |
+| same | | | | | `bench=stress`: 41 units | | pending |
 
 Standalone device bench (no server): build with `VITE_BENCH_ONLY=1 npm run build -w @warline/client`; a hosted copy was published as a private claude.ai artifact ("WARLINE render bench") for phone profiling. Note: artifact viewer runs in a sandboxed iframe, so numbers are indicative.
 

@@ -15,12 +15,12 @@
   background: #14181b;
 }
 * { box-sizing: border-box; }
-html, body, #root { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+html, body, #root { margin: 0; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; }
 body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; }
 
 /* Portrait 9:16 column; desktop shows neutral margins, never extra combat vision. */
-.frame { position: relative; height: 100%; width: min(100vw, calc(100vh * 9 / 16)); margin: 0 auto; background: var(--graphite); overflow: hidden; }
+.frame { position: relative; height: 100%; width: min(100vw, calc(100dvh * 9 / 16)); margin: 0 auto; background: var(--graphite); overflow: hidden; }
 @media (max-aspect-ratio: 9/16) { .frame { width: 100vw; } }
 
 .screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: calc(24px + var(--safe-top)) 22px calc(24px + var(--safe-bottom)); background: radial-gradient(120% 80% at 50% 0%, #2f3a33 0%, var(--graphite) 60%); }
