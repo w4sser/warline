@@ -6,6 +6,10 @@ import {
   MATCH_RULES,
   SORTIE,
   STRUCTURE_HP,
+  STRUCTURE_WEAPONS,
+  UNIT_RADIUS,
+  WEAPONS,
+  targetClassOf,
   TICK_RATE,
   checkPlacement,
   forwardSign,
@@ -17,6 +21,7 @@ import {
   type Slot,
 } from "@warline/content";
 import { shuffled } from "./rng.ts";
+import { combatTick, laneWaypoints } from "./combat.ts";
 import type {
   Command,
   CommandAck,
@@ -31,7 +36,7 @@ import type {
   Structure,
 } from "./types.ts";
 
-export const SIMULATION_VERSION = "sim-0.1.0";
+export const SIMULATION_VERSION = "sim-0.2.0";
 /** Hard cap on processed command ids per player per match (a 4-min match at 10 cmd/s is 2400). */
 export const MAX_COMMANDS_PER_MATCH = 4000;
 const CHECKSUM_EVERY_TICKS = TICK_RATE; // once per second
@@ -85,6 +90,13 @@ export function createMatch(config: MatchConfig): Match {
     z: s.z,
     hp: STRUCTURE_HP[s.kind],
     maxHp: STRUCTURE_HP[s.kind],
+    halfSize: s.halfSize,
+    weapon: STRUCTURE_WEAPONS[s.kind],
+    cooldown: 0,
+    aim: null,
+    shotTick: 0,
+    aimX: 0,
+    aimZ: 0,
   }));
   return {
     config,
@@ -269,6 +281,14 @@ function processCommand(m: Match, slot: Slot, cmd: Command): void {
   m.replay.inputs.push({ tick: m.tick, slot, kind: "command", command: { ...cmd } });
 }
 
+/**
+ * Scenario-harness spawn (balance lab / tests only). Bypasses hand, Supply and placement rules;
+ * never reachable from the network command path.
+ */
+export function spawnForScenario(m: Match, owner: Slot, cardId: string, x: number, z: number): Entity {
+  return spawnEntity(m, owner, cardId, x, z);
+}
+
 function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number): Entity {
   const card = getCard(cardId)!;
   const bal = CARD_BALANCE[cardId]!;
@@ -295,19 +315,21 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
     expiresTick: null,
     target: null,
     route: null,
+    targetClass: targetClassOf(card.unitClass),
+    radius: card.kind === "effect" || card.kind === "mine" ? (bal.radius ?? 1) : (UNIT_RADIUS[card.unitClass] ?? 0.5),
+    weapon: WEAPONS[cardId] ?? null,
+    cooldown: 0,
+    aim: null,
+    shotTick: 0,
+    aimX: 0,
+    aimZ: 0,
   };
+  void laneX;
   switch (card.kind) {
     case "ground":
-      e.state = "moving";
-      e.waypoints = [
-        { x: laneX, z: -f * ARENA.bridgeApproachZ },
-        { x: laneX, z: f * ARENA.bridgeApproachZ },
-        { x: laneX, z: f * (ARENA.outpost.z - ARENA.outpost.halfSize - 1.4) },
-      ];
-      break;
     case "helicopter":
       e.state = "moving";
-      e.waypoints = [{ x: laneX, z: f * (ARENA.outpost.z - ARENA.outpost.halfSize - 2.4) }];
+      e.waypoints = laneWaypoints(m, e);
       break;
     case "emplacement":
     case "mine":
@@ -335,30 +357,36 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
 }
 
 function updateEntities(m: Match): void {
-  const dt = 1 / TICK_RATE;
+  const { hits } = combatTick(m);
+  // Simultaneous damage resolution.
+  for (const h of hits) {
+    if (h.ref.kind === "entity") {
+      const e = m.entities.get(h.ref.id);
+      if (e) e.hp -= h.amount;
+    } else {
+      const id = h.ref.id;
+      const s = m.structures.find((x) => x.id === id);
+      if (s && s.hp > 0) s.hp = Math.max(0, s.hp - h.amount);
+    }
+  }
+  // Structure destruction accounting (once per structure).
+  for (const s of m.structures) {
+    if (s.hp > 0 || s.destroyedTick !== undefined) continue;
+    s.destroyedTick = m.tick;
+    if (s.kind === "outpost") m.players[s.owner === 0 ? 1 : 0].outpostsDestroyed++;
+    m.events.push({ id: `sdes:${s.id}`, type: "structure_destroyed", structureId: s.id, owner: s.owner, kind: s.kind, tick: m.tick });
+    // Units holding in that lane re-path toward the HQ.
+    for (const e of m.entities.values()) if ((e.kind === "ground" || e.kind === "helicopter") && e.owner !== s.owner) e.waypoints = [];
+  }
   const removed: number[] = [];
-  for (const e of m.entities.values()) {
-    if (e.state === "moving") {
-      let budget = e.speed * dt;
-      while (budget > 0 && e.waypoints.length > 0) {
-        const wp = e.waypoints[0]!;
-        const dx = wp.x - e.x;
-        const dz = wp.z - e.z;
-        const d = Math.hypot(dx, dz);
-        if (d <= budget) {
-          e.x = wp.x;
-          e.z = wp.z;
-          budget -= d;
-          e.waypoints.shift();
-        } else {
-          e.x += (dx / d) * budget;
-          e.z += (dz / d) * budget;
-          e.heading = Math.atan2(dx, dz);
-          budget = 0;
-        }
-      }
-      if (e.waypoints.length === 0) e.state = "holding";
-    } else if (e.kind === "sortie") {
+  for (const e of [...m.entities.values()].sort((a, b) => a.id - b.id)) {
+    if (e.hp <= 0) {
+      m.entities.delete(e.id);
+      if (e.kind === "mine") m.events.push({ id: `exp:${e.id}`, type: "expired", entityId: e.id, tick: m.tick });
+      else m.events.push({ id: `des:${e.id}`, type: "destroyed", entityId: e.id, owner: e.owner, cardId: e.cardId, x: e.x, z: e.z, tick: m.tick });
+      continue;
+    }
+    if (e.kind === "sortie") {
       updateSortie(m, e);
       if (e.state === "exit" && e.expiresTick !== null && m.tick >= e.expiresTick) removed.push(e.id);
     } else if (e.expiresTick !== null && m.tick >= e.expiresTick) {
@@ -395,12 +423,16 @@ function updateSortie(m: Match, e: Entity): void {
 }
 
 function checkVictory(m: Match): void {
-  // Structures cannot yet take damage in TECH-1 (no combat). Rules are wired so TECH-2 combat
-  // only has to reduce hp; destruction accounting lives here.
+  // HQ destruction wins at the end of the tick; simultaneous HQ destruction is a draw.
   const hqDown = ([0, 1] as Slot[]).map((s) => m.structures.some((st) => st.owner === s && st.kind === "hq" && st.hp <= 0));
   if (hqDown[0] && hqDown[1]) return endMatch(m, { winner: null, reason: "draw" });
   if (hqDown[0]) return endMatch(m, { winner: 1, reason: "hq_destroyed" });
   if (hqDown[1]) return endMatch(m, { winner: 0, reason: "hq_destroyed" });
+  // Overtime: the first player ahead on destroyed Outposts wins (equal same-tick destruction continues).
+  if (m.phase === "overtime") {
+    const [a, b] = [m.players[0].outpostsDestroyed, m.players[1].outpostsDestroyed];
+    if (a !== b) endMatch(m, { winner: a > b ? 0 : 1, reason: "overtime_outpost" });
+  }
 }
 
 /** FNV-1a over quantized authoritative state. Same-version, same-platform replay comparison only. */
@@ -424,5 +456,6 @@ export function checksum(m: Match): number {
     mix(Math.round(e.hp));
   }
   for (const s of m.structures) mix(Math.round(s.hp));
+  for (const p of m.players) mix(p.outpostsDestroyed);
   return h >>> 0;
 }

@@ -308,6 +308,25 @@ describe("TECH-1 authoritative room", () => {
     await waitFor(() => !matchMaker.getLocalRoomById(a.room.roomId), 3000, "room disposed");
   });
 
+  it("rematch: both agree -> fresh match in the same room, new result id, private state reset", async () => {
+    const { a, b } = await pair({ seed: 39, regulationTicks: 20, overtimeTicks: 10 });
+    await startMatch(a, b);
+    await waitFor(() => a.room.state.resultId !== "" && b.room.state.resultId !== "", 8000, "first result");
+    const first = a.room.state.resultId;
+    a.room.send("rematch");
+    await waitFor(() => b.room.state.players.get("0")?.rematch === true, 3000, "B sees A wants rematch");
+    expect(a.room.state.phase).toBe("ended");
+    b.room.send("rematch");
+    await waitFor(() => a.room.state.matchNumber === 2 && b.room.state.matchNumber === 2, 3000, "match 2");
+    await waitFor(() => a.room.state.phase === "regulation", 8000, "match 2 regulation");
+    expect(a.room.state.resultId).toBe("");
+    expect(a.priv!.supply).toBe(5);
+    expect(a.room.state.entities.size).toBe(0);
+    await waitFor(() => a.room.state.resultId !== "", 8000, "second result");
+    expect(a.room.state.resultId).not.toBe(first);
+    expect(b.room.state.resultId).toBe(a.room.state.resultId);
+  });
+
   it("/metrics is off by default and never exposes room codes", async () => {
     const { server, port } = await bootServer();
     cleanups.push(() => server.gracefullyShutdown(false));

@@ -5,7 +5,8 @@
 2. Second player `client.joinById(code, {...})`. `maxClients` 2 (private) / 1 (bot; bot occupies slot 1 server-side).
 3. When both seats are filled the simulation match is created (decks frozen, seed chosen server-side) and the room is locked.
 4. Each player sends `ready`; both ready → 3 s countdown → regulation → (overtime) → ended.
-5. Result is written once (`resultId = <roomId>:<tick>`) and is immutable. Clients are disconnected 60 s after the result (linger, hook-configurable) and the room disposes (tested).
+5. Rematch: each human sends `rematch`; when all humans agree (bot seats auto-agree) the room starts a new match with the same seats/decks and a new server seed, `matchNumber` increments and the teardown timer is cancelled.
+6. Result is written once (`resultId = <roomId>:<tick>`) and is immutable. Clients are disconnected 60 s after the result (linger, hook-configurable) and the room disposes (tested).
 
 ## Authority / visibility (implemented)
 | Data | Where | Who receives |
@@ -16,6 +17,7 @@
 | Acks (accepted/rejected/duplicate + reason + tick) | `ack` to the sender only | Sender |
 | Rule events (phase, deployed, expired, sortie_warning, match_end) | `events` broadcast — only already-public facts | Both |
 `/metrics` is disabled by default (`WARLINE_METRICS=1`) and anonymous — room ids are join codes.
+Test-only server hooks can also come from the `WARLINE_TEST_HOOKS` environment variable (used by Playwright for 20 s matches); never set in production.
 Server-only configuration (seed, reconnect seconds, timing overrides, bot reaction) comes from server-side `RoomHooks` (tests/dev), **never** from client create/join options (strict zod schema rejects unknown keys).
 
 ## Canonical coordinates

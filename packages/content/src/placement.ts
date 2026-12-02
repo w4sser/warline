@@ -10,19 +10,33 @@ const STRUCTURES = structureDefs();
  * Pure placement legality check. Shared by the authoritative simulation and by client
  * previews (the client result is advisory only; the server re-validates every command).
  */
-export function checkPlacement(slot: Slot, cardId: string, x: number, z: number): PlacementResult {
+/**
+ * @param forwardLanes lanes (0/1) where the ENEMY outpost has fallen: the deploying slot may then
+ * place ground cards in that lane on the enemy half up to the outpost line.
+ */
+export function checkPlacement(slot: Slot, cardId: string, x: number, z: number, forwardLanes: readonly boolean[] = [false, false]): PlacementResult {
   const card = getCard(cardId);
   if (!card) return { ok: false, reason: "unknown_card" };
   if (!inArenaBounds(x, z)) return { ok: false, reason: "out_of_bounds" };
-  return checkRule(slot, card.placement, x, z);
+  return checkRule(slot, card.placement, x, z, forwardLanes);
 }
 
-function checkRule(slot: Slot, rule: PlacementRule, x: number, z: number): PlacementResult {
+function checkRule(slot: Slot, rule: PlacementRule, x: number, z: number, forwardLanes: readonly boolean[]): PlacementResult {
   const own = z * -forwardSign(slot); // positive when on own half
   const d = ARENA.deploy;
   switch (rule) {
     case "ownGround": {
-      if (own <= 0) return { ok: false, reason: "wrong_half" };
+      if (own <= 0) {
+        // Forward deployment area: enemy half, in a lane whose enemy Outpost has been destroyed,
+        // between the river and the (former) Outpost line.
+        const lane = x < 0 ? 0 : 1;
+        const depth = -own;
+        if (forwardLanes[lane] && depth >= d.minAbsZ && depth <= ARENA.outpost.z && Math.abs(x) <= d.maxAbsX && Math.abs(x) >= 1.0) {
+          if (hitsStructure(x, z)) return { ok: false, reason: "structure" };
+          return { ok: true };
+        }
+        return { ok: false, reason: "wrong_half" };
+      }
       if (own < d.minAbsZ || own > d.maxAbsZ || Math.abs(x) > d.maxAbsX) return { ok: false, reason: "deploy_zone" };
       if (hitsStructure(x, z)) return { ok: false, reason: "structure" };
       return { ok: true };

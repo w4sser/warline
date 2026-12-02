@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.1.0";
+export const BALANCE_VERSION = "bal-0.2.0";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -62,3 +62,77 @@ export function cardCost(cardId: string): number {
   if (!b) throw new Error(`No balance for card ${cardId}`);
   return b.supply;
 }
+
+/**
+ * Target classes used by authored damage profiles. A profile is an explicit, readable table
+ * (no hidden universal multipliers): a weapon simply lists what it does to each class.
+ */
+export type TargetClass = "infantry" | "light" | "armor" | "air" | "structure";
+
+export function targetClassOf(unitClass: string): TargetClass {
+  switch (unitClass) {
+    case "infantry":
+      return "infantry";
+    case "tank":
+      return "armor";
+    case "helicopter":
+    case "jet":
+      return "air";
+    case "emplacement":
+      return "structure";
+    default:
+      return "light";
+  }
+}
+
+export interface Weapon {
+  /** Damage per shot by target class. A missing class (or 0) means "cannot target" (target mask). */
+  damage: Partial<Record<TargetClass, number>>;
+  intervalTicks: number;
+  /** Engagement range in metres. */
+  range: number;
+}
+
+const t = (s: number) => Math.round(s * TICK_RATE);
+
+/** Initial hypotheses (bal-0.2.0). Tuned against M01–M10 in docs/BALANCE.md, not real-world data. */
+export const WEAPONS: Record<string, Weapon> = {
+  // Armor: strong vs vehicles and structures, poor vs infantry (so AT infantry is a real answer).
+  strv121: { damage: { infantry: 25, light: 160, armor: 170, structure: 150 }, intervalTicks: t(1.6), range: 4.0 },
+  // IFV: sustained suppression of infantry/light units; weak vs armor.
+  strf9040: { damage: { infantry: 70, light: 70, armor: 25, structure: 40 }, intervalTicks: t(0.6), range: 3.6 },
+  rifle: { damage: { infantry: 22, light: 12, armor: 3, structure: 12 }, intervalTicks: t(0.8), range: 3.2 },
+  // Slow, heavy single-target AT shots; nearly useless vs infantry.
+  antiarmor: { damage: { infantry: 8, light: 110, armor: 300, structure: 60 }, intervalTicks: t(2.4), range: 4.2 },
+  jeep: { damage: { infantry: 30, light: 18, armor: 4, structure: 12 }, intervalTicks: t(0.5), range: 3.0 },
+  // Dedicated AA: long reach vs low air, token ground damage.
+  gepard: { damage: { air: 90, infantry: 10, light: 12, armor: 4 }, intervalTicks: t(0.5), range: 5.5 },
+  // Hind: anti-infantry / light gunship; cannot be hit by ground-only weapons.
+  hind: { damage: { infantry: 45, light: 50, armor: 25, structure: 40 }, intervalTicks: t(0.7), range: 4.0 },
+  // Bunker: short-range ground-only fire.
+  bunker: { damage: { infantry: 30, light: 25, armor: 8 }, intervalTicks: t(0.8), range: 3.8 },
+};
+
+/** Defensive structures fire at ground and (weakly) low air. They never engage sorties. */
+export const STRUCTURE_WEAPONS: Record<"hq" | "outpost", Weapon> = {
+  outpost: { damage: { infantry: 35, light: 40, armor: 45, air: 15 }, intervalTicks: t(1.0), range: 5.0 },
+  hq: { damage: { infantry: 55, light: 60, armor: 60, air: 25 }, intervalTicks: t(1.0), range: 6.0 },
+};
+
+/** Collision / separation radius per unit class (m). */
+export const UNIT_RADIUS: Record<string, number> = {
+  infantry: 0.55,
+  light_vehicle: 0.5,
+  ifv: 0.62,
+  aa: 0.62,
+  tank: 0.68,
+  helicopter: 0.8,
+  emplacement: 0.8,
+};
+
+export const MINES = { damage: 550, triggerRadius: 1.2 } as const;
+export const COVERING_FIRE = { speedMultiplier: 1.2 } as const;
+/** Extra distance beyond weapon range at which a unit notices and moves toward a target. */
+export const AGGRO_EXTRA = 1.8;
+/** Keep a target while it stays within range × this factor (prevents target flicker). */
+export const TARGET_HYSTERESIS = 1.15;

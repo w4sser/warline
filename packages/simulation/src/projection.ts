@@ -9,7 +9,7 @@ export interface PublicView {
   phaseRemainingTicks: number;
   players: { slot: Slot; outpostsDestroyed: number; ready: boolean }[];
   entities: PublicEntity[];
-  structures: { id: string; owner: Slot; kind: string; hp: number; maxHp: number }[];
+  structures: { id: string; owner: Slot; kind: string; hp: number; maxHp: number; shotTick: number; aimX: number; aimZ: number }[];
   result: MatchResult | null;
 }
 
@@ -28,6 +28,10 @@ export interface PublicEntity {
   tz: number;
   /** Tick at which the current timed state ends (0 if none). */
   stateEndTick: number;
+  /** Last shot (presentation): tick and aim point. */
+  shotTick: number;
+  aimX: number;
+  aimZ: number;
 }
 
 /** Owner-only view. */
@@ -61,8 +65,11 @@ export function publicView(m: Match): PublicView {
       tx: e.target?.x ?? e.x,
       tz: e.target?.z ?? e.z,
       stateEndTick: e.expiresTick ?? 0,
+      shotTick: e.shotTick,
+      aimX: e.aimX,
+      aimZ: e.aimZ,
     })),
-    structures: m.structures.map((s) => ({ id: s.id, owner: s.owner, kind: s.kind, hp: s.hp, maxHp: s.maxHp })),
+    structures: m.structures.map((s) => ({ id: s.id, owner: s.owner, kind: s.kind, hp: s.hp, maxHp: s.maxHp, shotTick: s.shotTick, aimX: s.aimX, aimZ: s.aimZ })),
     result: m.result,
   };
 }

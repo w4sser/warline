@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent } from "react";
-import { CARD_BALANCE, MATCH_RULES, checkPlacement, type Slot } from "@warline/content";
+import { CARD_BALANCE, MATCH_RULES, checkPlacement, getCard, type Slot } from "@warline/content";
 import { GameView } from "../game/GameView.ts";
 import { portraitFor } from "../game/portraits.ts";
 import type { NetSession } from "../net/session.ts";
@@ -49,9 +49,15 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
     const view = new GameView(canvas, { localSlot: slot, layout: LAYOUT });
     viewRef.current = view;
     session.setListener({
-      onEntity: (e) => view.upsertEntity({ id: e.id, owner: e.owner, cardId: e.cardId, x: e.x, z: e.z, heading: e.heading, hp: e.hp, maxHp: e.maxHp, state: e.state, tx: e.tx, tz: e.tz, stateEndTick: e.stateEndTick }),
+      onEntity: (e) => view.upsertEntity({ id: e.id, owner: e.owner, cardId: e.cardId, x: e.x, z: e.z, heading: e.heading, hp: e.hp, maxHp: e.maxHp, state: e.state, tx: e.tx, tz: e.tz, stateEndTick: e.stateEndTick, shotTick: e.shotTick, aimX: e.aimX, aimZ: e.aimZ }),
       onEntityRemoved: (id) => view.removeEntity(id),
-      onStructure: (id, hp, max) => view.setStructureHp(id, hp, max),
+      onStructure: (st) => view.setStructureHp(st.id, st.hp, st.maxHp, st.shotTick, st.aimX, st.aimZ),
+      onEvents: (events) => {
+        for (const ev of events) {
+          if (ev.type === "destroyed") view.spawnBoom(ev.x, ev.z, ev.cardId === "strv121" || ev.cardId === "hind" ? 1.4 : 1);
+          else if (ev.type === "mine_triggered") view.spawnBoom(ev.x, ev.z, 1.2);
+        }
+      },
       onTick: (t) => view.setServerTick(t, tickRate),
       onAck: (a) => {
         view.resolvePending(a.commandId);
@@ -89,9 +95,11 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
   }, [showPerf, session]);
 
   const st = session.state as unknown as {
+    matchNumber?: number;
+    structures?: Map<string, { hp: number }>;
     phase?: string;
     phaseRemainingTicks?: number;
-    players?: Map<string, { name: string; connected: boolean; isBot: boolean; outpostsDestroyed: number }>;
+    players?: Map<string, { name: string; connected: boolean; isBot: boolean; outpostsDestroyed: number; rematch: boolean }>;
     resultId?: string;
     winner?: number;
     resultReason?: string;
@@ -104,6 +112,18 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
   const phase = st?.phase ?? "waiting";
   const canPlay = (phase === "regulation" || phase === "overtime") && session.canSend;
 
+  // Lanes where the ENEMY outpost has fallen: forward deployment is legal there (server re-validates).
+  const enemySlot = slot === 0 ? 1 : 0;
+  const forwardLanes = [0, 1].map((l) => (st?.structures?.get(`s${enemySlot}-op${l}`)?.hp ?? 1) <= 0);
+
+  function zoneMode(cardId: string | null): "own" | "enemy" | "any" | null {
+    const p = cardId ? getCard(cardId)?.placement : null;
+    return p === "ownGround" || p === "ownArea" ? "own" : p === "enemyGround" ? "enemy" : p === "anyAir" ? "any" : null;
+  }
+  useEffect(() => {
+    viewRef.current?.showDeployZones(zoneMode(drag?.moved ? drag.cardId : selected), forwardLanes);
+  });
+
   function placementAt(cardId: string, clientX: number, clientY: number) {
     const view = viewRef.current;
     const canvas = canvasRef.current;
@@ -113,7 +133,7 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
     if (fy < LAYOUT.top || fy > 1 - LAYOUT.bottom || clientX < r.left || clientX > r.right) return null;
     const w = view.screenToWorld(clientX, clientY);
     if (!w) return null;
-    const legal = checkPlacement(slot, cardId, w.x, w.z).ok;
+    const legal = checkPlacement(slot, cardId, w.x, w.z, forwardLanes).ok;
     const affordable = (CARD_BALANCE[cardId]?.supply ?? 99) <= supply;
     return { ...w, valid: legal && affordable && canPlay };
   }
@@ -239,7 +259,16 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
           <div className={`result ${result}`}>{result === "win" ? "VICTORY" : result === "loss" ? "DEFEAT" : "DRAW"}</div>
           <div className="note">{reasonText[st?.resultReason ?? ""] ?? ""}</div>
           <div className="note" style={{ fontSize: 10 }}>Result {st?.resultId}</div>
-          <button className="btn primary" onClick={onExit}>
+          {me?.rematch ? (
+            <button className="btn" disabled data-testid="rematch-wait">
+              Waiting for opponent…
+            </button>
+          ) : (
+            <button className="btn primary" data-testid="rematch" disabled={!session.canSend || (!enemy?.isBot && !enemy?.connected)} onClick={() => session.rematch()}>
+              {enemy?.rematch ? "Accept rematch" : "Rematch"}
+            </button>
+          )}
+          <button className="btn" onClick={onExit}>
             Return to menu
           </button>
         </div>

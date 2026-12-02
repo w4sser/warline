@@ -4,7 +4,8 @@ _Last updated: 2026-12-02 (after critic round 1). Brief: v0.7 (`docs/WARLINE_GAM
 
 ## Current milestone
 **TECH-0 — partially complete (device + native gates blocked).** **TECH-1 — automated gate passed** (local server; no separate-device test yet).
-Next: TECH-2 thin end-to-end match (combat, Outpost/HQ destruction, rematch).
+**TECH-2 — automated gate passed** (combat, objectives, victory paths, rematch, human-vs-human and bot). Human playtest of the thin match pending.
+Next: TECH-3 core ground counters with real-lane scenario distributions, then TECH-4 air (sortie strike/interception).
 
 | Gate | State | Evidence |
 | --- | --- | --- |
@@ -34,9 +35,21 @@ Single agent (lead/integrator) + one independent critic review per round (round 
 3. Real phones for profiling and two-device LAN test.
 4. V01 reference **not approved**: supplied candidate conflicts with written rules (see `docs/ART_DIRECTION.md`).
 
+## TECH-2 (2026-12-02)
+| Item | Evidence |
+| --- | --- |
+| Combat: per-weapon damage profiles, target masks, range/interval, deterministic nearest-target with hysteresis, simultaneous damage | `packages/simulation/src/combat.ts`, `combat.test.ts` |
+| Structures fire (ground + weak low-air), Outpost destruction → count, forward deploy in that lane, re-path to HQ | unit tests |
+| Victory: HQ end-of-tick, simultaneous HQ draw, regulation Outposts, overtime first Outpost, tiebreak | unit tests + lab |
+| Separation, structure footprints, river/bridge constraint | unit test |
+| Mines, Bunker, Covering Fire bounded effects | unit tests |
+| Rematch in room (both agree; bot auto) | net test + browser E2E |
+| Client: tracers, muzzle/impact flashes, destruction bursts, rubble, deployment-zone overlay incl. forward lanes, rematch UI | browser E2E captures |
+| Thin match human-vs-human + bot | two-context E2E, bot E2E to result + rematch |
+
 ## Priorities (next)
-1. TECH-2: combat (target masks, damage, range, deterministic targeting), Outpost/HQ destruction + forward deploy zone, victory paths, rematch, M09 lifecycle tests.
-2. Real-device runs of `?bench=v01&perf` and a LAN match; fill the device matrix.
+1. Human playtest of the thin match (owner + 1 opponent on the hosted build).
+2. TECH-3/TECH-4 scenarios; then real-device runs of `?bench=v01&perf` and a LAN match; fill the device matrix.
 3. Reduce per-unit draw calls (instanced rings/markers) before content grows.
 4. Second critic round on TECH-2 (and re-check of round-1 fixes).
 

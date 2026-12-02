@@ -35,8 +35,8 @@ test("two browser clients: create/join, ready, drag-deploy, visible on both, rec
   await b.getByTestId("ready").click();
   await expect(a.getByTestId("arena")).toBeVisible();
   await expect(b.getByTestId("arena")).toBeVisible();
-  // Countdown -> regulation.
-  await expect(a.getByTestId("timer")).toHaveText(/2:5\d|3:00/, { timeout: 10_000 });
+  // Countdown -> regulation (test server: 20 s regulation).
+  await expect.poll(() => a.evaluate(() => (window as unknown as { __warline: { session: { state: { phase: string } } } }).__warline.session.state.phase), { timeout: 10_000 }).toBe("regulation");
 
   // Drag the first affordable card from A's hand onto A's own half (lower part of the arena).
   const PERSISTENT = '.card:not(.poor):not([data-card="coverfire"]):not([data-card="viggen"]):not([data-card="draken"]):not([data-card="mines"])';
@@ -103,5 +103,15 @@ test("bot match through the UI is clearly labelled and the bot deploys", async (
   await page.getByTestId("ready").click();
   await expect(page.getByTestId("arena")).toBeVisible();
   await expect.poll(() => entityCount(page), { timeout: 25_000 }).toBeGreaterThan(0);
+  // Let combat happen, capture mid-fight.
+  await page.waitForTimeout(9000);
   await page.screenshot({ path: "docs/captures/e2e_bot_match.png" });
+  // Short test regulation (20 s) + overtime: a server-verified result appears, then rematch.
+  await expect(page.getByTestId("result")).toBeVisible({ timeout: 30_000 });
+  await page.screenshot({ path: "docs/captures/e2e_bot_result.png" });
+  await page.getByTestId("rematch").click();
+  await expect(page.getByTestId("result")).toBeHidden({ timeout: 10_000 });
+  await expect(page.getByTestId("timer")).toBeVisible();
+  const matchNumber = await page.evaluate(() => (window as unknown as { __warline: { session: { state: { matchNumber: number } } } }).__warline.session.state.matchNumber);
+  expect(matchNumber).toBe(2);
 });

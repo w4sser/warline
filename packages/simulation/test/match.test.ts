@@ -194,20 +194,22 @@ describe("fairness", () => {
 });
 
 describe("entities", () => {
-  it("ground units cross only at their lane bridge and hold before the enemy outpost", () => {
+  it("ground units cross only at their lane bridge and engage the enemy outpost", () => {
     const m = started(13);
     m.players[0].hand = ["jeep", "rifle", "strv121", "gepard"];
     deploy(m, 0, "jeep", 3, -6);
     const e = [...m.entities.values()][0]!;
     let crossedAt: number | null = null;
-    for (let i = 0; i < 600; i++) {
+    let engaged = false;
+    for (let i = 0; i < 600 && m.entities.has(e.id); i++) {
       const prevZ = e.z;
       step(m);
       if (prevZ < 0 && e.z >= 0) crossedAt = e.x;
+      if (e.state === "engaging") engaged = true;
     }
-    expect(crossedAt).toBeCloseTo(ARENA.laneX[1], 6);
-    expect(e.state).toBe("holding");
-    expect(e.z).toBeLessThan(ARENA.outpost.z);
+    expect(crossedAt).not.toBeNull();
+    expect(Math.abs(crossedAt! - ARENA.laneX[1])).toBeLessThanOrEqual(ARENA.bridgeHalfWidth);
+    expect(engaged).toBe(true);
   });
 
   it("sortie: public warning, pass, exit, cleanup exactly once", () => {

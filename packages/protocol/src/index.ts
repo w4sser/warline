@@ -26,6 +26,7 @@ export const ClientMsg = {
   ready: "ready",
   deploy: "deploy",
   leaveMatch: "leave_match",
+  rematch: "rematch",
   /** Diagnostics only (RTT). Never authority. */
   ping: "ping",
 } as const;
@@ -88,6 +89,7 @@ export interface PublicPlayerState {
   ready: boolean;
   isBot: boolean;
   outpostsDestroyed: number;
+  rematch: boolean;
 }
 export interface PublicEntityState {
   id: number;

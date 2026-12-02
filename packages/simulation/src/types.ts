@@ -1,4 +1,4 @@
-import type { Slot, StructureKind, CardKind, UnitClass } from "@warline/content";
+import type { Slot, StructureKind, CardKind, UnitClass, TargetClass, Weapon } from "@warline/content";
 
 export type Phase = "waiting" | "countdown" | "regulation" | "overtime" | "ended";
 
@@ -27,10 +27,28 @@ export interface PlayerState {
   outpostsDestroyed: number;
 }
 
-export type EntityState = "moving" | "holding" | "warning" | "pass" | "exit" | "active";
+export type EntityState = "moving" | "holding" | "engaging" | "warning" | "pass" | "exit" | "active";
 
-export interface Entity {
+/** Reference to an attackable thing: an entity id or a structure id. */
+export type TargetRef = { kind: "entity"; id: number } | { kind: "structure"; id: string };
+
+/** Shared combat fields for units and structures. */
+export interface Combatant {
+  weapon: Weapon | null;
+  /** Ticks until the weapon can fire again. */
+  cooldown: number;
+  aim: TargetRef | null;
+  /** Tick of the last shot and where it was aimed (public, for presentation). */
+  shotTick: number;
+  aimX: number;
+  aimZ: number;
+}
+
+export interface Entity extends Combatant {
   id: number;
+  targetClass: TargetClass;
+  /** Separation radius (m). */
+  radius: number;
   owner: Slot;
   cardId: string;
   kind: CardKind;
@@ -54,8 +72,10 @@ export interface Entity {
   route: { fromX: number; fromZ: number; toX: number; toZ: number } | null;
 }
 
-export interface Structure {
+export interface Structure extends Combatant {
   id: string;
+  halfSize: number;
+  destroyedTick?: number;
   owner: Slot;
   kind: StructureKind;
   lane: 0 | 1 | null;
@@ -117,6 +137,9 @@ export type SimEvent =
   | { id: string; type: "phase"; phase: Phase; tick: number }
   | { id: string; type: "deployed"; entityId: number; owner: Slot; cardId: string; x: number; z: number; tick: number }
   | { id: string; type: "expired"; entityId: number; tick: number }
+  | { id: string; type: "destroyed"; entityId: number; owner: Slot; cardId: string; x: number; z: number; tick: number }
+  | { id: string; type: "mine_triggered"; entityId: number; victimId: number; x: number; z: number; tick: number }
+  | { id: string; type: "structure_destroyed"; structureId: string; owner: Slot; kind: StructureKind; tick: number }
   | { id: string; type: "sortie_warning"; entityId: number; owner: Slot; cardId: string; x: number; z: number; endsTick: number; tick: number }
   | { id: string; type: "match_end"; result: MatchResult; tick: number };
 

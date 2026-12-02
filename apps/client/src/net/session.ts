@@ -22,12 +22,26 @@ export interface EntityLike {
   tx: number;
   tz: number;
   stateEndTick: number;
+  shotTick: number;
+  aimX: number;
+  aimZ: number;
+}
+
+export interface StructureLike {
+  id: string;
+  owner: number;
+  kind: string;
+  hp: number;
+  maxHp: number;
+  shotTick: number;
+  aimX: number;
+  aimZ: number;
 }
 
 export interface SessionListener {
   onEntity?(e: EntityLike): void;
   onEntityRemoved?(id: number): void;
-  onStructure?(id: string, hp: number, maxHp: number): void;
+  onStructure?(s: StructureLike): void;
   onTick?(tick: number): void;
   onAck?(ack: AckMsg): void;
   onEvents?(events: SimEvent[]): void;
@@ -76,9 +90,9 @@ export class NetSession {
   setListener(l: SessionListener) {
     this.listener = l;
     // Replay current state so a late-attached view gets the full baseline.
-    const st = this.room?.state as { entities?: Map<string, EntityLike>; structures?: Map<string, { id: string; hp: number; maxHp: number }> } | undefined;
+    const st = this.room?.state as { entities?: Map<string, EntityLike>; structures?: Map<string, StructureLike> } | undefined;
     st?.entities?.forEach((e) => l.onEntity?.(e));
-    st?.structures?.forEach((s) => l.onStructure?.(s.id, s.hp, s.maxHp));
+    st?.structures?.forEach((s) => l.onStructure?.(s));
   }
 
   async createRoom(mode: "private" | "bot", deck?: string[], name?: string) {
@@ -187,9 +201,9 @@ export class NetSession {
         for (const off of entitySubs.values()) off();
         entitySubs.clear();
       },
-      cb.onAdd("structures", (s: { id: string; hp: number; maxHp: number }) => {
-        this.listener.onStructure?.(s.id, s.hp, s.maxHp);
-        cb.onChange(s, () => this.listener.onStructure?.(s.id, s.hp, s.maxHp));
+      cb.onAdd("structures", (s: StructureLike) => {
+        this.listener.onStructure?.(s);
+        cb.onChange(s, () => this.listener.onStructure?.(s));
       }),
       cb.listen("tick", (t: number) => {
         this.serverTick = t;
@@ -240,6 +254,10 @@ export class NetSession {
         this.onPendingExpired?.(id);
       }
     }
+  }
+
+  rematch() {
+    if (this.canSend) this.room!.send("rematch");
   }
 
   async leave() {

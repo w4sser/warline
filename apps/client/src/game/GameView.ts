@@ -22,6 +22,16 @@ export interface RenderEntity {
   tx: number;
   tz: number;
   stateEndTick: number;
+  shotTick?: number;
+  aimX?: number;
+  aimZ?: number;
+}
+
+interface Fx {
+  mesh: THREE.Mesh;
+  t0: number;
+  dur: number;
+  kind: "tracer" | "flash" | "boom" | "smoke";
 }
 
 interface Sample {
@@ -82,6 +92,14 @@ export class GameView {
   private previewCard: string | null = null;
   private pending = new Map<string, THREE.Mesh>();
   private puffs: { mesh: THREE.Mesh; t0: number }[] = [];
+  private fx: Fx[] = [];
+  private fxGeo = {
+    tracer: new THREE.BoxGeometry(1, 1, 1),
+    ball: new THREE.IcosahedronGeometry(1, 1),
+  };
+  private zoneGroup = new THREE.Group();
+  private zones: { own: THREE.Mesh; enemy: THREE.Mesh; fwd: [THREE.Mesh, THREE.Mesh] } | null = null;
+  private structureState = new Map<string, { shotTick: number; dead: boolean }>();
   private raf = 0;
   private running = false;
   private localSlot: 0 | 1 = 0;
@@ -259,6 +277,10 @@ export class GameView {
       this.spawnPuff(e.x, e.z, this.teamColor(e.owner));
     }
     const prevState = u.data.state;
+    if (e.shotTick && e.shotTick !== u.data.shotTick && e.aimX !== undefined && e.aimZ !== undefined) {
+      const heavy = e.cardId === "antiarmor" || e.cardId === "strv121";
+      this.spawnShot(u.rx, (UNIT_MODELS[e.cardId]?.altitude ?? 0) + 0.6, u.rz, e.aimX, e.aimZ!, heavy ? 0.12 : 0.06, heavy ? 0xffd27a : 0xfff1b0);
+    }
     u.data = { ...e };
     const last = u.samples[u.samples.length - 1];
     if (!last || last.x !== e.x || last.z !== e.z || last.h !== e.heading) {
@@ -292,8 +314,117 @@ export class GameView {
     for (const id of [...this.units.keys()]) this.removeEntity(id);
   }
 
-  setStructureHp(id: string, hp: number, max: number) {
+  setStructureHp(id: string, hp: number, max: number, shotTick = 0, aimX = 0, aimZ = 0) {
     this.structureHp.set(id, { hp, max });
+    const mesh = this.arena?.structures.get(id);
+    const prev = this.structureState.get(id) ?? { shotTick: 0, dead: false };
+    if (mesh && shotTick && shotTick !== prev.shotTick) {
+      this.spawnShot(mesh.position.x, id.endsWith("hq") ? 2.4 : 1.8, mesh.position.z, aimX, aimZ, 0.07, 0xfff1b0);
+    }
+    const dead = hp <= 0;
+    if (mesh && dead !== prev.dead) {
+      // Destroyed structure: collapsed, darkened rubble (stays as a visible landmark, no gameplay).
+      mesh.scale.set(dead ? 1.05 : 1, dead ? 0.28 : 1, dead ? 1.05 : 1);
+      if (dead) this.spawnBoom(mesh.position.x, mesh.position.z, 2.2);
+    }
+    this.structureState.set(id, { shotTick, dead });
+  }
+
+  private acquireFx(kind: Fx["kind"]): Fx | null {
+    let f = this.fx.find((x) => !x.mesh.visible && x.kind === kind);
+    if (!f) {
+      if (this.fx.length >= 96) return null;
+      const geo = kind === "tracer" ? this.fxGeo.tracer : this.fxGeo.ball;
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
+      f = { mesh: new THREE.Mesh(geo, mat), t0: 0, dur: 100, kind };
+      f.mesh.renderOrder = 6;
+      this.scene.add(f.mesh);
+      this.fx.push(f);
+    }
+    f.mesh.visible = true;
+    f.t0 = performance.now();
+    return f;
+  }
+
+  /** Short readable tracer + muzzle flash. Presentation only. */
+  spawnShot(x: number, y: number, z: number, tx: number, tz: number, width: number, color: number) {
+    const tr = this.acquireFx("tracer");
+    if (tr) {
+      const from = new THREE.Vector3(x, y, z);
+      const to = new THREE.Vector3(tx, 0.5, tz);
+      const len = from.distanceTo(to);
+      tr.mesh.position.copy(from).lerp(to, 0.5);
+      tr.mesh.scale.set(width, width, Math.max(0.01, len));
+      tr.mesh.lookAt(to);
+      (tr.mesh.material as THREE.MeshBasicMaterial).color.setHex(color);
+      tr.dur = 110;
+    }
+    const fl = this.acquireFx("flash");
+    if (fl) {
+      fl.mesh.position.set(x, y, z);
+      fl.mesh.scale.setScalar(0.22);
+      (fl.mesh.material as THREE.MeshBasicMaterial).color.setHex(0xfff0a0);
+      fl.dur = 80;
+    }
+    const hit = this.acquireFx("flash");
+    if (hit) {
+      hit.mesh.position.set(tx, 0.5, tz);
+      hit.mesh.scale.setScalar(0.16);
+      (hit.mesh.material as THREE.MeshBasicMaterial).color.setHex(0xffb060);
+      hit.dur = 120;
+    }
+  }
+
+  /** Compact destruction burst: orange flash then a grey smoke puff. */
+  spawnBoom(x: number, z: number, size = 1) {
+    const b = this.acquireFx("boom");
+    if (b) {
+      b.mesh.position.set(x, 0.4, z);
+      b.mesh.scale.setScalar(0.3 * size);
+      (b.mesh.material as THREE.MeshBasicMaterial).color.setHex(0xff9a3c);
+      b.dur = 260;
+    }
+    const s = this.acquireFx("smoke");
+    if (s) {
+      s.mesh.position.set(x, 0.5, z);
+      s.mesh.scale.setScalar(0.4 * size);
+      (s.mesh.material as THREE.MeshBasicMaterial).color.setHex(0x5b5e57);
+      s.dur = 900;
+    }
+  }
+
+  /** Deployment-area overlay while placing a card (own band, enemy band, forward lanes). */
+  showDeployZones(mode: "own" | "enemy" | "any" | null, forwardLanes: readonly boolean[] = [false, false]) {
+    if (!this.zones) {
+      const mk = (w: number, d: number, x: number, z: number) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.13, depthWrite: false }));
+        m.position.set(x, 0.05, z);
+        m.renderOrder = 3;
+        this.zoneGroup.add(m);
+        return m;
+      };
+      const D = ARENA.deploy;
+      const band = D.maxAbsZ - D.minAbsZ;
+      // Built for slot 0 orientation; flipped by group rotation for slot 1.
+      this.zones = {
+        own: mk(D.maxAbsX * 2, band, 0, -(D.minAbsZ + band / 2)),
+        enemy: mk(D.maxAbsX * 2, D.maxAbsZ - ARENA.riverHalfDepth, 0, (ARENA.riverHalfDepth + D.maxAbsZ) / 2),
+        fwd: [
+          mk(D.maxAbsX - 1, ARENA.outpost.z - D.minAbsZ, -(1 + (D.maxAbsX - 1) / 2), (D.minAbsZ + ARENA.outpost.z) / 2),
+          mk(D.maxAbsX - 1, ARENA.outpost.z - D.minAbsZ, 1 + (D.maxAbsX - 1) / 2, (D.minAbsZ + ARENA.outpost.z) / 2),
+        ],
+      };
+      this.scene.add(this.zoneGroup);
+    }
+    this.zoneGroup.rotation.y = this.localSlot === 0 ? 0 : Math.PI;
+    const z = this.zones;
+    z.own.visible = mode === "own" || mode === "any";
+    z.enemy.visible = mode === "enemy" || mode === "any";
+    // Forward lanes are given in canonical lane indices; the group rotation flips x for slot 1,
+    // so map canonical lane -> local mesh index.
+    const map = (lane: number) => (this.localSlot === 0 ? lane : 1 - lane);
+    z.fwd[map(0)]!.visible = mode === "own" && !!forwardLanes[0];
+    z.fwd[map(1)]!.visible = mode === "own" && !!forwardLanes[1];
   }
 
   private createUnit(e: RenderEntity, now: number): UnitVisual {
@@ -574,6 +705,23 @@ export class GameView {
       }
       p.mesh.scale.setScalar(0.6 + k * 1.6);
       (p.mesh.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - k);
+    }
+    for (const f of this.fx) {
+      if (!f.mesh.visible) continue;
+      const k = (now - f.t0) / f.dur;
+      if (k >= 1) {
+        f.mesh.visible = false;
+        continue;
+      }
+      const mat = f.mesh.material as THREE.MeshBasicMaterial;
+      if (f.kind === "smoke") {
+        f.mesh.scale.multiplyScalar(1.012);
+        f.mesh.position.y += 0.004;
+        mat.opacity = 0.55 * (1 - k);
+      } else if (f.kind === "boom") {
+        f.mesh.scale.multiplyScalar(1.06);
+        mat.opacity = 0.9 * (1 - k);
+      } else mat.opacity = 1 - k;
     }
     for (const m of this.pending.values()) m.scale.setScalar(0.9 + 0.15 * Math.sin(now / 90));
     if (this.preview.visible) this.previewRing.rotation.y = now / 800;

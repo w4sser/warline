@@ -20,3 +20,7 @@
 | 2026-12-02 | Room lingers 60 s after result, then disconnects/disposes | Critic #6; keeps result screen, frees resources | — |
 | 2026-12-02 | `/metrics` opt-in and anonymous | Critic #1: room ids are private join codes | public /metrics |
 | 2026-12-02 | Match-LOD unit scale (vehicles ×0.68, jets ×0.66, infantry ×0.82) | Critic V: units were ≈2× V01 pixel targets | — |
+| 2026-12-02 | Combat = authored per-weapon damage tables by target class; instant-hit resolution; nearest target, units before structures, id tie-break; 1.15× range hysteresis | Brief: explicit masks, no stat cliffs, stable targeting | — |
+| 2026-12-02 | Ground units only chase targets on their side of the river (or on a bridge) | Prevents river pathing exploits; lanes stay readable | — |
+| 2026-12-02 | Forward deploy area = enemy half of the lane whose Outpost fell, up to the Outpost line | Brief: destroying an Outpost opens a defined forward area | — |
+| 2026-12-02 | Rematch requires all humans; new server seed; same room | Simple, no matchmaking needed | — |

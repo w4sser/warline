@@ -9,6 +9,7 @@ export const PlayerSchema = schema(
     ready: t.boolean(),
     isBot: t.boolean(),
     outpostsDestroyed: t.uint8(),
+    rematch: t.boolean(),
   },
   "Player",
 );
@@ -28,6 +29,9 @@ export const EntitySchema = schema(
     tx: t.float32(),
     tz: t.float32(),
     stateEndTick: t.uint32(),
+    shotTick: t.uint32(),
+    aimX: t.float32(),
+    aimZ: t.float32(),
   },
   "Entity",
 );
@@ -40,6 +44,9 @@ export const StructureSchema = schema(
     kind: t.string(),
     hp: t.float32(),
     maxHp: t.float32(),
+    shotTick: t.uint32(),
+    aimX: t.float32(),
+    aimZ: t.float32(),
   },
   "Structure",
 );
@@ -58,6 +65,8 @@ export const MatchStateSchema = schema(
     /** 0/1 = winner slot, 2 = draw, 255 = no result yet. */
     winner: t.uint8(),
     resultReason: t.string(),
+    /** Increments on every rematch so clients can reset presentation. */
+    matchNumber: t.uint16(),
   },
   "MatchState",
 );

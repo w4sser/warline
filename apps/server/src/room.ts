@@ -74,6 +74,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
   metrics = new TickMetrics(TICK_MS);
   private lastPrivateKey: [string, string] = ["", ""];
   private teardownScheduled = false;
+  private teardownTimer: { clear(): void } | null = null;
   private sessionSlot = new Map<string, Slot>();
 
   /** Overridden by a server-defined subclass in tests (see app.ts). */
@@ -95,6 +96,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     this.state.winner = 255;
     this.state.resultId = "";
     this.state.resultReason = "";
+    this.state.matchNumber = 1;
     this.state.tick = 0;
     this.state.phaseRemainingTicks = 0;
     void this.setPrivate(true); // joined by room code only
@@ -103,6 +105,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     this.onMessage(ClientMsg.ready, (client) => this.handleReady(client));
     this.onMessage(ClientMsg.deploy, (client, raw: unknown) => this.handleDeploy(client, raw));
     this.onMessage(ClientMsg.leaveMatch, (client) => this.handleLeaveMatch(client));
+    this.onMessage(ClientMsg.rematch, (client) => this.handleRematch(client));
     this.onMessage(ClientMsg.ping, (client, raw: unknown) => {
       const p = PingSchema.safeParse(raw);
       if (p.success) client.send(ServerMsg.pong, { t: p.data.t, tick: this.state.tick });
@@ -144,6 +147,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
 
   private startMatchShell() {
     if (this.match) return;
+    this.state.structures.clear();
     this.match = createMatch({
       matchId: this.roomId,
       seed: this.seed,
@@ -151,7 +155,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
       ...(this.timing ? { timing: this.timing } : {}),
     });
     for (const st of this.match.structures) {
-      this.state.structures.set(st.id, new StructureSchema({ id: st.id, owner: st.owner, kind: st.kind, hp: st.hp, maxHp: st.maxHp }));
+      this.state.structures.set(st.id, new StructureSchema({ id: st.id, owner: st.owner, kind: st.kind, hp: st.hp, maxHp: st.maxHp, shotTick: 0, aimX: 0, aimZ: 0 }));
     }
     if (this.mode === "bot") {
       this.bot = new BotCommander(1, this.seed, this.hooks.botReactionTicks ?? 30);
@@ -220,6 +224,48 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
       return this.sendAck(slot, { commandId: id, status: "rejected", reason: "stale", tick });
     }
     submitCommand(this.match, slot, { type: "deploy", commandId: id, cardId, x, z });
+  }
+
+  /** Rematch in the same room with the same seats and decks; new server seed. Both humans must agree. */
+  private handleRematch(client: Client) {
+    const slot = this.slotOf(client);
+    if (slot === undefined || !this.match || this.match.phase !== "ended") return;
+    const seat = this.seats[slot]!;
+    const ps = this.state.players.get(String(slot));
+    if (ps) ps.rematch = true;
+    (seat as Seat & { rematch?: boolean }).rematch = true;
+    const allAgree = this.seats.every((s) => s && (s.isBot || ((s as Seat & { rematch?: boolean }).rematch && s.connected)));
+    if (!allAgree) return;
+    this.teardownTimer?.clear();
+    this.teardownTimer = null;
+    this.teardownScheduled = false;
+    this.seed = (this.seed * 1103515245 + 12345) & 0x7fffffff;
+    this.match = null;
+    this.state.entities.clear();
+    this.state.structures.clear();
+    this.state.resultId = "";
+    this.state.resultReason = "";
+    this.state.winner = 255;
+    this.state.matchNumber = (this.state.matchNumber ?? 1) + 1;
+    this.lastPrivateKey = ["", ""];
+    for (const s of this.seats) {
+      if (!s) continue;
+      (s as Seat & { rematch?: boolean }).rematch = false;
+      s.recentAcks = [];
+      const p = this.state.players.get(String(s.slot));
+      if (p) {
+        p.rematch = false;
+        p.outpostsDestroyed = 0;
+      }
+    }
+    this.startMatchShell();
+    // Both agreed to play again: go straight to countdown.
+    setReady(this.match!, 0);
+    setReady(this.match!, 1);
+    for (const s of [0, 1] as Slot[]) {
+      this.syncPlayer(s);
+      this.sendPrivate(s, true);
+    }
   }
 
   private handleLeaveMatch(client: Client) {
@@ -338,7 +384,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
       this.teardownScheduled = true;
       const linger = this.hooks.resultLingerSeconds ?? 60;
       // Release timers/room shortly after the immutable result; clients keep the result screen.
-      this.clock.setTimeout(() => void this.disconnect(), linger * 1000);
+      this.teardownTimer = this.clock.setTimeout(() => void this.disconnect(), linger * 1000);
     }
     this.syncState(publicView(m));
     if (events.length) this.broadcast(ServerMsg.events, { events });
@@ -362,7 +408,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     const key = String(slot);
     let p = this.state.players.get(key);
     if (!p) {
-      p = new PlayerSchema({ slot, name: seat.name, connected: seat.connected, ready: false, isBot: seat.isBot, outpostsDestroyed: 0 });
+      p = new PlayerSchema({ slot, name: seat.name, connected: seat.connected, ready: false, isBot: seat.isBot, outpostsDestroyed: 0, rematch: false });
       this.state.players.set(key, p);
     }
     p.name = seat.name;
@@ -389,7 +435,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
       seen.add(key);
       let es = s.entities.get(key);
       if (!es) {
-        es = new EntitySchema({ id: e.id, owner: e.owner, cardId: e.cardId, x: e.x, z: e.z, heading: e.heading, hp: e.hp, maxHp: e.maxHp, state: e.state, tx: e.tx, tz: e.tz, stateEndTick: e.stateEndTick });
+        es = new EntitySchema({ id: e.id, owner: e.owner, cardId: e.cardId, x: e.x, z: e.z, heading: e.heading, hp: e.hp, maxHp: e.maxHp, state: e.state, tx: e.tx, tz: e.tz, stateEndTick: e.stateEndTick, shotTick: e.shotTick, aimX: e.aimX, aimZ: e.aimZ });
         s.entities.set(key, es);
         continue;
       }
@@ -399,11 +445,19 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
       es.hp = e.hp;
       es.state = e.state;
       es.stateEndTick = e.stateEndTick;
+      es.shotTick = e.shotTick;
+      es.aimX = e.aimX;
+      es.aimZ = e.aimZ;
     }
     for (const key of [...s.entities.keys()]) if (!seen.has(key)) s.entities.delete(key);
     for (const st of v.structures) {
       const ss = s.structures.get(st.id);
-      if (ss) ss.hp = st.hp;
+      if (ss) {
+        ss.hp = st.hp;
+        ss.shotTick = st.shotTick;
+        ss.aimX = st.aimX;
+        ss.aimZ = st.aimZ;
+      }
     }
     if (v.result && s.resultId !== v.result.resultId) {
       s.resultId = v.result.resultId;
