@@ -27,3 +27,7 @@
 | 2026-12-02 | Forward deploy limited to mobile ground cards | Critic C1 follow-up; emplacements/mines/helicopters forward would bypass lane pressure | — |
 | 2026-12-02 | Order-independent simulation: snapshot decisions, simultaneous separation, 2^-20 m sign-symmetric quantization | Critic I2: mirror fairness depended on command arrival order | sequential updates |
 | 2026-12-02 | Role-based targeting derived from each weapon's damage table (structures last, in-range first) | Brief: role priority; critic I4 | nearest-only |
+| 2026-12-02 | Balance evaluated by net trade in Supply-equivalents incl. objective value (Outpost ≈ 8, HQ ≈ 12) over a fixed engagement window, across early/on-time/crossed/late timings | Brief: compare cost + outcome + objective damage + tempo; timing mix for the 70–85 % target | survival-only criteria |
+| 2026-12-02 | IFV (Strf 9040) is an armored target class | Brief matrix: AT is its answer; fixes Combined Arms dominance (85 %→62 % in bot lab) | light class |
+| 2026-12-02 | Covering Fire boosts units inside the area at any time during its 3 s, until expiry | Brief: "for an initial 3 seconds"; previous version had no measurable effect | inside-only |
+| 2026-12-02 | Bot = threat assessment + best counter by authored damage/Supply + planned pushes + cycling; difficulty = reaction delay | Brief: credible pressure and counterplay without cheating | random bot |

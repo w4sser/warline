@@ -1,16 +1,36 @@
 /**
- * Server-side bot commander. Observes only legal information (its own private view and the
- * public view) and submits the same commands a human would, through the same queue.
- * TECH-1/2 baseline: simple timing + lane balancing. Difficulty = decision quality/delay only.
+ * Server-side bot commander (TECH-3). Uses ONLY legal information: its own private view and the
+ * public view. Submits the same commands as a human, through the same queue and validation.
+ *
+ * Behaviour: assess threats per lane on its half → answer with the best affordable counter from
+ * hand (derived from authored damage profiles), placed in the threatened lane between the threat
+ * and its Outpost; otherwise bank Supply and launch planned pushes (anchor + support) in the lane
+ * where the opponent is weaker; use utility (mines/bunker/covering fire) situationally; cycle
+ * inert cards when Supply is capped. Difficulty = reaction delay and decision noise, never stats
+ * or income.
  */
-import { ARENA, CARD_BALANCE, checkPlacement, getCard, forwardSign, type Slot } from "@warline/content";
+import { ARENA, CARD_BALANCE, WEAPONS, checkPlacement, forwardSign, getCard, targetClassOf, type Slot, type TargetClass } from "@warline/content";
 import type { PrivateView, PublicView } from "@warline/simulation";
 import type { DeployCardMsg } from "@warline/protocol";
+
+interface Threat {
+  lane: 0 | 1;
+  value: number;
+  /** Depth into our half (own frame, metres from the river; negative = still on their side). */
+  depth: number;
+  x: number;
+  byClass: Partial<Record<TargetClass, number>>;
+  lead: { x: number; z: number; cls: TargetClass };
+}
+
+const PUSH_ANCHORS = ["strv121", "strf9040", "hind"];
+const SUPPORT = ["rifle", "gepard", "antiarmor", "jeep", "strf9040"];
 
 export class BotCommander {
   private nextDecisionTick = 0;
   private seq = 0;
   private rng: { s: number };
+  private pushLane: 0 | 1 | null = null;
 
   constructor(
     readonly slot: Slot,
@@ -28,32 +48,130 @@ export class BotCommander {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
+  private cmd(cardId: string, x: number, z: number, priv: PrivateView): DeployCardMsg | null {
+    const fwd = [false, false];
+    if (!checkPlacement(this.slot, cardId, x, z, fwd).ok) return null;
+    if ((CARD_BALANCE[cardId]?.supply ?? 99) > priv.supply) return null;
+    return { commandId: `bot-${this.slot}-${++this.seq}`, cardId, x, z };
+  }
+
+  /** Own-frame helpers: depth > 0 is our half. */
+  private toWorldZ(depth: number) {
+    return -forwardSign(this.slot) * depth;
+  }
+  private ownDepth(z: number) {
+    return -forwardSign(this.slot) * z;
+  }
+
+  private threats(pub: PublicView): Threat[] {
+    const out: Threat[] = [];
+    for (const lane of [0, 1] as const) {
+      const enemies = pub.entities.filter((e) => e.owner !== this.slot && (lane === 0 ? e.x < 0 : e.x >= 0) && this.isUnit(e.cardId));
+      // Only units that are on our half or about to cross matter for a response.
+      const relevant = enemies.filter((e) => this.ownDepth(e.z) > -3.5);
+      if (!relevant.length) continue;
+      const byClass: Partial<Record<TargetClass, number>> = {};
+      let value = 0;
+      let lead = relevant[0]!;
+      for (const e of relevant) {
+        const cls = targetClassOf(getCard(e.cardId)!.unitClass);
+        const v = (CARD_BALANCE[e.cardId]?.supply ?? 1) * Math.max(0.2, e.hp / e.maxHp);
+        byClass[cls] = (byClass[cls] ?? 0) + v;
+        value += v;
+        if (this.ownDepth(e.z) > this.ownDepth(lead.z)) lead = e;
+      }
+      out.push({ lane, value, depth: this.ownDepth(lead.z), x: lead.x, byClass, lead: { x: lead.x, z: lead.z, cls: targetClassOf(getCard(lead.cardId)!.unitClass) } });
+    }
+    return out.sort((a, b) => b.value - a.value);
+  }
+
+  private isUnit(cardId: string) {
+    const k = getCard(cardId)?.kind;
+    return k === "ground" || k === "helicopter";
+  }
+
+  /** Damage-per-Supply of a card's weapon against a class (0 if it cannot target it). */
+  private efficiency(cardId: string, cls: TargetClass) {
+    const w = WEAPONS[cardId];
+    if (!w) return 0;
+    const dmg = w.damage[cls] ?? 0;
+    return (dmg / w.intervalTicks) / (CARD_BALANCE[cardId]?.supply ?? 1);
+  }
+
+  private defendedBy(pub: PublicView, lane: 0 | 1, cls: TargetClass) {
+    return pub.entities.filter((e) => e.owner === this.slot && (lane === 0 ? e.x < 0 : e.x >= 0) && this.ownDepth(e.z) > -2 && (WEAPONS[e.cardId]?.damage[cls] ?? 0) >= 40).length;
+  }
+
   decide(pub: PublicView, priv: PrivateView): DeployCardMsg | null {
     if (pub.phase !== "regulation" && pub.phase !== "overtime") return null;
     if (pub.tick < this.nextDecisionTick) return null;
-    this.nextDecisionTick = pub.tick + this.reactionTicks + Math.floor(this.rand() * 20);
-    const affordable = priv.hand.filter((c) => CARD_BALANCE[c]!.supply <= priv.supply);
-    // Bank Supply unless near cap, to create occasional larger pushes.
-    if (affordable.length === 0 || (priv.supply < 7 && this.rand() < 0.5)) return null;
-    const cardId = affordable[Math.floor(this.rand() * affordable.length)]!;
-    const card = getCard(cardId)!;
-    const f = forwardSign(this.slot);
-    // Lane balancing: pick the lane where enemy presence on our half is highest, else the weaker own lane.
-    const lanePressure = [0, 1].map((lane) =>
-      pub.entities.filter((e) => e.owner !== this.slot && (lane === 0 ? e.x < 0 : e.x >= 0) && e.z * f < 0).length -
-      0.5 * pub.entities.filter((e) => e.owner === this.slot && (lane === 0 ? e.x < 0 : e.x >= 0)).length,
-    );
-    const lane = lanePressure[0]! === lanePressure[1]! ? (this.rand() < 0.5 ? 0 : 1) : lanePressure[0]! > lanePressure[1]! ? 0 : 1;
-    const laneX = ARENA.laneX[lane];
-    for (let attempt = 0; attempt < 8; attempt++) {
-      let x = laneX + (this.rand() - 0.5) * 3;
-      let z: number;
-      if (card.placement === "enemyGround") z = f * (4 + this.rand() * 8);
-      else if (card.placement === "anyAir") z = -f * (3 + this.rand() * 6);
-      else z = -f * (3 + this.rand() * 6);
-      x = Math.max(-8, Math.min(8, x));
-      if (checkPlacement(this.slot, cardId, x, z).ok) {
-        return { commandId: `bot-${this.slot}-${++this.seq}`, cardId, x, z };
+    this.nextDecisionTick = pub.tick + this.reactionTicks + Math.floor(this.rand() * 10);
+    const hand = priv.hand;
+    const laneX = (lane: 0 | 1) => ARENA.laneX[lane];
+
+    // 1. Respond to the biggest threat with the best counter we hold.
+    for (const t of this.threats(pub)) {
+      const cls = t.lead.cls;
+      if (this.defendedBy(pub, t.lane, cls) >= 2 && t.value < 6) continue;
+      const options = hand
+        .filter((c) => this.isUnit(c) || c === "bunker")
+        .map((c) => ({ c, eff: this.efficiency(c, cls) }))
+        .filter((o) => o.eff > 0.6)
+        .sort((a, b) => b.eff - a.eff);
+      // Mines ahead of a vehicle push.
+      if ((cls === "armor" || cls === "light") && hand.includes("mines") && t.depth < 4 && this.rand() < 0.6) {
+        const c = this.cmd("mines", laneX(t.lane) + (this.rand() - 0.5) * 0.6, this.toWorldZ(Math.max(ARENA.deploy.minAbsZ + 0.3, t.depth + 2.5)), priv);
+        if (c) return c;
+      }
+      for (const o of options) {
+        const depth = Math.min(8.2, Math.max(ARENA.deploy.minAbsZ + 0.4, t.depth + (o.c === "bunker" ? 2.5 : 3.2)));
+        const x = laneX(t.lane) + (t.x < laneX(t.lane) ? 0.8 : -0.8);
+        const c = this.cmd(o.c, x, this.toWorldZ(depth), priv);
+        if (c) return c;
+      }
+      // Air threat with no AA in hand: hold Supply for it rather than spending elsewhere.
+      if (cls === "air" && !hand.includes("gepard") && priv.supply < 8) return null;
+    }
+
+    // 2. Planned push: bank Supply, then anchor + support in the weaker enemy lane.
+    const enemyPresence = [0, 1].map((l) => pub.entities.filter((e) => e.owner !== this.slot && (l === 0 ? e.x < 0 : e.x >= 0) && this.isUnit(e.cardId)).length);
+    const ownPush = (lane: 0 | 1) => pub.entities.filter((e) => e.owner === this.slot && (lane === 0 ? e.x < 0 : e.x >= 0) && this.isUnit(e.cardId) && this.ownDepth(e.z) < 6);
+    if (this.pushLane === null || ownPush(this.pushLane).length === 0) {
+      if (priv.supply >= 8 || (priv.supply >= 7 && this.rand() < 0.3)) {
+        this.pushLane = enemyPresence[0]! === enemyPresence[1]! ? (this.rand() < 0.5 ? 0 : 1) : enemyPresence[0]! < enemyPresence[1]! ? 0 : 1;
+        const anchor = hand.find((c) => PUSH_ANCHORS.includes(c));
+        if (anchor) {
+          const c = this.cmd(anchor, laneX(this.pushLane) + (this.rand() - 0.5), this.toWorldZ(ARENA.deploy.minAbsZ + 3.5 + this.rand() * 2), priv);
+          if (c) return c;
+        }
+      }
+    } else {
+      // Support the running push from behind; boost it when it is about to cross.
+      const lane = this.pushLane;
+      const group = ownPush(lane);
+      const front = group.reduce((a, e) => Math.min(a, this.ownDepth(e.z)), 99);
+      if (hand.includes("coverfire") && group.length >= 2 && front < 3 && front > ARENA.riverHalfDepth) {
+        const c = this.cmd("coverfire", laneX(lane), this.toWorldZ(Math.max(ARENA.riverHalfDepth + 0.2, front)), priv);
+        if (c) return c;
+      }
+      const sup = hand.find((c) => SUPPORT.includes(c));
+      if (sup && priv.supply >= (CARD_BALANCE[sup]?.supply ?? 9) + 2) {
+        const c = this.cmd(sup, laneX(lane) + (this.rand() - 0.5), this.toWorldZ(Math.min(ARENA.deploy.maxAbsZ - 1, Math.max(ARENA.deploy.minAbsZ + 0.5, front + 1.5))), priv);
+        if (c) return c;
+      }
+    }
+
+    // 3. Supply capped: cycle the least useful card so the hand never jams.
+    if (priv.supply >= priv.supplyCap) {
+      const order = ["viggen", "draken", "coverfire", "mines", "bunker", "rifle", "jeep"];
+      for (const c of order) {
+        if (!hand.includes(c)) continue;
+        const card = getCard(c)!;
+        const lane: 0 | 1 = this.rand() < 0.5 ? 0 : 1;
+        const z = card.placement === "enemyGround" ? -this.toWorldZ(6) : this.toWorldZ(7);
+        const x = card.placement === "anyAir" || card.placement === "enemyGround" ? laneX(lane) : laneX(lane) + 1;
+        const cmd = this.cmd(c, x, z, priv);
+        if (cmd) return cmd;
       }
     }
     return null;

@@ -1,0 +1,7258 @@
+{
+ "balance": "bal-0.3.0",
+ "simulation": "sim-0.3.0",
+ "results": [
+  {
+   "scenario": "M00",
+   "variant": "unanswered strv121",
+   "seed": 100,
+   "legal": true,
+   "ticks": 1042,
+   "spent": [
+    5,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    0
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -3.9,
+   "favorable": true
+  },
+  {
+   "scenario": "M00",
+   "variant": "unanswered jeep",
+   "seed": 101,
+   "legal": true,
+   "ticks": 495,
+   "spent": [
+    2,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 228,
+   "outpostFell": false,
+   "valueLost": [
+    2,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 85,
+   "net": 1.3,
+   "favorable": false
+  },
+  {
+   "scenario": "M00",
+   "variant": "unanswered rifle",
+   "seed": 102,
+   "legal": true,
+   "ticks": 582,
+   "spent": [
+    2,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 144,
+   "outpostFell": false,
+   "valueLost": [
+    2,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 184,
+   "net": 1.5,
+   "favorable": false
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-6.3,4) early",
+   "seed": 100,
+   "legal": true,
+   "ticks": 447,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:60"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-6.3,4) bridge",
+   "seed": 101,
+   "legal": true,
+   "ticks": 475,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:60"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-6.3,4) crossed",
+   "seed": 102,
+   "legal": true,
+   "ticks": 544,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:105"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.1,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-6.3,4) late",
+   "seed": 103,
+   "legal": true,
+   "ticks": 1051,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:280"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    0
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -3.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-6.3,6) early",
+   "seed": 104,
+   "legal": true,
+   "ticks": 467,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:60"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-6.3,6) bridge",
+   "seed": 105,
+   "legal": true,
+   "ticks": 496,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.6
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-6.3,6) crossed",
+   "seed": 106,
+   "legal": true,
+   "ticks": 544,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:105"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.1,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-6.3,6) late",
+   "seed": 107,
+   "legal": true,
+   "ticks": 1051,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:280"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    0
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -3.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-6.3,8) early",
+   "seed": 108,
+   "legal": false,
+   "ticks": 487,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:60"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-6.3,8) bridge",
+   "seed": 109,
+   "legal": false,
+   "ticks": 516,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.6
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-6.3,8) crossed",
+   "seed": 110,
+   "legal": false,
+   "ticks": 550,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.6
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-6.3,8) late",
+   "seed": 111,
+   "legal": false,
+   "ticks": 1051,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:280"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    0
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -3.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-5.5,4) early",
+   "seed": 112,
+   "legal": true,
+   "ticks": 446,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:60"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-5.5,4) bridge",
+   "seed": 113,
+   "legal": true,
+   "ticks": 475,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:60"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-5.5,4) crossed",
+   "seed": 114,
+   "legal": true,
+   "ticks": 544,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:105"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.1,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-5.5,4) late",
+   "seed": 115,
+   "legal": true,
+   "ticks": 1051,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:280"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    0
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -3.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-5.5,6) early",
+   "seed": 116,
+   "legal": true,
+   "ticks": 466,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:60"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-5.5,6) bridge",
+   "seed": 117,
+   "legal": true,
+   "ticks": 495,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.6
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-5.5,6) crossed",
+   "seed": 118,
+   "legal": true,
+   "ticks": 544,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:105"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.1,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-5.5,6) late",
+   "seed": 119,
+   "legal": true,
+   "ticks": 1051,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:280"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    0
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -3.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-5.5,8) early",
+   "seed": 120,
+   "legal": false,
+   "ticks": 487,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:60"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-5.5,8) bridge",
+   "seed": 121,
+   "legal": false,
+   "ticks": 516,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.6
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-5.5,8) crossed",
+   "seed": 122,
+   "legal": false,
+   "ticks": 550,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.6
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-5.5,8) late",
+   "seed": 123,
+   "legal": false,
+   "ticks": 1051,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:280"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    0
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -3.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-4.6,4) early",
+   "seed": 124,
+   "legal": true,
+   "ticks": 447,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:60"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-4.6,4) bridge",
+   "seed": 125,
+   "legal": true,
+   "ticks": 476,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:60"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-4.6,4) crossed",
+   "seed": 126,
+   "legal": true,
+   "ticks": 544,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:105"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.1,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-4.6,4) late",
+   "seed": 127,
+   "legal": true,
+   "ticks": 1051,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:280"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    0
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -3.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-4.6,6) early",
+   "seed": 128,
+   "legal": true,
+   "ticks": 467,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:60"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-4.6,6) bridge",
+   "seed": 129,
+   "legal": true,
+   "ticks": 496,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.6
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-4.6,6) crossed",
+   "seed": 130,
+   "legal": true,
+   "ticks": 544,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:105"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.1,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-4.6,6) late",
+   "seed": 131,
+   "legal": true,
+   "ticks": 1051,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:280"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    0
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -3.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-4.6,8) early",
+   "seed": 132,
+   "legal": false,
+   "ticks": 487,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:60"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-4.6,8) bridge",
+   "seed": 133,
+   "legal": false,
+   "ticks": 516,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.6
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-4.6,8) crossed",
+   "seed": 134,
+   "legal": false,
+   "ticks": 551,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    1.6
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 3.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M01",
+   "variant": "antiarmor@(-4.6,8) late",
+   "seed": 135,
+   "legal": false,
+   "ticks": 1051,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:280"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    0
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -3.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-6.3,4) early",
+   "seed": 100,
+   "legal": true,
+   "ticks": 1095,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 150,
+   "firstOutpostHitTick": 277,
+   "net": -4.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-6.3,4) bridge",
+   "seed": 101,
+   "legal": true,
+   "ticks": 1101,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 150,
+   "firstOutpostHitTick": 283,
+   "net": -4.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-6.3,4) crossed",
+   "seed": 102,
+   "legal": true,
+   "ticks": 924,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2094,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 286,
+   "net": -2.7,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-6.3,4) late",
+   "seed": 103,
+   "legal": true,
+   "ticks": 1079,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:280"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    0
+   ],
+   "hqDamage": 600,
+   "firstOutpostHitTick": 156,
+   "net": -2.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-6.3,6) early",
+   "seed": 104,
+   "legal": true,
+   "ticks": 1101,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 150,
+   "firstOutpostHitTick": 283,
+   "net": -4.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-6.3,6) bridge",
+   "seed": 105,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [
+     "strv121:500",
+     "rifle:352"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3.3,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-6.3,6) crossed",
+   "seed": 106,
+   "legal": true,
+   "ticks": 923,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2094,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 285,
+   "net": -2.7,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-6.3,6) late",
+   "seed": 107,
+   "legal": true,
+   "ticks": 1075,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:230"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    0.5
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 156,
+   "net": -2.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-6.3,8) early",
+   "seed": 108,
+   "legal": false,
+   "ticks": 915,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2094,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 277,
+   "net": -2.7,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-6.3,8) bridge",
+   "seed": 109,
+   "legal": false,
+   "ticks": 980,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1338,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 328,
+   "net": -0.3,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-6.3,8) crossed",
+   "seed": 110,
+   "legal": false,
+   "ticks": 915,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1998,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 282,
+   "net": -2.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-6.3,8) late",
+   "seed": 111,
+   "legal": false,
+   "ticks": 1075,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:230"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    0.5
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 156,
+   "net": -2.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-5.5,4) early",
+   "seed": 112,
+   "legal": true,
+   "ticks": 1094,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 150,
+   "firstOutpostHitTick": 276,
+   "net": -4.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-5.5,4) bridge",
+   "seed": 113,
+   "legal": true,
+   "ticks": 1102,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 150,
+   "firstOutpostHitTick": 284,
+   "net": -4.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-5.5,4) crossed",
+   "seed": 114,
+   "legal": true,
+   "ticks": 931,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2094,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 293,
+   "net": -2.7,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-5.5,4) late",
+   "seed": 115,
+   "legal": true,
+   "ticks": 1075,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:280"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    0
+   ],
+   "hqDamage": 600,
+   "firstOutpostHitTick": 156,
+   "net": -2.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-5.5,6) early",
+   "seed": 116,
+   "legal": true,
+   "ticks": 1101,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 150,
+   "firstOutpostHitTick": 283,
+   "net": -4.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-5.5,6) bridge",
+   "seed": 117,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [
+     "strv121:500",
+     "rifle:352"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3.3,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-5.5,6) crossed",
+   "seed": 118,
+   "legal": true,
+   "ticks": 923,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2094,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 285,
+   "net": -2.7,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-5.5,6) late",
+   "seed": 119,
+   "legal": true,
+   "ticks": 1075,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:230"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    0.5
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 156,
+   "net": -2.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-5.5,8) early",
+   "seed": 120,
+   "legal": false,
+   "ticks": 915,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2094,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 277,
+   "net": -2.7,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-5.5,8) bridge",
+   "seed": 121,
+   "legal": false,
+   "ticks": 961,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [
+     "strv121:500",
+     "rifle:352"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3.3,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-5.5,8) crossed",
+   "seed": 122,
+   "legal": false,
+   "ticks": 914,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1998,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 280,
+   "net": -2.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-5.5,8) late",
+   "seed": 123,
+   "legal": false,
+   "ticks": 1075,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:230"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    0.5
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 156,
+   "net": -2.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-4.6,4) early",
+   "seed": 124,
+   "legal": true,
+   "ticks": 1095,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 150,
+   "firstOutpostHitTick": 277,
+   "net": -4.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-4.6,4) bridge",
+   "seed": 125,
+   "legal": true,
+   "ticks": 1101,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 150,
+   "firstOutpostHitTick": 282,
+   "net": -4.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-4.6,4) crossed",
+   "seed": 126,
+   "legal": true,
+   "ticks": 924,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2094,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 286,
+   "net": -2.7,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-4.6,4) late",
+   "seed": 127,
+   "legal": true,
+   "ticks": 1075,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:230"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    0.5
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 156,
+   "net": -2.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-4.6,6) early",
+   "seed": 128,
+   "legal": true,
+   "ticks": 1101,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 150,
+   "firstOutpostHitTick": 283,
+   "net": -4.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-4.6,6) bridge",
+   "seed": 129,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [
+     "strv121:500",
+     "rifle:352"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3.3,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-4.6,6) crossed",
+   "seed": 130,
+   "legal": true,
+   "ticks": 923,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2094,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 285,
+   "net": -2.7,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-4.6,6) late",
+   "seed": 131,
+   "legal": true,
+   "ticks": 1075,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:230"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    0.5
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 156,
+   "net": -2.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-4.6,8) early",
+   "seed": 132,
+   "legal": false,
+   "ticks": 916,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2094,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 278,
+   "net": -2.7,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-4.6,8) bridge",
+   "seed": 133,
+   "legal": false,
+   "ticks": 979,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1338,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 327,
+   "net": -0.3,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-4.6,8) crossed",
+   "seed": 134,
+   "legal": false,
+   "ticks": 915,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1998,
+   "outpostFell": false,
+   "valueLost": [
+    7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 282,
+   "net": -2.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M01b",
+   "variant": "antiarmor@(-4.6,8) late",
+   "seed": 135,
+   "legal": false,
+   "ticks": 1075,
+   "spent": [
+    7,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "antiarmor:230"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    7,
+    0.5
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 156,
+   "net": -2.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-6.3,4) early",
+   "seed": 100,
+   "legal": true,
+   "ticks": 341,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-6.3,4) bridge",
+   "seed": 101,
+   "legal": true,
+   "ticks": 388,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-6.3,4) crossed",
+   "seed": 102,
+   "legal": true,
+   "ticks": 449,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-6.3,4) late",
+   "seed": 103,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-6.3,6) early",
+   "seed": 104,
+   "legal": true,
+   "ticks": 353,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-6.3,6) bridge",
+   "seed": 105,
+   "legal": true,
+   "ticks": 401,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-6.3,6) crossed",
+   "seed": 106,
+   "legal": true,
+   "ticks": 449,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "jeep:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    1.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-6.3,6) late",
+   "seed": 107,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-6.3,8) early",
+   "seed": 108,
+   "legal": false,
+   "ticks": 368,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-6.3,8) bridge",
+   "seed": 109,
+   "legal": false,
+   "ticks": 413,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-6.3,8) crossed",
+   "seed": 110,
+   "legal": false,
+   "ticks": 464,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-6.3,8) late",
+   "seed": 111,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-5.5,4) early",
+   "seed": 112,
+   "legal": true,
+   "ticks": 340,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-5.5,4) bridge",
+   "seed": 113,
+   "legal": true,
+   "ticks": 387,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-5.5,4) crossed",
+   "seed": 114,
+   "legal": true,
+   "ticks": 449,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-5.5,4) late",
+   "seed": 115,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-5.5,6) early",
+   "seed": 116,
+   "legal": true,
+   "ticks": 352,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-5.5,6) bridge",
+   "seed": 117,
+   "legal": true,
+   "ticks": 400,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-5.5,6) crossed",
+   "seed": 118,
+   "legal": true,
+   "ticks": 449,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "jeep:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    1.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-5.5,6) late",
+   "seed": 119,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-5.5,8) early",
+   "seed": 120,
+   "legal": false,
+   "ticks": 368,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-5.5,8) bridge",
+   "seed": 121,
+   "legal": false,
+   "ticks": 413,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-5.5,8) crossed",
+   "seed": 122,
+   "legal": false,
+   "ticks": 464,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-5.5,8) late",
+   "seed": 123,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-4.6,4) early",
+   "seed": 124,
+   "legal": true,
+   "ticks": 341,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-4.6,4) bridge",
+   "seed": 125,
+   "legal": true,
+   "ticks": 388,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-4.6,4) crossed",
+   "seed": 126,
+   "legal": true,
+   "ticks": 449,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-4.6,4) late",
+   "seed": 127,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-4.6,6) early",
+   "seed": 128,
+   "legal": true,
+   "ticks": 353,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-4.6,6) bridge",
+   "seed": 129,
+   "legal": true,
+   "ticks": 401,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-4.6,6) crossed",
+   "seed": 130,
+   "legal": true,
+   "ticks": 449,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "jeep:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    1.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-4.6,6) late",
+   "seed": 131,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-4.6,8) early",
+   "seed": 132,
+   "legal": false,
+   "ticks": 369,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-4.6,8) bridge",
+   "seed": 133,
+   "legal": false,
+   "ticks": 413,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-4.6,8) crossed",
+   "seed": 134,
+   "legal": false,
+   "ticks": 464,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-jeep",
+   "variant": "jeep@(-4.6,8) late",
+   "seed": 135,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-6.3,4) early",
+   "seed": 100,
+   "legal": true,
+   "ticks": 459,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:215"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-6.3,4) bridge",
+   "seed": 101,
+   "legal": true,
+   "ticks": 501,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:215"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-6.3,4) crossed",
+   "seed": 102,
+   "legal": true,
+   "ticks": 551,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-6.3,4) late",
+   "seed": 103,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-6.3,6) early",
+   "seed": 104,
+   "legal": true,
+   "ticks": 488,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:215"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-6.3,6) bridge",
+   "seed": 105,
+   "legal": true,
+   "ticks": 520,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:285"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-6.3,6) crossed",
+   "seed": 106,
+   "legal": true,
+   "ticks": 551,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-6.3,6) late",
+   "seed": 107,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-6.3,8) early",
+   "seed": 108,
+   "legal": false,
+   "ticks": 508,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:215"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-6.3,8) bridge",
+   "seed": 109,
+   "legal": false,
+   "ticks": 541,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-6.3,8) crossed",
+   "seed": 110,
+   "legal": false,
+   "ticks": 578,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-6.3,8) late",
+   "seed": 111,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-5.5,4) early",
+   "seed": 112,
+   "legal": true,
+   "ticks": 457,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:215"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-5.5,4) bridge",
+   "seed": 113,
+   "legal": true,
+   "ticks": 499,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:215"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-5.5,4) crossed",
+   "seed": 114,
+   "legal": true,
+   "ticks": 551,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-5.5,4) late",
+   "seed": 115,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-5.5,6) early",
+   "seed": 116,
+   "legal": true,
+   "ticks": 487,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:215"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-5.5,6) bridge",
+   "seed": 117,
+   "legal": true,
+   "ticks": 520,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:285"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-5.5,6) crossed",
+   "seed": 118,
+   "legal": true,
+   "ticks": 551,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-5.5,6) late",
+   "seed": 119,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-5.5,8) early",
+   "seed": 120,
+   "legal": false,
+   "ticks": 507,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:215"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-5.5,8) bridge",
+   "seed": 121,
+   "legal": false,
+   "ticks": 540,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-5.5,8) crossed",
+   "seed": 122,
+   "legal": false,
+   "ticks": 578,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-5.5,8) late",
+   "seed": 123,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-4.6,4) early",
+   "seed": 124,
+   "legal": true,
+   "ticks": 459,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:215"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-4.6,4) bridge",
+   "seed": 125,
+   "legal": true,
+   "ticks": 500,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:215"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-4.6,4) crossed",
+   "seed": 126,
+   "legal": true,
+   "ticks": 551,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-4.6,4) late",
+   "seed": 127,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-4.6,6) early",
+   "seed": 128,
+   "legal": true,
+   "ticks": 488,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:215"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-4.6,6) bridge",
+   "seed": 129,
+   "legal": true,
+   "ticks": 520,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-4.6,6) crossed",
+   "seed": 130,
+   "legal": true,
+   "ticks": 551,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-4.6,6) late",
+   "seed": 131,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-4.6,8) early",
+   "seed": 132,
+   "legal": false,
+   "ticks": 508,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:215"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.2,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-4.6,8) bridge",
+   "seed": 133,
+   "legal": false,
+   "ticks": 541,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-4.6,8) crossed",
+   "seed": 134,
+   "legal": false,
+   "ticks": 578,
+   "spent": [
+    3,
+    2
+   ],
+   "survivors": [
+    [],
+    [
+     "rifle:320"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0.2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-rifle",
+   "variant": "rifle@(-4.6,8) late",
+   "seed": 135,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-6.3,4) early",
+   "seed": 100,
+   "legal": true,
+   "ticks": 305,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-6.3,4) bridge",
+   "seed": 101,
+   "legal": true,
+   "ticks": 346,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-6.3,4) crossed",
+   "seed": 102,
+   "legal": true,
+   "ticks": 407,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-6.3,4) late",
+   "seed": 103,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-6.3,6) early",
+   "seed": 104,
+   "legal": true,
+   "ticks": 326,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-6.3,6) bridge",
+   "seed": 105,
+   "legal": true,
+   "ticks": 363,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-6.3,6) crossed",
+   "seed": 106,
+   "legal": true,
+   "ticks": 407,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:175"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.1
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.1,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-6.3,6) late",
+   "seed": 107,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-6.3,8) early",
+   "seed": 108,
+   "legal": false,
+   "ticks": 343,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-6.3,8) bridge",
+   "seed": 109,
+   "legal": false,
+   "ticks": 380,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-6.3,8) crossed",
+   "seed": 110,
+   "legal": false,
+   "ticks": 423,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:220"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2.9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0.1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-6.3,8) late",
+   "seed": 111,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-5.5,4) early",
+   "seed": 112,
+   "legal": true,
+   "ticks": 304,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-5.5,4) bridge",
+   "seed": 113,
+   "legal": true,
+   "ticks": 345,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-5.5,4) crossed",
+   "seed": 114,
+   "legal": true,
+   "ticks": 407,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-5.5,4) late",
+   "seed": 115,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-5.5,6) early",
+   "seed": 116,
+   "legal": true,
+   "ticks": 325,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-5.5,6) bridge",
+   "seed": 117,
+   "legal": true,
+   "ticks": 362,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-5.5,6) crossed",
+   "seed": 118,
+   "legal": true,
+   "ticks": 407,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:175"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.1
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.1,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-5.5,6) late",
+   "seed": 119,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-5.5,8) early",
+   "seed": 120,
+   "legal": false,
+   "ticks": 344,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-5.5,8) bridge",
+   "seed": 121,
+   "legal": false,
+   "ticks": 380,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-5.5,8) crossed",
+   "seed": 122,
+   "legal": false,
+   "ticks": 423,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:220"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2.9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0.1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-5.5,8) late",
+   "seed": 123,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-4.6,4) early",
+   "seed": 124,
+   "legal": true,
+   "ticks": 305,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-4.6,4) bridge",
+   "seed": 125,
+   "legal": true,
+   "ticks": 346,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-4.6,4) crossed",
+   "seed": 126,
+   "legal": true,
+   "ticks": 407,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-4.6,4) late",
+   "seed": 127,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-4.6,6) early",
+   "seed": 128,
+   "legal": true,
+   "ticks": 327,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-4.6,6) bridge",
+   "seed": 129,
+   "legal": true,
+   "ticks": 363,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-4.6,6) crossed",
+   "seed": 130,
+   "legal": true,
+   "ticks": 407,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:175"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.1
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.1,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-4.6,6) late",
+   "seed": 131,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-4.6,8) early",
+   "seed": 132,
+   "legal": false,
+   "ticks": 344,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:40"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.8
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.8,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-4.6,8) bridge",
+   "seed": 133,
+   "legal": false,
+   "ticks": 381,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:130"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    3.4
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -0.4,
+   "favorable": false
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-4.6,8) crossed",
+   "seed": 134,
+   "legal": false,
+   "ticks": 423,
+   "spent": [
+    3,
+    4
+   ],
+   "survivors": [
+    [],
+    [
+     "strf9040:220"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    2.9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0.1,
+   "favorable": true
+  },
+  {
+   "scenario": "M02-strf9040",
+   "variant": "strf9040@(-4.6,8) late",
+   "seed": 135,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    3,
+    0
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 180,
+   "outpostFell": false,
+   "valueLost": [
+    3,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 173,
+   "net": 2.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M05",
+   "variant": "antiarmor@(-6.3,5) bridge",
+   "seed": 100,
+   "legal": true,
+   "ticks": 1061,
+   "spent": [
+    11,
+    5
+   ],
+   "survivors": [
+    [
+     "strv121:500",
+     "strf9040:820",
+     "rifle:220"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    5
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -1,
+   "favorable": true
+  },
+  {
+   "scenario": "M05",
+   "variant": "antiarmor@(-6.3,5) crossed",
+   "seed": 101,
+   "legal": true,
+   "ticks": 1125,
+   "spent": [
+    11,
+    5
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    11,
+    5
+   ],
+   "hqDamage": 2040,
+   "firstOutpostHitTick": 251,
+   "net": -8.1,
+   "favorable": true
+  },
+  {
+   "scenario": "M05",
+   "variant": "antiarmor@(-6.3,7) bridge",
+   "seed": 102,
+   "legal": true,
+   "ticks": 1061,
+   "spent": [
+    11,
+    5
+   ],
+   "survivors": [
+    [
+     "strv121:800",
+     "strf9040:820",
+     "rifle:220"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    2.9,
+    5
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -2.1,
+   "favorable": true
+  },
+  {
+   "scenario": "M05",
+   "variant": "antiarmor@(-6.3,7) crossed",
+   "seed": 103,
+   "legal": true,
+   "ticks": 1103,
+   "spent": [
+    11,
+    5
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    11,
+    5
+   ],
+   "hqDamage": 600,
+   "firstOutpostHitTick": 249,
+   "net": -3.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M05",
+   "variant": "antiarmor@(-5.5,5) bridge",
+   "seed": 104,
+   "legal": true,
+   "ticks": 1061,
+   "spent": [
+    11,
+    5
+   ],
+   "survivors": [
+    [
+     "strv121:80"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    10.7,
+    5
+   ],
+   "hqDamage": 1550,
+   "firstOutpostHitTick": 270,
+   "net": -7,
+   "favorable": true
+  },
+  {
+   "scenario": "M05",
+   "variant": "antiarmor@(-5.5,5) crossed",
+   "seed": 105,
+   "legal": true,
+   "ticks": 1122,
+   "spent": [
+    11,
+    5
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    11,
+    5
+   ],
+   "hqDamage": 880,
+   "firstOutpostHitTick": 250,
+   "net": -4.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M05",
+   "variant": "antiarmor@(-5.5,7) bridge",
+   "seed": 106,
+   "legal": true,
+   "ticks": 1061,
+   "spent": [
+    11,
+    5
+   ],
+   "survivors": [
+    [
+     "strv121:800",
+     "strf9040:820",
+     "rifle:220"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    2.9,
+    5
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": -2.1,
+   "favorable": true
+  },
+  {
+   "scenario": "M05",
+   "variant": "antiarmor@(-5.5,7) crossed",
+   "seed": 107,
+   "legal": true,
+   "ticks": 1094,
+   "spent": [
+    11,
+    5
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    11,
+    5
+   ],
+   "hqDamage": 600,
+   "firstOutpostHitTick": 250,
+   "net": -3.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M05",
+   "variant": "antiarmor@(-4.6,5) bridge",
+   "seed": 108,
+   "legal": true,
+   "ticks": 1193,
+   "spent": [
+    11,
+    5
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    11,
+    5
+   ],
+   "hqDamage": 336,
+   "firstOutpostHitTick": 300,
+   "net": -3,
+   "favorable": true
+  },
+  {
+   "scenario": "M05",
+   "variant": "antiarmor@(-4.6,5) crossed",
+   "seed": 109,
+   "legal": true,
+   "ticks": 1133,
+   "spent": [
+    11,
+    5
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    11,
+    5
+   ],
+   "hqDamage": 880,
+   "firstOutpostHitTick": 249,
+   "net": -4.6,
+   "favorable": true
+  },
+  {
+   "scenario": "M05",
+   "variant": "antiarmor@(-4.6,7) bridge",
+   "seed": 110,
+   "legal": true,
+   "ticks": 1061,
+   "spent": [
+    11,
+    5
+   ],
+   "survivors": [
+    [
+     "strv121:800",
+     "rifle:220"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 1160,
+   "outpostFell": false,
+   "valueLost": [
+    6.9,
+    5
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 280,
+   "net": -1.8,
+   "favorable": true
+  },
+  {
+   "scenario": "M05",
+   "variant": "antiarmor@(-4.6,7) crossed",
+   "seed": 111,
+   "legal": true,
+   "ticks": 1097,
+   "spent": [
+    11,
+    5
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    11,
+    5
+   ],
+   "hqDamage": 640,
+   "firstOutpostHitTick": 246,
+   "net": -3.9,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-rifle",
+   "variant": "bunker@(-6.3,4) rush from z=-6",
+   "seed": 100,
+   "legal": true,
+   "ticks": 693,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-rifle",
+   "variant": "bunker@(-6.3,4) rush from z=-3",
+   "seed": 101,
+   "legal": true,
+   "ticks": 634,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "bunker:640"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    1.1
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.9,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-rifle",
+   "variant": "bunker@(-6.3,6) rush from z=-6",
+   "seed": 102,
+   "legal": true,
+   "ticks": 733,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-rifle",
+   "variant": "bunker@(-6.3,6) rush from z=-3",
+   "seed": 103,
+   "legal": true,
+   "ticks": 674,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-rifle",
+   "variant": "bunker@(-5.5,4) rush from z=-6",
+   "seed": 104,
+   "legal": true,
+   "ticks": 692,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-rifle",
+   "variant": "bunker@(-5.5,4) rush from z=-3",
+   "seed": 105,
+   "legal": true,
+   "ticks": 632,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "bunker:640"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    1.1
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.9,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-rifle",
+   "variant": "bunker@(-5.5,6) rush from z=-6",
+   "seed": 106,
+   "legal": true,
+   "ticks": 732,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-rifle",
+   "variant": "bunker@(-5.5,6) rush from z=-3",
+   "seed": 107,
+   "legal": true,
+   "ticks": 672,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-rifle",
+   "variant": "bunker@(-4.6,4) rush from z=-6",
+   "seed": 108,
+   "legal": true,
+   "ticks": 693,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-rifle",
+   "variant": "bunker@(-4.6,4) rush from z=-3",
+   "seed": 109,
+   "legal": true,
+   "ticks": 634,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    [
+     "bunker:640"
+    ]
+   ],
+   "attackerAlive": false,
+   "responderAlive": true,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    1.1
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 2.9,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-rifle",
+   "variant": "bunker@(-4.6,6) rush from z=-6",
+   "seed": 110,
+   "legal": true,
+   "ticks": 733,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-rifle",
+   "variant": "bunker@(-4.6,6) rush from z=-3",
+   "seed": 111,
+   "legal": true,
+   "ticks": 674,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-jeep",
+   "variant": "bunker@(-6.3,4) rush from z=-6",
+   "seed": 100,
+   "legal": true,
+   "ticks": 797,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-jeep",
+   "variant": "bunker@(-6.3,4) rush from z=-3",
+   "seed": 101,
+   "legal": true,
+   "ticks": 770,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-jeep",
+   "variant": "bunker@(-6.3,6) rush from z=-6",
+   "seed": 102,
+   "legal": true,
+   "ticks": 815,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-jeep",
+   "variant": "bunker@(-6.3,6) rush from z=-3",
+   "seed": 103,
+   "legal": true,
+   "ticks": 788,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-jeep",
+   "variant": "bunker@(-5.5,4) rush from z=-6",
+   "seed": 104,
+   "legal": true,
+   "ticks": 797,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-jeep",
+   "variant": "bunker@(-5.5,4) rush from z=-3",
+   "seed": 105,
+   "legal": true,
+   "ticks": 770,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-jeep",
+   "variant": "bunker@(-5.5,6) rush from z=-6",
+   "seed": 106,
+   "legal": true,
+   "ticks": 815,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-jeep",
+   "variant": "bunker@(-5.5,6) rush from z=-3",
+   "seed": 107,
+   "legal": true,
+   "ticks": 788,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-jeep",
+   "variant": "bunker@(-4.6,4) rush from z=-6",
+   "seed": 108,
+   "legal": true,
+   "ticks": 797,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-jeep",
+   "variant": "bunker@(-4.6,4) rush from z=-3",
+   "seed": 109,
+   "legal": true,
+   "ticks": 770,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-jeep",
+   "variant": "bunker@(-4.6,6) rush from z=-6",
+   "seed": 110,
+   "legal": true,
+   "ticks": 816,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-jeep",
+   "variant": "bunker@(-4.6,6) rush from z=-3",
+   "seed": 111,
+   "legal": true,
+   "ticks": 788,
+   "spent": [
+    4,
+    3
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    4,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 1,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-tank",
+   "variant": "bunker@(-6.3,4)",
+   "seed": 100,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [
+     "strv121:81"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    4.7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 361,
+   "net": -6.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-tank",
+   "variant": "bunker@(-6.3,6)",
+   "seed": 101,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [
+     "strv121:81"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    4.7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 361,
+   "net": -6.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-tank",
+   "variant": "bunker@(-5.5,4)",
+   "seed": 102,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [
+     "strv121:81"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    4.7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 360,
+   "net": -6.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-tank",
+   "variant": "bunker@(-5.5,6)",
+   "seed": 103,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [
+     "strv121:81"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    4.7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 360,
+   "net": -6.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-tank",
+   "variant": "bunker@(-4.6,4)",
+   "seed": 104,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [
+     "strv121:81"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    4.7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 361,
+   "net": -6.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-bunker-vs-tank",
+   "variant": "bunker@(-4.6,6)",
+   "seed": 105,
+   "legal": true,
+   "ticks": 961,
+   "spent": [
+    5,
+    3
+   ],
+   "survivors": [
+    [
+     "strv121:81"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    4.7,
+    3
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 362,
+   "net": -6.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-mines-vs-jeep",
+   "variant": "mines@(-6.3,3.5)",
+   "seed": 100,
+   "legal": true,
+   "ticks": 282,
+   "spent": [
+    2,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    2,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0,
+   "favorable": false
+  },
+  {
+   "scenario": "M06-mines-vs-jeep",
+   "variant": "mines@(-6.3,5)",
+   "seed": 101,
+   "legal": true,
+   "ticks": 295,
+   "spent": [
+    2,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    2,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0,
+   "favorable": false
+  },
+  {
+   "scenario": "M06-mines-vs-jeep",
+   "variant": "mines@(-6.3,7)",
+   "seed": 102,
+   "legal": true,
+   "ticks": 495,
+   "spent": [
+    2,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 228,
+   "outpostFell": false,
+   "valueLost": [
+    2,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 85,
+   "net": 1.3,
+   "favorable": false
+  },
+  {
+   "scenario": "M06-mines-vs-jeep",
+   "variant": "mines@(-5.5,3.5)",
+   "seed": 103,
+   "legal": true,
+   "ticks": 279,
+   "spent": [
+    2,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    2,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0,
+   "favorable": false
+  },
+  {
+   "scenario": "M06-mines-vs-jeep",
+   "variant": "mines@(-5.5,5)",
+   "seed": 104,
+   "legal": true,
+   "ticks": 292,
+   "spent": [
+    2,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    2,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0,
+   "favorable": false
+  },
+  {
+   "scenario": "M06-mines-vs-jeep",
+   "variant": "mines@(-5.5,7)",
+   "seed": 105,
+   "legal": true,
+   "ticks": 495,
+   "spent": [
+    2,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 228,
+   "outpostFell": false,
+   "valueLost": [
+    2,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 85,
+   "net": 1.3,
+   "favorable": false
+  },
+  {
+   "scenario": "M06-mines-vs-jeep",
+   "variant": "mines@(-4.6,3.5)",
+   "seed": 106,
+   "legal": true,
+   "ticks": 282,
+   "spent": [
+    2,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    2,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0,
+   "favorable": false
+  },
+  {
+   "scenario": "M06-mines-vs-jeep",
+   "variant": "mines@(-4.6,5)",
+   "seed": 107,
+   "legal": true,
+   "ticks": 296,
+   "spent": [
+    2,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 0,
+   "outpostFell": false,
+   "valueLost": [
+    2,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": -1,
+   "net": 0,
+   "favorable": false
+  },
+  {
+   "scenario": "M06-mines-vs-jeep",
+   "variant": "mines@(-4.6,7)",
+   "seed": 108,
+   "legal": true,
+   "ticks": 495,
+   "spent": [
+    2,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 228,
+   "outpostFell": false,
+   "valueLost": [
+    2,
+    0
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 85,
+   "net": 1.3,
+   "favorable": false
+  },
+  {
+   "scenario": "M06-mines-vs-strv121",
+   "variant": "mines@(-6.3,3.5)",
+   "seed": 100,
+   "legal": true,
+   "ticks": 740,
+   "spent": [
+    5,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1650,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 168,
+   "net": -2.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-mines-vs-strv121",
+   "variant": "mines@(-6.3,5)",
+   "seed": 101,
+   "legal": true,
+   "ticks": 740,
+   "spent": [
+    5,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1650,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 168,
+   "net": -2.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-mines-vs-strv121",
+   "variant": "mines@(-6.3,7)",
+   "seed": 102,
+   "legal": true,
+   "ticks": 1042,
+   "spent": [
+    5,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    2
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -5.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M06-mines-vs-strv121",
+   "variant": "mines@(-5.5,3.5)",
+   "seed": 103,
+   "legal": true,
+   "ticks": 740,
+   "spent": [
+    5,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1650,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 168,
+   "net": -2.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-mines-vs-strv121",
+   "variant": "mines@(-5.5,5)",
+   "seed": 104,
+   "legal": true,
+   "ticks": 740,
+   "spent": [
+    5,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1650,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 168,
+   "net": -2.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-mines-vs-strv121",
+   "variant": "mines@(-5.5,7)",
+   "seed": 105,
+   "legal": true,
+   "ticks": 1042,
+   "spent": [
+    5,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    2
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -5.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M06-mines-vs-strv121",
+   "variant": "mines@(-4.6,3.5)",
+   "seed": 106,
+   "legal": true,
+   "ticks": 740,
+   "spent": [
+    5,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1650,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 168,
+   "net": -2.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-mines-vs-strv121",
+   "variant": "mines@(-4.6,5)",
+   "seed": 107,
+   "legal": true,
+   "ticks": 740,
+   "spent": [
+    5,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1650,
+   "outpostFell": false,
+   "valueLost": [
+    5,
+    2
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 168,
+   "net": -2.3,
+   "favorable": true
+  },
+  {
+   "scenario": "M06-mines-vs-strv121",
+   "variant": "mines@(-4.6,7)",
+   "seed": 108,
+   "legal": true,
+   "ticks": 1042,
+   "spent": [
+    5,
+    2
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    2
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 168,
+   "net": -5.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M07",
+   "variant": "without boost, push from z=-4",
+   "seed": 100,
+   "legal": true,
+   "ticks": 861,
+   "spent": [
+    7,
+    0
+   ],
+   "survivors": [
+    [
+     "strv121:440"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5.4,
+    0
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 156,
+   "net": -3.5,
+   "favorable": true
+  },
+  {
+   "scenario": "M07",
+   "variant": "without boost, push from z=-6",
+   "seed": 101,
+   "legal": true,
+   "ticks": 861,
+   "spent": [
+    7,
+    0
+   ],
+   "survivors": [
+    [
+     "strv121:560"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    0
+   ],
+   "hqDamage": 150,
+   "firstOutpostHitTick": 196,
+   "net": -3.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M07",
+   "variant": "with boost, push from z=-4",
+   "seed": 102,
+   "legal": true,
+   "ticks": 861,
+   "spent": [
+    9,
+    0
+   ],
+   "survivors": [
+    [
+     "strv121:440"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5.4,
+    0
+   ],
+   "hqDamage": 450,
+   "firstOutpostHitTick": 144,
+   "net": -3.9,
+   "favorable": true
+  },
+  {
+   "scenario": "M07",
+   "variant": "with boost, push from z=-6",
+   "seed": 103,
+   "legal": true,
+   "ticks": 861,
+   "spent": [
+    9,
+    0
+   ],
+   "survivors": [
+    [
+     "strv121:560"
+    ],
+    []
+   ],
+   "attackerAlive": true,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    5,
+    0
+   ],
+   "hqDamage": 150,
+   "firstOutpostHitTick": 184,
+   "net": -3.4,
+   "favorable": true
+  },
+  {
+   "scenario": "M05b",
+   "variant": "antiarmor@(-6.3,5) bridge",
+   "seed": 100,
+   "legal": true,
+   "ticks": 1137,
+   "spent": [
+    11,
+    9
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    11,
+    9
+   ],
+   "hqDamage": 750,
+   "firstOutpostHitTick": 339,
+   "net": -8.2,
+   "favorable": false
+  },
+  {
+   "scenario": "M05b",
+   "variant": "antiarmor@(-6.3,5) crossed",
+   "seed": 101,
+   "legal": true,
+   "ticks": 1012,
+   "spent": [
+    11,
+    9
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2160,
+   "outpostFell": false,
+   "valueLost": [
+    11,
+    9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 286,
+   "net": -4.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M05b",
+   "variant": "antiarmor@(-6.3,7) bridge",
+   "seed": 102,
+   "legal": false,
+   "ticks": 1176,
+   "spent": [
+    11,
+    9
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    11,
+    9
+   ],
+   "hqDamage": 750,
+   "firstOutpostHitTick": 377,
+   "net": -8.2,
+   "favorable": false
+  },
+  {
+   "scenario": "M05b",
+   "variant": "antiarmor@(-6.3,7) crossed",
+   "seed": 103,
+   "legal": false,
+   "ticks": 1002,
+   "spent": [
+    11,
+    9
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1620,
+   "outpostFell": false,
+   "valueLost": [
+    11,
+    9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 350,
+   "net": -3.2,
+   "favorable": false
+  },
+  {
+   "scenario": "M05b",
+   "variant": "antiarmor@(-5.5,5) bridge",
+   "seed": 104,
+   "legal": true,
+   "ticks": 1084,
+   "spent": [
+    11,
+    9
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    11,
+    9
+   ],
+   "hqDamage": 300,
+   "firstOutpostHitTick": 385,
+   "net": -6.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M05b",
+   "variant": "antiarmor@(-5.5,5) crossed",
+   "seed": 105,
+   "legal": true,
+   "ticks": 1010,
+   "spent": [
+    11,
+    9
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2160,
+   "outpostFell": false,
+   "valueLost": [
+    11,
+    9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 286,
+   "net": -4.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M05b",
+   "variant": "antiarmor@(-5.5,7) bridge",
+   "seed": 106,
+   "legal": false,
+   "ticks": 1128,
+   "spent": [
+    11,
+    9
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    11,
+    9
+   ],
+   "hqDamage": 450,
+   "firstOutpostHitTick": 408,
+   "net": -7.3,
+   "favorable": false
+  },
+  {
+   "scenario": "M05b",
+   "variant": "antiarmor@(-5.5,7) crossed",
+   "seed": 107,
+   "legal": false,
+   "ticks": 1006,
+   "spent": [
+    11,
+    9
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1780,
+   "outpostFell": false,
+   "valueLost": [
+    11,
+    9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 346,
+   "net": -3.7,
+   "favorable": false
+  },
+  {
+   "scenario": "M05b",
+   "variant": "antiarmor@(-4.6,5) bridge",
+   "seed": 108,
+   "legal": true,
+   "ticks": 1106,
+   "spent": [
+    11,
+    9
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2500,
+   "outpostFell": true,
+   "valueLost": [
+    11,
+    9
+   ],
+   "hqDamage": 450,
+   "firstOutpostHitTick": 388,
+   "net": -7.3,
+   "favorable": false
+  },
+  {
+   "scenario": "M05b",
+   "variant": "antiarmor@(-4.6,5) crossed",
+   "seed": 109,
+   "legal": true,
+   "ticks": 1011,
+   "spent": [
+    11,
+    9
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 2160,
+   "outpostFell": false,
+   "valueLost": [
+    11,
+    9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 286,
+   "net": -4.9,
+   "favorable": false
+  },
+  {
+   "scenario": "M05b",
+   "variant": "antiarmor@(-4.6,7) bridge",
+   "seed": 110,
+   "legal": false,
+   "ticks": 933,
+   "spent": [
+    11,
+    9
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1160,
+   "outpostFell": false,
+   "valueLost": [
+    11,
+    9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 364,
+   "net": -1.7,
+   "favorable": false
+  },
+  {
+   "scenario": "M05b",
+   "variant": "antiarmor@(-4.6,7) crossed",
+   "seed": 111,
+   "legal": false,
+   "ticks": 1017,
+   "spent": [
+    11,
+    9
+   ],
+   "survivors": [
+    [],
+    []
+   ],
+   "attackerAlive": false,
+   "responderAlive": false,
+   "outpostDamage": 1810,
+   "outpostFell": false,
+   "valueLost": [
+    11,
+    9
+   ],
+   "hqDamage": 0,
+   "firstOutpostHitTick": 350,
+   "net": -3.8,
+   "favorable": false
+  }
+ ]
+}

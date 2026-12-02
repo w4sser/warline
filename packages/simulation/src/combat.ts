@@ -197,13 +197,17 @@ export function combatTick(m: Match): { hits: Hit[] } {
   const hits: Hit[] = [];
   const ordered = [...m.entities.values()].sort((a, b) => a.id - b.id);
 
-  // Covering Fire: bounded speed assist for friendly ground units inside an active area (set → no stacking).
+  // Covering Fire: friendly ground units that are inside the area at any point during its 3 s
+  // lifetime are boosted until the effect expires (brief: "for 3 seconds"). Set → no stacking;
+  // nothing persists after expiry because the effect entity (and its tag set) is removed.
   const boosted = new Set<number>();
   for (const fx of ordered) {
     if (fx.kind !== "effect" || fx.cardId !== "coverfire") continue;
+    const tagged = (fx.boostTagged ??= []);
     for (const u of ordered) {
-      if (u.owner === fx.owner && u.kind === "ground" && Math.hypot(u.x - fx.x, u.z - fx.z) <= fx.radius) boosted.add(u.id);
+      if (u.owner === fx.owner && u.kind === "ground" && !tagged.includes(u.id) && Math.hypot(u.x - fx.x, u.z - fx.z) <= fx.radius) tagged.push(u.id);
     }
+    for (const id of tagged) boosted.add(id);
   }
 
   // Phase 1: decisions from the start-of-tick snapshot (no entity moves until all have decided).

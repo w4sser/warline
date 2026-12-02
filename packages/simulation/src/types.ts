@@ -70,6 +70,8 @@ export interface Entity extends Combatant {
   /** Sortie target point and route. */
   target: { x: number; z: number } | null;
   route: { fromX: number; fromZ: number; toX: number; toZ: number } | null;
+  /** Covering Fire: ids of friendly units tagged for the boost during this effect's lifetime. */
+  boostTagged?: number[];
 }
 
 export interface Structure extends Combatant {

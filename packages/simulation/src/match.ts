@@ -36,7 +36,7 @@ import type {
   Structure,
 } from "./types.ts";
 
-export const SIMULATION_VERSION = "sim-0.2.1";
+export const SIMULATION_VERSION = "sim-0.3.0";
 /** Hard cap on processed command ids per player per match (a 4-min match at 10 cmd/s is 2400). */
 export const MAX_COMMANDS_PER_MATCH = 4000;
 const CHECKSUM_EVERY_TICKS = TICK_RATE; // once per second

@@ -5,7 +5,8 @@ _Last updated: 2026-12-02 (after critic round 1). Brief: v0.7 (`docs/WARLINE_GAM
 ## Current milestone
 **TECH-0 — partially complete (device + native gates blocked).** **TECH-1 — automated gate passed** (local server; no separate-device test yet).
 **TECH-2 — automated gate passed after critic round 2** (combat, objectives, forward deploy, victory paths, rematch, human-vs-human and bot; 1 critical + 7 important defects found and fixed). Human playtest of the thin match pending.
-Next: TECH-3 core ground counters with real-lane scenario distributions, then TECH-4 air (sortie strike/interception).
+**TECH-3 — automated gate passed** (real-lane scenario runner with timing/placement distributions, counter targets M01 75 %, protection/reverse/defensive tests, counter-aware bot, reproducible reports). Open: M05b (combined push vs comparable answer), pacing (42 % tiebreaks with bots) → human playtest.
+Next: TECH-4 air (sortie strike/interception, Draken/Viggen).
 
 | Gate | State | Evidence |
 | --- | --- | --- |

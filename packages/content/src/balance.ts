@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.2.1";
+export const BALANCE_VERSION = "bal-0.3.0";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -37,7 +37,7 @@ export interface CardBalance {
 
 export const CARD_BALANCE: Record<string, CardBalance> = {
   strv121: { supply: 5, hp: 1400, speed: 1.0 },
-  strf9040: { supply: 4, hp: 900, speed: 1.3 },
+  strf9040: { supply: 4, hp: 820, speed: 1.3 },
   rifle: { supply: 2, hp: 360, speed: 1.0 },
   antiarmor: { supply: 3, hp: 280, speed: 0.95 },
   bunker: { supply: 3, hp: 1000, speed: 0, lifetimeTicks: 30 * TICK_RATE },
@@ -74,6 +74,8 @@ export function targetClassOf(unitClass: string): TargetClass {
     case "infantry":
       return "infantry";
     case "tank":
+    case "ifv":
+      // Brief: AT is the (timing-dependent) hard answer to IFVs; rifles barely scratch them.
       return "armor";
     case "helicopter":
     case "jet":
@@ -100,7 +102,7 @@ export const WEAPONS: Record<string, Weapon> = {
   // Armor: strong vs vehicles and structures, poor vs infantry (so AT infantry is a real answer).
   strv121: { damage: { infantry: 25, light: 160, armor: 170, structure: 150 }, intervalTicks: t(1.6), range: 4.0 },
   // IFV: sustained suppression of infantry/light units; weak vs armor.
-  strf9040: { damage: { infantry: 70, light: 70, armor: 25, structure: 40 }, intervalTicks: t(0.6), range: 3.6 },
+  strf9040: { damage: { infantry: 60, light: 55, armor: 25, structure: 40 }, intervalTicks: t(0.6), range: 3.6 },
   rifle: { damage: { infantry: 22, light: 12, armor: 3, structure: 12 }, intervalTicks: t(0.8), range: 3.2 },
   // Slow, heavy single-target AT shots; nearly useless vs infantry.
   antiarmor: { damage: { infantry: 8, light: 110, armor: 300, structure: 60 }, intervalTicks: t(2.4), range: 4.2 },
