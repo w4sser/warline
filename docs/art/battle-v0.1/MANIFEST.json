@@ -1,0 +1,30 @@
+{
+  "AIRCRAFT_REFERENCE_QA.md": {
+    "bytes": 6038,
+    "sha256": "d5bc330852c55af1e6fb91d8c452041b0997a8769d4b129b8ed8226287ae2e77"
+  },
+  "START_HERE.md": {
+    "bytes": 2794,
+    "sha256": "22068a54734f4b7013bb8b7d8867bb2af1575567e1a3c292f1de7160688be5a4"
+  },
+  "BATTLE_ART_DIRECTION.md": {
+    "bytes": 16663,
+    "sha256": "f873b3184b5de119d4f538dfb53782cb1d0fcb377ca63e5267a8cfc46858abac"
+  },
+  "references/B02_GROUND_SLICE_CROP.png": {
+    "bytes": 532283,
+    "sha256": "2886c6fce1b19b09b98580891a10fbb1e287931a88099b191fb388b8a36c620c"
+  },
+  "references/B01_ARENA_COMPOSITION_CANDIDATE.png": {
+    "bytes": 2969969,
+    "sha256": "76d1d660bc656c49ebd8f343a6886b87910c4a0d2ff1ed4ee6c8c0b26ba5e814"
+  },
+  "references/B01_PHONE_SCALE_CHECK.png": {
+    "bytes": 420558,
+    "sha256": "444fb9397aa8018debd866ee0f85369830c88b54731c7787ee0c05a2bee995d4"
+  },
+  "data/battle-art-targets.json": {
+    "bytes": 1370,
+    "sha256": "2ec9f6e58d9d2c182298251d3f07abecd6376012d26371fabf823ec4b70ef85c"
+  }
+}

@@ -68,3 +68,9 @@
 - Owner asked for step 1 (code-only polish) before art direction/models. Done without new assets; no gameplay/sim changes.
 - Shadows on by default with automatic downgrade; `?hq` forces full quality.
 - E2E test hook regulation raised 400 → 700 ticks so the two-client test can deploy under slow software rendering (test-only).
+
+## 2026-12-03 — Battle Art Direction v0.1 received
+- Stored in `docs/art/battle-v0.1/` (review candidate; GDD and V01 remain authoritative).
+- Step 1 aligned: deploy settle shortened 320 → 160 ms with a small drop (AD: 100–180 ms, no big drop); recoil 160 → 130 ms. Palette already matched the AD sRGB targets. No screen shake exists.
+- Step 2 started: thin GLB pipeline with greybox fallback (`docs/art/GLB_PIPELINE.md`). Owner: Strv 121 being modelled externally (Tellis); Claude to clean up in Blender afterwards.
+- Flags: B01/B02 tank is not a Strv 121/Leopard 2A4 silhouette — layout/material reference only. Draken/Viggen in-game meshes and portraits remain unverified until checked against the photo sources in AIRCRAFT_REFERENCE_QA.md. The repo has 13 cards (Barrage added by owner decision 2026-12) vs GDD's 12.

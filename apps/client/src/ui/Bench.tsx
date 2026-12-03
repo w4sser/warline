@@ -5,6 +5,7 @@
  *   ?bench=stress   many moving units for frame-time profiling
  */
 import { useEffect, useRef, useState } from "react";
+import { assetReport } from "../game/assets.ts";
 import { GameView, type RenderEntity } from "../game/GameView.ts";
 import { Hud } from "./Hud.tsx";
 
@@ -50,7 +51,7 @@ export function Bench({ kind: initialKind, switcher = false }: { kind: string; s
     }
     for (const e of ents) view.upsertEntity(e);
     view.start();
-    (window as unknown as { __warline: unknown }).__warline = { view, stats: () => view.stats.snapshot(), bench: kind };
+    (window as unknown as { __warline: unknown }).__warline = { view, stats: () => view.stats.snapshot(), bench: kind, assets: assetReport };
     let raf = 0;
     const t0 = performance.now();
     const animate = () => {

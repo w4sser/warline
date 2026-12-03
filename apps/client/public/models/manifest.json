@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "Unit GLBs keyed by canonical card id. Contract: glTF Y-up, +Z forward, origin at ground centre; optional nodes turret/barrel/rotor. Missing or broken files fall back to greybox. See docs/art/GLB_PIPELINE.md.",
+  "units": {}
+}

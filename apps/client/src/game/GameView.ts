@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { ARENA, CARD_BALANCE, getCard } from "@warline/content";
 import { buildArena, type ArenaHandles } from "./arena.ts";
 import { UNIT_MODELS, chevron, rotorDisc, teamRing } from "./models.ts";
+import { instantiate, loadUnitAssets, unitAsset } from "./assets.ts";
 import { TEAM_COLOR } from "./palette.ts";
 import { FrameStats } from "./perf.ts";
 import { ParticleFx } from "./fx.ts";
@@ -64,6 +65,8 @@ interface UnitVisual {
   lastSmoke: number;
   px: number;
   pz: number;
+  /** Imported GLB presentation (greybox body is hidden but kept for wrecks/fallback). */
+  model: { meshes: THREE.Mesh[]; flash: Map<THREE.Material, THREE.Material>; barrel?: THREE.Object3D; barrelZ: number; rotor?: THREE.Object3D } | null;
 }
 
 interface Wreck {
@@ -95,6 +98,8 @@ export class GameView {
   readonly stats = new FrameStats();
   private readonly material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   /** Brief white hit flash (presentation feedback on damage). */
+  private disposed = false;
+  private readonly hiddenMaterial = new THREE.MeshBasicMaterial({ visible: false });
   private readonly flashMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0xffffff, emissiveIntensity: 0.55 });
   /** Burnt-out wrecks left briefly where a unit was destroyed. */
   private readonly wreckMaterial = new THREE.MeshLambertMaterial({ color: 0x2f2d2a, flatShading: true });
@@ -278,6 +283,14 @@ export class GameView {
       });
     }
     this.arena = buildArena(this.material, this.localSlot);
+    void loadUnitAssets((id) => {
+      const g = this.geometryFor(id);
+      g.computeBoundingBox();
+      return g.boundingBox ? g.boundingBox.max.z - g.boundingBox.min.z : 1;
+    }).then(() => {
+      if (this.disposed) return;
+      for (const u of this.units.values()) this.attachModel(u);
+    });
     this.scene.add(this.arena.group);
   }
 
@@ -547,6 +560,18 @@ export class GameView {
     }
   }
 
+  /** Swap the greybox body for an imported GLB when one is loaded for this card. */
+  private attachModel(u: UnitVisual) {
+    if (u.model || !u.body) return;
+    const a = unitAsset(u.data.cardId);
+    if (!a) return;
+    const inst = instantiate(a);
+    u.body.material = this.hiddenMaterial;
+    u.body.add(inst.model);
+    if (inst.rotor && u.rotor) u.rotor.visible = false;
+    u.model = { meshes: inst.meshes, flash: a.flash, barrel: inst.barrel, barrelZ: inst.barrel?.position.z ?? 0, rotor: inst.rotor };
+  }
+
   private createUnit(e: RenderEntity, now: number): UnitVisual {
     const spec = UNIT_MODELS[e.cardId];
     const root = new THREE.Group();
@@ -595,7 +620,8 @@ export class GameView {
     }
     this.scene.add(root);
     root.position.set(e.x, spec?.altitude ?? 0, e.z);
-    const u: UnitVisual = { data: { ...e }, samples: [{ t: now, x: e.x, z: e.z, h: e.heading }], root, body, rotor, ring, marker, zone, route: null, altitude: spec?.altitude ?? 0, footprint, bornAt: now, rx: e.x, rz: e.z, hitAt: 0, recoilAt: 0, lastDust: 0, lastSmoke: 0, px: e.x, pz: e.z };
+    const u: UnitVisual = { data: { ...e }, samples: [{ t: now, x: e.x, z: e.z, h: e.heading }], root, body, rotor, ring, marker, zone, route: null, altitude: spec?.altitude ?? 0, footprint, bornAt: now, rx: e.x, rz: e.z, hitAt: 0, recoilAt: 0, lastDust: 0, lastSmoke: 0, px: e.x, pz: e.z, model: null };
+    this.attachModel(u);
     if (zone) {
       // Zone lives in world space independent of the unit transform.
       root.userData.zone = zone;
@@ -785,17 +811,17 @@ export class GameView {
         const isGroundish = card?.kind === "ground" || card?.kind === "emplacement" || card?.kind === "mine";
         let drop = 0;
         let sq = 1;
-        if (isGroundish && age < 320) {
-          const k = age / 320;
-          drop = (1 - k) * (1 - k) * 1.6;
-          sq = k > 0.8 ? 1 - Math.sin(((k - 0.8) / 0.2) * Math.PI) * 0.12 : 1;
-          if (age > 250 && age - dt * 1000 <= 250) for (let i = 0; i < 4; i++) this.pfx.dust(u.rx + Math.cos(i * 1.57) * u.footprint * 0.7, u.rz + Math.sin(i * 1.57) * u.footprint * 0.7, 0.6);
+        if (isGroundish && age < 160) {
+          const k = age / 160;
+          drop = (1 - k) * (1 - k) * 0.45;
+          sq = k > 0.7 ? 1 - Math.sin(((k - 0.7) / 0.3) * Math.PI) * 0.06 : 1;
+          if (age > 110 && age - dt * 1000 <= 110) for (let i = 0; i < 4; i++) this.pfx.dust(u.rx + Math.cos(i * 1.57) * u.footprint * 0.7, u.rz + Math.sin(i * 1.57) * u.footprint * 0.7, 0.6);
         }
         u.body.position.y = y + drop;
         u.body.scale.set(1, sq, 1);
         u.body.rotation.y = h;
         // Recoil: a short kick backwards along the hull when the unit fires.
-        const rk = (now - u.recoilAt) / 160;
+        const rk = (now - u.recoilAt) / 130;
         if (rk < 1 && card?.kind === "ground") {
           const kick = 0.14 * (1 - rk);
           u.body.position.x = -Math.sin(h) * kick;
@@ -805,7 +831,14 @@ export class GameView {
           u.body.position.z = 0;
         }
         if (card?.kind === "helicopter") u.body.rotation.z = Math.sin(now / 900 + u.data.id) * 0.04;
-        u.body.material = now - u.hitAt < 90 ? this.flashMaterial : this.material;
+        const hit = now - u.hitAt < 90;
+        if (u.model) {
+          for (const m of u.model.meshes) {
+            const base = m.userData.baseMaterial as THREE.Material;
+            m.material = hit ? (u.model.flash.get(base) ?? base) : base;
+          }
+          if (u.model.barrel) u.model.barrel.position.z = u.model.barrelZ - (rk < 1 ? 0.25 * (1 - rk) : 0);
+        } else u.body.material = hit ? this.flashMaterial : this.material;
         // Vehicles kick up dust when moving; badly damaged ones trail smoke.
         const moved = Math.hypot(u.rx - u.px, u.rz - u.pz);
         u.px = u.rx;
@@ -820,6 +853,7 @@ export class GameView {
         }
       }
       if (u.rotor) u.rotor.rotation.y = now / 45;
+      if (u.model?.rotor) u.model.rotor.rotation.y = now / 45;
       // Ownership chevron at the left end of the health bar, facing the camera (shape + colour cue).
       const lift = u.footprint + 0.55 + y * 0.35;
       const barW = 1.5;
@@ -946,6 +980,7 @@ export class GameView {
   }
 
   dispose() {
+    this.disposed = true;
     this.stop();
     this.resizeObserver.disconnect();
     this.canvas.removeEventListener("webglcontextlost", this.onLost);

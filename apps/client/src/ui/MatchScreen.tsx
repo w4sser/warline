@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent } from "react";
+import { assetReport } from "../game/assets.ts";
 import { CARD_BALANCE, MATCH_RULES, getCard, resolvePlacement, type Slot } from "@warline/content";
 import { recordResult } from "../profile.ts";
 import { cardArt } from "../game/cardArt.ts";
@@ -97,7 +98,7 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
     });
     session.onPendingExpired = (id) => view.resolvePending(id);
     view.start();
-    (window as unknown as { __warline: unknown }).__warline = { view, session, stats: () => view.stats.snapshot() };
+    (window as unknown as { __warline: unknown }).__warline = { view, session, stats: () => view.stats.snapshot(), assets: assetReport };
     const timer = setInterval(() => force((n) => n + 1), 250);
     return () => {
       clearInterval(timer);

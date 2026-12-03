@@ -1,0 +1,14 @@
+{
+  "status": "proposed-art-only-not-gameplay",
+  "source": "GDD v0.7; UI Art Kit v0.3; BATTLE_ART_DIRECTION v0.1",
+  "paletteSrgb": {
+    "grass": "#7C9254", "grassLight": "#9DAA70", "dirt": "#B7A17A", "water": "#4D91A0", "concrete": "#9A9B8B", "graphite": "#22272B", "text": "#E5E8E6", "vehicleGreenPlaceholder": "#515B42"
+  },
+  "camera": {"projection": "orthographic", "initialPitchDegreesDownFromHorizontal": 75, "gddPitchRange": [70,80], "initialYawDegrees": 0, "pan": false, "zoom": false, "shake": false, "useExistingRepoTransform": true},
+  "phoneReviewCssPixels": [[360,640],[390,844],[430,932]],
+  "screenSizeTargetsAt390CssPx": {"tankWithBarrel": [32,45], "lightVehicle": [24,32], "infantryGroupWidth": [24,36], "aircraft": [40,58]},
+  "sceneBudgetHypotheses": {"visibleTriangles": 300000, "drawCalls": 100, "devicePixelRatioCap": 1.5, "targetFps": 60, "lowerTierTargetFps": 30},
+  "presentationMsHypotheses": {"deploySettle": [100,180], "muzzleFlash": [60,100], "recoil": [80,150], "hitFlash": [80,120]},
+  "teamEncoding": {"friendly": "blue diamond", "enemy": "warm red/orange triangle", "separateFromLivery": true, "useExistingUiTokens": true},
+  "referenceAuthority": {"primary": "existing repo V01, pending retrieval/comparison", "B01": "generated layout/material study", "B02": "crop of B01", "phoneScaleCheck": "resized B01, not engine screenshot"}
+}
