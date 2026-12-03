@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { CARDS, CARD_BALANCE, DECK_SIZE, STARTER_DECKS, validateDeck } from "@warline/content";
 import { cardArt } from "../game/cardArt.ts";
+import { STARTER_CARDS, isUnlocked, useProfile } from "../profile.ts";
 
 /** Deck choice (owner request): two presets or a custom 8-card deck, remembered on this device. */
-export type DeckChoice = "combinedArms" | "counterTempo" | "custom";
-const LABEL: Record<DeckChoice, string> = { combinedArms: "Combined Arms", counterTempo: "Counter & Tempo", custom: "My deck" };
+export type DeckChoice = "starter" | "combinedArms" | "counterTempo" | "custom";
+const LABEL: Record<DeckChoice, string> = { starter: "Starter", combinedArms: "Combined Arms", counterTempo: "Counter & Tempo", custom: "My deck" };
+const PRESETS: Record<Exclude<DeckChoice, "custom">, readonly string[]> = { starter: STARTER_CARDS, combinedArms: STARTER_DECKS.combinedArms, counterTempo: STARTER_DECKS.counterTempo };
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -16,7 +18,8 @@ function load<T>(key: string, fallback: T): T {
 }
 
 export function useDeck() {
-  const [choice, setChoice] = useState<DeckChoice>(() => load("warline.deckChoice", "combinedArms"));
+  const profile = useProfile();
+  const [choice, setChoice] = useState<DeckChoice>(() => load("warline.deckChoice", "starter"));
   const [custom, setCustom] = useState<string[]>(() => {
     const d = load<unknown>("warline.customDeck", null);
     return validateDeck(d) ? d : [...STARTER_DECKS.combinedArms];
@@ -29,8 +32,10 @@ export function useDeck() {
       /* private mode */
     }
   }, [choice, custom]);
-  const deck = choice === "custom" ? custom : [...STARTER_DECKS[choice]];
-  return { choice, setChoice, custom, setCustom, deck, valid: validateDeck(deck) };
+  const deck = choice === "custom" ? custom : [...PRESETS[choice]];
+  // Only unlocked cards can be played (local profile).
+  const allOwned = deck.every((c) => isUnlocked(profile, c));
+  return { choice, setChoice, custom, setCustom, deck, valid: validateDeck(deck) && allOwned, owned: (c: string) => isUnlocked(profile, c), presetOwned: (k: DeckChoice) => k === "custom" || PRESETS[k].every((c) => isUnlocked(profile, c)) };
 }
 
 export function DeckPicker({ d }: { d: ReturnType<typeof useDeck> }) {
@@ -44,7 +49,7 @@ export function DeckPicker({ d }: { d: ReturnType<typeof useDeck> }) {
     <div className="deckpick">
       <div className="seg" role="tablist" aria-label="Deck">
         {(Object.keys(LABEL) as DeckChoice[]).map((k) => (
-          <button key={k} className={d.choice === k ? "on" : ""} data-testid={`deck-${k}`} onClick={() => {
+          <button key={k} className={d.choice === k ? "on" : ""} data-testid={`deck-${k}`} disabled={!d.presetOwned(k)} title={d.presetOwned(k) ? "" : "Unlock its cards first"} onClick={() => {
               setEditing(k === "custom" && (d.choice === "custom" ? !editing : true));
               d.setChoice(k);
             }}>
@@ -68,8 +73,9 @@ export function DeckPicker({ d }: { d: ReturnType<typeof useDeck> }) {
           <div className="deckgrid">
             {CARDS.map((c) => {
               const on = d.custom.includes(c.id);
+              const owned = d.owned(c.id);
               return (
-                <button key={c.id} className={`dcard ${on ? "on" : ""}`} data-testid={`pick-${c.id}`} onClick={() => toggle(c.id)} disabled={!on && d.custom.length >= DECK_SIZE}>
+                <button key={c.id} className={`dcard ${on ? "on" : ""}${owned ? "" : " locked"}`} data-testid={`pick-${c.id}`} onClick={() => toggle(c.id)} disabled={!owned || (!on && d.custom.length >= DECK_SIZE)}>
                   <img src={cardArt(c.id)} alt="" draggable={false} />
                   <span className="cost">{CARD_BALANCE[c.id]?.supply}</span>
                   <span className="nm">{c.name}</span>
@@ -78,7 +84,7 @@ export function DeckPicker({ d }: { d: ReturnType<typeof useDeck> }) {
             })}
           </div>
           <button className="btn" disabled={!d.valid} onClick={() => setEditing(false)}>
-            {d.valid ? "Done" : `Pick ${DECK_SIZE - d.custom.length} more`}
+            {d.valid ? "Done" : d.custom.length < DECK_SIZE ? `Pick ${DECK_SIZE - d.custom.length} more` : "Remove locked cards"}
           </button>
         </div>
       )}

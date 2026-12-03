@@ -17,6 +17,8 @@ export const JoinOptionsSchema = z
     mode: z.enum(["private", "bot"]),
     name: z.string().trim().min(1).max(24).optional(),
     deck: z.array(z.string().max(32)).length(8).refine(validateDeck, "invalid deck").optional(),
+    /** Training bot strength (bot mode only). FTUE starts easy. */
+    botLevel: z.enum(["easy", "normal", "hard"]).optional(),
   })
   .strict();
 export type JoinOptions = z.infer<typeof JoinOptionsSchema>;

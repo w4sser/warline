@@ -15,7 +15,7 @@ The in-game frame (category colour, cost gem, name bar) is drawn by the game, so
 ## Card prompts
 | id | Name | Category (frame colour) | Prompt |
 |---|---|---|---|
-| strv121 | Strv 121 | Offensive (orange) | A Swedish Strv 121 (Leopard 2A5-family) main battle tank charging forward through dust, long gun angled slightly toward the viewer, splinter camouflage in green/brown/black, tracks kicking up dirt: unstoppable siege tank. |
+| strv121 | Strv 121 | Offensive (orange) | A Swedish Strv 121 (Leopard 2A4) main battle tank charging forward through dust, long gun angled slightly toward the viewer, splinter camouflage in green/brown/black, tracks kicking up dirt: unstoppable siege tank. |
 | strf9040 | Strf 9040 | Offensive (orange) | A Swedish CV90 (Strf 9040) infantry fighting vehicle at speed, 40 mm autocannon firing a short burst with muzzle flash, splinter camouflage, mud on the hull. |
 | rifle | Rifle Section | Offensive (orange) | Four Swedish soldiers in modern M90 camouflage advancing in a tight wedge, rifles raised, one pointing forward, helmets and webbing, determined, heroic low angle. |
 | antiarmor | Anti-armor Section | Defensive (blue) | Two soldiers kneeling behind a low earth berm, one shouldering a Carl-Gustaf recoilless rifle with backblast dust, the other spotting with binoculars, M90 camouflage. |

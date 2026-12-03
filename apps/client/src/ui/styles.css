@@ -124,3 +124,65 @@ button { font: inherit; color: inherit; }
 .card.sel { box-shadow: 0 0 0 2px #fff, 0 0 14px var(--frame); }
 @keyframes cardshine { 0%, 70% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) { .card .shine { animation: none; } }
+
+/* Menu additions */
+.seg.small button { font-size: 11px; padding: 5px 0; }
+.coll-btn { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.coll-btn .badge { background: #ffcf4a; color: #2b1d00; font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 8px; }
+.coll-btn .sub { font-size: 10px; color: var(--muted); font-weight: 600; }
+.dcard.locked { filter: grayscale(1) brightness(0.5); }
+
+/* Collection */
+.coll { justify-content: flex-start; overflow-y: auto; padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: 28px; gap: 12px; }
+.coll-head { width: 100%; max-width: 380px; display: grid; grid-template-columns: 44px 1fr 56px; align-items: center; }
+.coll-head .title { margin: 0; text-align: center; }
+.coll-head .back { width: 40px; height: 40px; padding: 0; font-size: 26px; line-height: 1; }
+.coll-head .count { text-align: right; font-weight: 800; color: var(--muted); }
+.coll .progress { width: 100%; max-width: 380px; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 12px; }
+.coll .progress .bar { height: 8px; border-radius: 4px; background: #2a3034; overflow: hidden; }
+.coll .progress .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffcf4a, #ff9a3c); }
+.coll-grid { width: 100%; max-width: 380px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ccard { --frame: #8a949b; --frame2: #3d4449; position: relative; aspect-ratio: 3 / 4; padding: 2px; border: 0; border-radius: 9px; background: linear-gradient(160deg, var(--frame), var(--frame2) 55%, var(--frame)); overflow: hidden; color: #fff; }
+.ccard[data-cat="offensive"] { --frame: #f0a35a; --frame2: #7a3b16; }
+.ccard[data-cat="defensive"] { --frame: #8fc2ee; --frame2: #23435f; }
+.ccard[data-cat="strike"] { --frame: #ffd86b; --frame2: #7a5a10; }
+.ccard[data-cat="boost"] { --frame: #9be38b; --frame2: #2c5a24; }
+.ccard img { width: 100%; height: 100%; object-fit: cover; border-radius: 7px; display: block; }
+.ccard .nm { position: absolute; left: 2px; right: 2px; bottom: 2px; padding: 8px 2px 3px; font-size: 9.5px; font-weight: 800; line-height: 1.05; background: linear-gradient(transparent, rgba(0,0,0,0.85)); border-radius: 0 0 7px 7px; }
+.ccard .cost { position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; font-weight: 900; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #e6b8ff, #9b3fe0 55%, #5b1d8f); border: 1px solid #f3dcff; }
+.ccard .new { position: absolute; left: 3px; top: 3px; background: #ffcf4a; color: #2b1d00; font-size: 8px; font-weight: 900; padding: 1px 4px; border-radius: 4px; }
+.ccard.locked img { filter: grayscale(1) brightness(0.35); }
+.ccard .lock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #ddd; }
+.coll .playtest { display: flex; gap: 6px; align-items: center; }
+.coll.page section { width: 100%; max-width: 380px; background: #1b2024; border-radius: 10px; padding: 10px 12px; }
+.coll.page h3 { margin: 0 0 4px; font-size: 14px; letter-spacing: 0.02em; }
+.coll.page p { margin: 4px 0; font-size: 13px; line-height: 1.4; color: #dfe4e6; }
+.coll.page .meta { color: var(--muted); font-size: 11.5px; }
+.coll .hero { --frame: #8a949b; --frame2: #3d4449; position: relative; width: 62%; max-width: 230px; aspect-ratio: 3 / 4; padding: 3px; border-radius: 12px; background: linear-gradient(160deg, var(--frame), var(--frame2) 55%, var(--frame)); }
+.coll .hero[data-cat="offensive"] { --frame: #f0a35a; --frame2: #7a3b16; }
+.coll .hero[data-cat="defensive"] { --frame: #8fc2ee; --frame2: #23435f; }
+.coll .hero[data-cat="strike"] { --frame: #ffd86b; --frame2: #7a5a10; }
+.coll .hero[data-cat="boost"] { --frame: #9be38b; --frame2: #2c5a24; }
+.coll .hero img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; display: block; }
+.coll .hero .chips { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; flex-wrap: wrap; }
+.coll .hero .chips span { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,0.65); }
+.facts { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12.5px; }
+.facts th { text-align: left; color: var(--muted); font-weight: 600; padding: 3px 0; width: 45%; }
+.facts td { padding: 3px 0; }
+.matchups { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.matchups > div { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.matchups .lbl { font-size: 11px; font-weight: 800; width: 70px; }
+.matchups .lbl.good { color: #8fe08a; }
+.matchups .lbl.bad { color: #ff8f7a; }
+.chip { font-size: 11.5px; padding: 3px 8px; border-radius: 10px; border: 1px solid #3a4248; background: #232a2f; color: #e6eaec; }
+.pair { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; background: #232a2f; border: 1px solid #333b41; border-radius: 9px; padding: 6px; margin-top: 6px; color: #e6eaec; font-size: 12px; }
+.pair img { width: 44px; height: 44px; border-radius: 7px; object-fit: cover; }
+.sources a { display: block; font-size: 12px; color: #8fc2ee; margin: 3px 0; word-break: break-word; }
+
+/* Result: unlock reveal */
+.unlock { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 12px; background: radial-gradient(circle at 50% 0%, rgba(255,207,74,0.35), rgba(0,0,0,0.4)); border: 1px solid #ffcf4a; animation: unlockpop 0.5s ease-out; }
+.unlock .lbl { font-weight: 900; letter-spacing: 0.08em; color: #ffcf4a; font-size: 13px; }
+.unlock .row { display: flex; gap: 10px; }
+.unlock .u { display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 800; gap: 3px; }
+.unlock .u img { width: 64px; height: 64px; border-radius: 10px; box-shadow: 0 0 16px rgba(255,207,74,0.7); }
+@keyframes unlockpop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }

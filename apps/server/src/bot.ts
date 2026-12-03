@@ -26,17 +26,33 @@ interface Threat {
 const PUSH_ANCHORS = ["strv121", "strf9040", "hind"];
 const SUPPORT = ["rifle", "gepard", "antiarmor", "jeep", "strf9040"];
 
+export type BotLevel = "easy" | "normal" | "hard";
+/**
+ * Strength profiles (owner request: first matches should be easy, CR-style FTUE).
+ * Easy reacts slowly, often lets pushes through, never reads air and attacks with small pushes —
+ * a new player knocks down towers. Hard reacts fast and always answers.
+ */
+export const BOT_LEVELS: Record<BotLevel, { reactionTicks: number; respondChance: number; airAware: boolean; pushSupply: number; supportMargin: number }> = {
+  easy: { reactionTicks: 70, respondChance: 0.35, airAware: false, pushSupply: 6, supportMargin: 4 },
+  normal: { reactionTicks: 30, respondChance: 1, airAware: true, pushSupply: 8, supportMargin: 2 },
+  hard: { reactionTicks: 10, respondChance: 1, airAware: true, pushSupply: 7, supportMargin: 1 },
+};
+
 export class BotCommander {
   private nextDecisionTick = 0;
   private seq = 0;
   private rng: { s: number };
   private pushLane: 0 | 1 | null = null;
 
+  private readonly level: (typeof BOT_LEVELS)[BotLevel];
   constructor(
     readonly slot: Slot,
     seed: number,
     private readonly reactionTicks = 30,
+    level: BotLevel = "normal",
   ) {
+    this.level = BOT_LEVELS[level];
+    if (level !== "normal") this.reactionTicks = this.level.reactionTicks;
     this.rng = { s: seed ^ 0x5bd1e995 };
   }
 
@@ -119,7 +135,7 @@ export class BotCommander {
     const laneX = (lane: 0 | 1) => ARENA.laneX[lane];
 
     // 0. Air: intercept an announced enemy strike (public warning marker) with Draken.
-    if (hand.includes("draken")) {
+    if (this.level.airAware && hand.includes("draken")) {
       // Only while the warning still leaves time for a Draken to arrive, and only if none of ours covers it.
       const covered = (x: number, z: number) => pub.entities.some((o) => o.owner === this.slot && o.cardId === "draken" && Math.hypot(o.tx - x, o.tz - z) <= 2.5);
       const incoming = pub.entities.filter((e) => e.owner !== this.slot && SORTIES[e.cardId]?.role === "strike" && e.state === "warning" && e.stateEndTick - pub.tick >= 4 && !covered(e.tx, e.tz));
@@ -150,6 +166,7 @@ export class BotCommander {
 
     // 1. Respond to the biggest threat with the best counter we hold.
     for (const t of this.threats(pub)) {
+      if (this.level.respondChance < 1 && this.rand() > this.level.respondChance) continue;
       // Answer the class carrying the most value in the push, not just whatever walks in front.
       const cls = (Object.entries(t.byClass) as [TargetClass, number][]).sort((a, b) => b[1] - a[1])[0]![0];
       if (this.defendedBy(pub, t.lane, cls) >= 2 && t.value < 6) continue;
@@ -195,7 +212,7 @@ export class BotCommander {
     const enemyPresence = [0, 1].map((l) => pub.entities.filter((e) => e.owner !== this.slot && (l === 0 ? e.x < 0 : e.x >= 0) && this.isUnit(e.cardId)).length);
     const ownPush = (lane: 0 | 1) => pub.entities.filter((e) => e.owner === this.slot && (lane === 0 ? e.x < 0 : e.x >= 0) && this.isUnit(e.cardId) && this.ownDepth(e.z) < 6);
     if (this.pushLane === null || ownPush(this.pushLane).length === 0) {
-      if (priv.supply >= 8 || (priv.supply >= 7 && this.rand() < 0.3)) {
+      if (priv.supply >= this.level.pushSupply || (priv.supply >= this.level.pushSupply - 1 && this.rand() < 0.3)) {
         this.pushLane = enemyPresence[0]! === enemyPresence[1]! ? this.ownLane(this.rand() < 0.5 ? 0 : 1) : enemyPresence[0]! < enemyPresence[1]! ? 0 : 1;
         const anchor = hand.find((c) => PUSH_ANCHORS.includes(c));
         if (anchor) {
@@ -218,7 +235,7 @@ export class BotCommander {
         }
       }
       const sup = hand.find((c) => SUPPORT.includes(c));
-      if (sup && priv.supply >= (CARD_BALANCE[sup]?.supply ?? 9) + 2) {
+      if (sup && priv.supply >= (CARD_BALANCE[sup]?.supply ?? 9) + this.level.supportMargin) {
         const c = this.cmd(sup, laneX(lane) + this.jitter(1), this.toWorldZ(Math.min(ARENA.deploy.maxAbsZ - 1, Math.max(ARENA.deploy.minAbsZ + 0.5, front + 1.5))), priv);
         if (c) return c;
       }

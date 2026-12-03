@@ -26,7 +26,7 @@ import {
   type JoinOptions,
 } from "@warline/protocol";
 import { EntitySchema, MatchStateSchema, PlayerSchema, StructureSchema } from "./state.ts";
-import { BotCommander } from "./bot.ts";
+import { BotCommander, type BotLevel } from "./bot.ts";
 import { TickMetrics, globalRoomMetrics } from "./metrics.ts";
 
 interface Seat {
@@ -69,6 +69,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
   seats: [Seat | null, Seat | null] = [null, null];
   match: Match | null = null;
   bot: BotCommander | null = null;
+  botLevel: BotLevel = "normal";
   accumulator = 0;
   reconnectSeconds: number = MATCH_RULES.reconnectGraceSeconds;
   timing: { regulationTicks?: number; overtimeTicks?: number } | undefined;
@@ -86,6 +87,8 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     this.roomId = allocateRoomCode();
     // Only `mode` is taken from the creating client; everything else is server-owned.
     this.mode = (options as { mode?: unknown } | undefined)?.mode === "bot" ? "bot" : "private";
+    const lvl = (options as { botLevel?: unknown } | undefined)?.botLevel;
+    if (lvl === "easy" || lvl === "normal" || lvl === "hard") this.botLevel = lvl;
     const h = this.hooks;
     this.seed = Number.isInteger(h.seed) ? (h.seed as number) : (Math.random() * 2 ** 31) | 0;
     if (typeof h.reconnectSeconds === "number" && h.reconnectSeconds > 0) this.reconnectSeconds = h.reconnectSeconds;
@@ -140,7 +143,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     this.syncPlayer(slot);
 
     if (this.mode === "bot") {
-      this.seats[1] = { slot: 1, sessionId: null, name: "Training Bot", deck: [...STARTER_DECKS.counterTempo], isBot: true, connected: true, tokens: 0, recentAcks: [] };
+      this.seats[1] = { slot: 1, sessionId: null, name: `Training Bot (${this.botLevel[0]!.toUpperCase()}${this.botLevel.slice(1)})`, deck: [...STARTER_DECKS.counterTempo], isBot: true, connected: true, tokens: 0, recentAcks: [] };
       this.syncPlayer(1);
     }
     if (this.seats[0] && this.seats[1]) this.startMatchShell();
@@ -162,7 +165,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
       this.state.structures.set(st.id, new StructureSchema({ id: st.id, owner: st.owner, kind: st.kind, hp: st.hp, maxHp: st.maxHp, shotTick: 0, aimX: 0, aimZ: 0 }));
     }
     if (this.mode === "bot") {
-      this.bot = new BotCommander(1, this.seed, this.hooks.botReactionTicks ?? 30);
+      this.bot = new BotCommander(1, this.seed, this.hooks.botReactionTicks ?? 30, this.hooks.botReactionTicks ? "normal" : this.botLevel);
       setReady(this.match, 1);
       this.syncPlayer(1);
     }

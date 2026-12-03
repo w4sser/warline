@@ -120,7 +120,7 @@ export class GameView {
     ball: new THREE.IcosahedronGeometry(1, 1),
   };
   private zoneGroup = new THREE.Group();
-  private zones: { own: THREE.Mesh; enemy: THREE.Mesh; fwd: [THREE.Mesh, THREE.Mesh] } | null = null;
+  private zones: { own: THREE.Mesh; enemy: THREE.Mesh; fwd: [THREE.Mesh, THREE.Mesh]; forbid: [THREE.Mesh, THREE.Mesh]; forbidBack: [THREE.Mesh, THREE.Mesh] } | null = null;
   private structureState = new Map<string, { shotTick: number; dead: boolean }>();
   private raf = 0;
   private running = false;
@@ -432,8 +432,8 @@ export class GameView {
   /** Deployment-area overlay while placing a card (own band, enemy band, forward lanes). */
   showDeployZones(mode: "own" | "enemy" | "any" | null, forwardLanes: readonly boolean[] = [false, false]) {
     if (!this.zones) {
-      const mk = (w: number, d: number, x: number, z: number) => {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.13, depthWrite: false }));
+      const mk = (w: number, d: number, x: number, z: number, color = 0xffffff, opacity = 0.13) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
         m.position.set(x, 0.05, z);
         m.renderOrder = 3;
         this.zoneGroup.add(m);
@@ -449,6 +449,16 @@ export class GameView {
           mk(D.maxAbsX - 1, ARENA.outpost.z - D.minAbsZ, -(1 + (D.maxAbsX - 1) / 2), (D.minAbsZ + ARENA.outpost.z) / 2),
           mk(D.maxAbsX - 1, ARENA.outpost.z - D.minAbsZ, 1 + (D.maxAbsX - 1) / 2, (D.minAbsZ + ARENA.outpost.z) / 2),
         ],
+        // CR-style red "no deploy" area over the enemy half (per side, so an opened lane shows clear).
+        forbid: [
+          mk(ARENA.halfWidth, ARENA.halfLength - ARENA.riverHalfDepth, -ARENA.halfWidth / 2, (ARENA.riverHalfDepth + ARENA.halfLength) / 2, 0xff3b30, 0.2),
+          mk(ARENA.halfWidth, ARENA.halfLength - ARENA.riverHalfDepth, ARENA.halfWidth / 2, (ARENA.riverHalfDepth + ARENA.halfLength) / 2, 0xff3b30, 0.2),
+        ],
+        // Opened lane: the part of the enemy half behind the fallen tower stays red, the rest is open.
+        forbidBack: [
+          mk(ARENA.halfWidth, ARENA.halfLength - ARENA.outpost.z, -ARENA.halfWidth / 2, (ARENA.outpost.z + ARENA.halfLength) / 2, 0xff3b30, 0.2),
+          mk(ARENA.halfWidth, ARENA.halfLength - ARENA.outpost.z, ARENA.halfWidth / 2, (ARENA.outpost.z + ARENA.halfLength) / 2, 0xff3b30, 0.2),
+        ],
       };
       this.scene.add(this.zoneGroup);
     }
@@ -461,6 +471,10 @@ export class GameView {
     const map = (lane: number) => (this.localSlot === 0 ? lane : 1 - lane);
     z.fwd[map(0)]!.visible = mode === "own" && !!forwardLanes[0];
     z.fwd[map(1)]!.visible = mode === "own" && !!forwardLanes[1];
+    for (const lane of [0, 1]) {
+      z.forbid[map(lane)]!.visible = mode === "own" && !forwardLanes[lane];
+      z.forbidBack[map(lane)]!.visible = mode === "own" && !!forwardLanes[lane];
+    }
   }
 
   private createUnit(e: RenderEntity, now: number): UnitVisual {

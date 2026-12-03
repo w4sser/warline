@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { NetSession } from "../net/session.ts";
 import { MatchScreen } from "./MatchScreen.tsx";
 import { DeckPicker, useDeck } from "./DeckPicker.tsx";
+import { Collection } from "./Collection.tsx";
+import { autoBotLevel, nextUnlock, useProfile, type BotLevel } from "../profile.ts";
 
 
 export function App() {
@@ -14,6 +16,10 @@ export function App() {
   const [name, setName] = useState(() => localStorage.getItem("warline.name") ?? "");
   const [resumeTried, setResumeTried] = useState(false);
   const showPerf = params.has("perf");
+  const profile = useProfile();
+  const [screen, setScreen] = useState<"menu" | "collection">("menu");
+  const [botChoice, setBotChoice] = useState<"auto" | BotLevel>("auto");
+  const botLevel: BotLevel = botChoice === "auto" ? autoBotLevel(profile) : botChoice;
 
   const resumeOnce = useRef(false);
   useEffect(() => {
@@ -33,6 +39,8 @@ export function App() {
     await session.leave().catch(() => {});
     setSession(new NetSession());
   };
+
+  if (screen === "collection" && !inRoom) return <Collection onClose={() => setScreen("menu")} />;
 
   if (!resumeTried) return <div className="screen"><p className="note">Loading…</p></div>;
 
@@ -94,8 +102,20 @@ export function App() {
           Join
         </button>
       </div>
-      <button className="btn bot" data-testid="bot" disabled={busy || !deckState.valid} onClick={() => session.createRoom("bot", [...deck], name || undefined).catch(() => {})}>
-        Training vs bot
+      <button className="btn bot" data-testid="bot" disabled={busy || !deckState.valid} onClick={() => session.createRoom("bot", [...deck], name || undefined, botLevel).catch(() => {})}>
+        Training vs bot · {botLevel[0]!.toUpperCase() + botLevel.slice(1)}
+      </button>
+      <div className="seg small" aria-label="Bot level">
+        {(["auto", "easy", "normal", "hard"] as const).map((l) => (
+          <button key={l} className={botChoice === l ? "on" : ""} onClick={() => setBotChoice(l)}>
+            {l === "auto" ? "Auto" : l[0]!.toUpperCase() + l.slice(1)}
+          </button>
+        ))}
+      </div>
+      <button className="btn coll-btn" data-testid="open-collection" onClick={() => setScreen("collection")}>
+        Collection
+        {profile.fresh.length > 0 && <span className="badge">{profile.fresh.length} NEW</span>}
+        {nextUnlock(profile) && profile.fresh.length === 0 && <span className="sub">next card at {nextUnlock(profile)!.at} pts</span>}
       </button>
       {session.error && <p className="err">{session.error}</p>}
       <p className="note">TECH-1 prototype: authoritative server, temporary greybox art. No accounts, no public matchmaking.</p>

@@ -89,7 +89,10 @@ test("two browser clients: create/join, ready, drag-deploy, visible on both, rec
   // After reload A sees exactly what B sees (units may have fought meanwhile; duels are short now).
   await expect.poll(async () => (await entityCount(a)) === (await entityCount(b)) && (await entityCount(a)) > 0, { timeout: 5000 }).toBe(true);
   const tickAfter = await a.evaluate(() => (window as unknown as { __warline: { session: { state: { tick: number }; hello: { slot: number } } } }).__warline.session.state.tick);
-  expect(tickAfter).toBeGreaterThan(tickBefore);
+  // The short test match may legitimately have ended meanwhile (towers fall faster since bal-0.7).
+  const phaseAfter = await a.evaluate(() => (window as unknown as { __warline: { session: { state: { phase: string } } } }).__warline.session.state.phase);
+  if (phaseAfter !== "ended") expect(tickAfter).toBeGreaterThan(tickBefore);
+  else expect(tickAfter).toBeGreaterThanOrEqual(tickBefore);
   const slotAfter = await a.evaluate(() => (window as unknown as { __warline: { session: { hello: { slot: number } } } }).__warline.session.hello.slot);
   expect(slotAfter).toBe(0);
 

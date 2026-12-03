@@ -1,0 +1,338 @@
+/**
+ * Collection codex (owner request: "almost a wiki of military materiel").
+ * Real-world facts are kept short, sourced and verifiable; game facts (role, matchups) are derived
+ * from the balance tables and are the game's own design, not history.
+ * Sources were checked 2026-12-03. Add a source for every new fact.
+ */
+export interface CodexEntry {
+  /** Real designation / full name. */
+  realName: string;
+  type: string;
+  origin: string;
+  /** Short era label, e.g. "1994–2010s". */
+  inService: string;
+  /** 2–3 sentence history, plain language. */
+  history: string;
+  /** Key facts shown as a small table. */
+  facts: { label: string; value: string }[];
+  /** Game: how to use it. */
+  tip: string;
+  /** Game: cards that work well with it (synergy teaching). */
+  pairsWith: { cardId: string; why: string }[];
+  strongVs: string[];
+  weakVs: string[];
+  sources: { title: string; url: string }[];
+}
+
+export const CODEX: Record<string, CodexEntry> = {
+  strv121: {
+    realName: "Stridsvagn 121 (Leopard 2A4)",
+    type: "Main battle tank",
+    origin: "West Germany, Swedish service",
+    inService: "Sweden 1994 – 2010s",
+    history:
+      "In 1994 Sweden leased 160 used German Leopard 2A4 tanks as a stopgap while 120 new Strv 122 were being built. In Swedish service they got Swedish radios, road lights and camouflage paint. Most were later returned to Germany.",
+    facts: [
+      { label: "Main gun", value: "120 mm smoothbore" },
+      { label: "Number in Sweden", value: "160 (leased)" },
+      { label: "Designation", value: "\"12\" = gun calibre in cm" },
+    ],
+    tip: "Win condition: it ignores troops and drives straight at towers. Escort it so it gets there.",
+    pairsWith: [
+      { cardId: "coverfire", why: "Shield it while it crosses the bridge." },
+      { cardId: "rifle", why: "Infantry clears the anti-armor team it ignores." },
+      { cardId: "gepard", why: "Keeps gunships off the push." },
+    ],
+    strongVs: ["Towers", "Bunker"],
+    weakVs: ["antiarmor", "mines", "hind"],
+    sources: [
+      { title: "Wikipedia: Stridsvagn 122 (Strv 121 section)", url: "https://en.wikipedia.org/wiki/Stridsvagn_122" },
+      { title: "GlobalSecurity: Strv Ny", url: "https://www.globalsecurity.org/military/world/europe/strv-ny.htm" },
+    ],
+  },
+  strf9040: {
+    realName: "Stridsfordon 9040 (CV9040)",
+    type: "Infantry fighting vehicle",
+    origin: "Sweden (Hägglunds / Bofors)",
+    inService: "1993 – today",
+    history:
+      "Designed in Sweden from the mid-1980s by FMV, Hägglunds and Bofors. The first production vehicle was handed over on 1 November 1993. The Swedish version carries a 40 mm Bofors autocannon and room for an infantry squad in the back.",
+    facts: [
+      { label: "Main gun", value: "40 mm Bofors 40/70B" },
+      { label: "Top speed", value: "about 70 km/h" },
+      { label: "Crew", value: "3 + 8 infantry" },
+    ],
+    tip: "Shreds infantry and light vehicles. Bring armor or anti-armor for anything heavier.",
+    pairsWith: [
+      { cardId: "strv121", why: "It kills the infantry that would stop the tank." },
+      { cardId: "rifle", why: "A cheap, sturdy front line." },
+    ],
+    strongVs: ["rifle", "jeep", "antiarmor"],
+    weakVs: ["mines", "hind"],
+    sources: [
+      { title: "Wikipedia: Combat Vehicle 90", url: "https://en.wikipedia.org/wiki/CV90" },
+      { title: "Army Recognition: CV9040", url: "https://armyrecognition.com/military-products/army/infantry-fighting-vehicles/tracked-vehicles/cv90-cv9040-sweden-uk" },
+    ],
+  },
+  rifle: {
+    realName: "Rifle section with Ak 5",
+    type: "Infantry",
+    origin: "Sweden",
+    inService: "Ak 5: 1986 – today",
+    history:
+      "The Ak 5 is a Swedish licence-built version of the Belgian FN FNC, modified for the Nordic climate. It was adopted in 1986 and replaced the heavier 7.62 mm Ak 4.",
+    facts: [
+      { label: "Rifle", value: "Ak 5 (FN FNC)" },
+      { label: "Calibre", value: "5.56×45 mm NATO" },
+      { label: "Rate of fire", value: "650–700 rounds/min" },
+    ],
+    tip: "Cheap and flexible. Use them to protect your vehicles from enemy anti-armor teams.",
+    pairsWith: [
+      { cardId: "strv121", why: "Escorts the tank through infantry." },
+      { cardId: "antiarmor", why: "Covers the anti-armor team from enemy infantry." },
+    ],
+    strongVs: ["antiarmor"],
+    weakVs: ["strf9040", "barrage", "bunker"],
+    sources: [
+      { title: "Wikipedia: Ak 5", url: "https://en.wikipedia.org/wiki/Ak_5" },
+      { title: "Wikipedia: FN FNC", url: "https://en.wikipedia.org/wiki/FN_FNC" },
+    ],
+  },
+  antiarmor: {
+    realName: "Anti-armor team with Carl-Gustaf",
+    type: "Infantry, anti-tank",
+    origin: "Sweden",
+    inService: "1948 – today",
+    history:
+      "The 84 mm Carl-Gustaf recoilless rifle was developed in Sweden from 1946 and entered Swedish service in 1948 as the granatgevär m/48. Updated versions are still in use around the world.",
+    facts: [
+      { label: "Calibre", value: "84 mm" },
+      { label: "Crew", value: "2 (gunner and loader)" },
+      { label: "Swedish name", value: "8,4 cm granatgevär m/48" },
+    ],
+    tip: "Slow, heavy shots that wreck vehicles. Almost harmless against infantry, so keep it guarded.",
+    pairsWith: [
+      { cardId: "bunker", why: "The bunker holds infantry off while the team kills armor." },
+      { cardId: "rifle", why: "Riflemen protect it from enemy infantry." },
+    ],
+    strongVs: ["strv121", "jeep"],
+    weakVs: ["rifle", "strf9040", "barrage"],
+    sources: [
+      { title: "Wikipedia: Carl Gustaf 8.4 cm recoilless rifle", url: "https://en.wikipedia.org/wiki/Carl_Gustaf_8.4_cm_recoilless_rifle" },
+      { title: "Hans Högman: Swedish anti-tank systems", url: "https://www.hhogman.se/anti-tank-systems-swe.htm" },
+    ],
+  },
+  bunker: {
+    realName: "Field bunker",
+    type: "Fortification",
+    origin: "General",
+    inService: "Swedish example: 1939–1940s",
+    history:
+      "Bunkers protect a weapon and its crew behind concrete and earth. In Sweden, the Skåne Line (\"Per Albin Line\") of about 500 km of coastal bunkers was built from 1939 to stop a landing in the south. Many of them are still standing.",
+    facts: [
+      { label: "Swedish example", value: "Skåne Line, about 500 km" },
+      { label: "Built from", value: "1939" },
+      { label: "Typical weapon", value: "Machine guns" },
+    ],
+    tip: "Pins down infantry and light vehicles. Tanks drive straight at it, so add anti-armor.",
+    pairsWith: [
+      { cardId: "antiarmor", why: "Covers the bunker's weakness against armor." },
+      { cardId: "mines", why: "Mines in front of it stop a vehicle rush." },
+    ],
+    strongVs: ["rifle", "jeep"],
+    weakVs: ["strv121", "barrage", "viggen"],
+    sources: [
+      { title: "Wikipedia: Skåne Line", url: "https://en.wikipedia.org/wiki/Sk%C3%A5ne_Line" },
+      { title: "Länsstyrelsen Skåne: Skånelinjen", url: "https://www.lansstyrelsen.se/skane/besoksmal/kulturmiljoprogram/kulturmiljoprogram-omraden/kulturmiljostrak/kulturmiljoprogram-skanelinjen-per-albin-linjen.html" },
+    ],
+  },
+  mines: {
+    realName: "Anti-vehicle mines",
+    type: "Obstacle",
+    origin: "General",
+    inService: "First purpose-built: 1920s",
+    history:
+      "Anti-tank mines carry a much larger charge than anti-personnel mines and are set off by the weight of a vehicle. Early pressure mines mostly broke a tank's tracks, leaving it stuck and exposed to other weapons. Germany's Tellermine of 1929 became the model for many later designs.",
+    facts: [
+      { label: "Trigger", value: "Vehicle pressure" },
+      { label: "Early example", value: "Tellermine 29 (1929)" },
+      { label: "Typical effect", value: "Breaks tracks or wheels" },
+    ],
+    tip: "Lay them on the lane ahead of an enemy vehicle push. Infantry walks right over them.",
+    pairsWith: [
+      { cardId: "bunker", why: "A layered defence on one lane." },
+      { cardId: "antiarmor", why: "Finishes the damaged vehicle." },
+    ],
+    strongVs: ["strv121", "strf9040", "jeep"],
+    weakVs: ["rifle", "antiarmor", "hind"],
+    sources: [{ title: "Wikipedia: Anti-tank mine", url: "https://en.wikipedia.org/wiki/Anti-tank_mine" }],
+  },
+  gepard: {
+    realName: "Flakpanzer Gepard",
+    type: "Self-propelled anti-aircraft gun",
+    origin: "West Germany / Switzerland",
+    inService: "1976 – today",
+    history:
+      "Built on the hull of the Leopard 1 tank, with a turret carrying two 35 mm Oerlikon cannons and its own radar. The first vehicles reached the German Army in December 1976. Decades later it gained new fame shooting down drones in Ukraine.",
+    facts: [
+      { label: "Guns", value: "2 × 35 mm Oerlikon" },
+      { label: "Rate of fire", value: "550 rounds/min per gun" },
+      { label: "Hull", value: "Leopard 1" },
+    ],
+    tip: "Shoots down helicopters and even jets on their pass. Weak against ground units, so protect it.",
+    pairsWith: [
+      { cardId: "strv121", why: "Covers the tank push against gunships." },
+      { cardId: "draken", why: "Two layers of air defence." },
+    ],
+    strongVs: ["hind", "viggen", "draken"],
+    weakVs: ["strf9040", "antiarmor"],
+    sources: [
+      { title: "Wikipedia: Flakpanzer Gepard", url: "https://en.wikipedia.org/wiki/Flakpanzer_Gepard" },
+      { title: "Bundeswehr: Flugabwehrkanonenpanzer Gepard", url: "https://www.bundeswehr.de/de/meldungen/flugabwehrkanonenpanzer-gepard-5400072" },
+    ],
+  },
+  hind: {
+    realName: "Mil Mi-24 (NATO: Hind)",
+    type: "Attack helicopter",
+    origin: "Soviet Union",
+    inService: "1972 – today",
+    history:
+      "Mikhail Mil's idea of a \"flying infantry fighting vehicle\": a heavily armed gunship that could also carry eight soldiers. It first flew on 19 September 1969 and entered Soviet service in 1972. Its crews called it the \"crocodile\".",
+    facts: [
+      { label: "First flight", value: "19 September 1969" },
+      { label: "Troops", value: "up to 8" },
+      { label: "Built", value: "about 2,600" },
+    ],
+    tip: "Ground weapons can't hit it. Push with it until the enemy shows a Gepard or Draken.",
+    pairsWith: [
+      { cardId: "strv121", why: "Two threats the enemy must answer differently." },
+      { cardId: "coverfire", why: "Shield it when anti-air shows up." },
+    ],
+    strongVs: ["rifle", "antiarmor", "strf9040"],
+    weakVs: ["gepard", "draken"],
+    sources: [
+      { title: "Wikipedia: Mil Mi-24", url: "https://en.wikipedia.org/wiki/Mil_Mi-24" },
+      { title: "Czech Ministry of Defence: Mi-24", url: "https://mocr.mo.gov.cz/scripts/detail.php?id=6298" },
+    ],
+  },
+  viggen: {
+    realName: "Saab AJ 37 Viggen",
+    type: "Attack aircraft",
+    origin: "Sweden (Saab)",
+    inService: "1971 – 2005",
+    history:
+      "The first canard aircraft built in large numbers, designed to take off from short stretches of public road. The prototype flew on 8 February 1967 and the AJ 37 attack version entered service on 21 June 1971. Saab built 329 Viggens; Gripen replaced them in 2005.",
+    facts: [
+      { label: "First flight", value: "8 February 1967" },
+      { label: "In service", value: "21 June 1971 (AJ 37)" },
+      { label: "Built", value: "329 (all versions)" },
+    ],
+    tip: "Telegraphed area strike: hits groups that stand still and chips towers. Moving units often escape.",
+    pairsWith: [
+      { cardId: "strv121", why: "Clear the defenders around the tower the tank is hitting." },
+      { cardId: "barrage", why: "Two strikes that finish a weakened tower." },
+    ],
+    strongVs: ["antiarmor", "rifle", "bunker", "Towers (chip)"],
+    weakVs: ["draken", "gepard"],
+    sources: [
+      { title: "Wikipedia: Saab 37 Viggen", url: "https://en.wikipedia.org/wiki/Saab_37_Viggen" },
+      { title: "Aerospaceweb: AJ 37 Viggen", url: "https://aerospaceweb.org/aircraft/attack/viggen/" },
+    ],
+  },
+  draken: {
+    realName: "Saab J 35 Draken",
+    type: "Interceptor",
+    origin: "Sweden (Saab)",
+    inService: "1960 – 1998 (Sweden)",
+    history:
+      "The world's first series-produced fighter with a double delta wing, and Sweden's first aircraft able to fly at twice the speed of sound. It first flew on 25 October 1955 and served in Sweden until 1998, and in Austria until 2005.",
+    facts: [
+      { label: "First flight", value: "25 October 1955" },
+      { label: "Wing", value: "Double delta" },
+      { label: "Built", value: "651" },
+    ],
+    tip: "Shoots down one air target over its point. With no enemy air around it strafes the ground instead.",
+    pairsWith: [
+      { cardId: "gepard", why: "Layered air defence." },
+      { cardId: "strv121", why: "Its gun run clears light escorts in front of the tank." },
+    ],
+    strongVs: ["hind", "viggen", "jeep"],
+    weakVs: ["gepard"],
+    sources: [
+      { title: "Saab: Draken – 50 years in the air", url: "https://www.saab.com/newsroom/press-releases/2005/draken--50-years-in-the-air" },
+      { title: "Wikipedia: Saab 35 Draken", url: "https://en.wikipedia.org/wiki/Saab_35_Draken" },
+    ],
+  },
+  barrage: {
+    realName: "Artillery barrage (Haubits 77)",
+    type: "Indirect fire",
+    origin: "Sweden (Bofors)",
+    inService: "Haubits 77: 1978 – today",
+    history:
+      "The Swedish 155 mm field howitzer FH77 was developed by Bofors and entered service in 1978. It was the first field howitzer with its own engine for moving short distances and had an unusually high rate of fire. The Archer system is built on its gun.",
+    facts: [
+      { label: "Calibre", value: "155 mm" },
+      { label: "In service", value: "1978" },
+      { label: "Built", value: "about 720" },
+    ],
+    tip: "A warning, then three impacts. Punishes infantry and bunkers that stay put. Chips towers.",
+    pairsWith: [
+      { cardId: "strv121", why: "Removes the anti-armor team waiting for your tank." },
+      { cardId: "viggen", why: "Stacked chip damage on a tower." },
+    ],
+    strongVs: ["rifle", "antiarmor", "bunker"],
+    weakVs: ["strv121", "Moving units"],
+    sources: [
+      { title: "Wikipedia: Haubits FH77", url: "https://en.wikipedia.org/wiki/Haubits_FH77" },
+      { title: "British Army: Archer", url: "https://www.army.mod.uk/learn-and-explore/equipment/artillery-and-air-defence/archer-1" },
+    ],
+  },
+  coverfire: {
+    realName: "Covering fire",
+    type: "Tactic",
+    origin: "General",
+    inService: "Modern infantry doctrine",
+    history:
+      "Covering fire is suppressive fire that protects friendly troops while they move within range of the enemy. It is the heart of \"fire and movement\": one group fires to keep the enemy's heads down while another advances.",
+    facts: [
+      { label: "Doctrine", value: "Fire and movement" },
+      { label: "Effect", value: "Enemy fire suppressed" },
+      { label: "Works", value: "Only while it lasts" },
+    ],
+    tip: "On your half it shields your units (−50 % damage taken). On the enemy half it suppresses theirs (−50 % damage dealt).",
+    pairsWith: [
+      { cardId: "strv121", why: "Gets the tank across the bridge." },
+      { cardId: "hind", why: "Keeps the gunship alive against anti-air." },
+    ],
+    strongVs: ["Big fights", "bunker"],
+    weakVs: ["Lone units"],
+    sources: [
+      { title: "Wikipedia: Suppressive fire", url: "https://en.wikipedia.org/wiki/Suppressive_fire" },
+      { title: "Wikipedia: Fire and movement", url: "https://en.wikipedia.org/wiki/Fire_and_movement" },
+    ],
+  },
+  jeep: {
+    realName: "Willys MB \"Jeep\"",
+    type: "Light utility vehicle",
+    origin: "United States",
+    inService: "1941 – 1945 (production)",
+    history:
+      "Over 600,000 were built for the United States and its allies in World War II, making it the world's first mass-produced four-wheel-drive car. General Eisenhower counted it among the most important pieces of equipment of the war.",
+    facts: [
+      { label: "Built", value: "more than 640,000 (Willys and Ford)" },
+      { label: "Engine", value: "Willys \"Go Devil\" 4-cylinder" },
+      { label: "Production", value: "1941–1945" },
+    ],
+    tip: "Fast and cheap. Great for chasing infantry or forcing out the enemy's cards. Dies to anything anti-vehicle.",
+    pairsWith: [
+      { cardId: "rifle", why: "A cheap fast pressure duo." },
+      { cardId: "strv121", why: "Runs ahead and draws fire away from the tank." },
+    ],
+    strongVs: ["rifle", "antiarmor"],
+    weakVs: ["strf9040", "mines", "bunker"],
+    sources: [
+      { title: "Wikipedia: Willys MB", url: "https://en.wikipedia.org/wiki/Willys_MB" },
+      { title: "American GI Museum: Willys MB", url: "https://americangimuseum.org/collections/restored-vehicles/truck-%c2%bc-ton-4x4-willys-mb-jeep-1941-1945/" },
+    ],
+  },
+};

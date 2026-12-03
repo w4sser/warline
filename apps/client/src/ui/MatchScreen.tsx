@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent } from "react";
 import { CARD_BALANCE, MATCH_RULES, getCard, resolvePlacement, type Slot } from "@warline/content";
+import { recordResult } from "../profile.ts";
+import { cardArt } from "../game/cardArt.ts";
 import { GameView } from "../game/GameView.ts";
 import { portraitFor } from "../game/portraits.ts";
 import type { NetSession } from "../net/session.ts";
@@ -56,6 +58,12 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
         for (const ev of events) {
           if (ev.type === "destroyed") view.spawnBoom(ev.x, ev.z, ev.cardId === "strv121" || ev.cardId === "hind" ? 1.4 : 1);
           else if (ev.type === "mine_triggered") view.spawnBoom(ev.x, ev.z, 1.2);
+          else if (ev.type === "structure_destroyed" && ev.structureId.includes("op")) {
+            // CR-style: a fallen enemy tower opens forward deployment on that lane — say so.
+            const enemyTower = !ev.structureId.startsWith(`s${slot}`);
+            setToast(enemyTower ? "Tower down! You can now deploy up to it" : "We lost a tower — the enemy can deploy deeper");
+            setTimeout(() => setToast(null), 2600);
+          }
           else if (ev.type === "sortie_release") {
             // Area strike: a ring of blasts over the marked point.
             view.spawnBoom(ev.x, ev.z, 1.6);
@@ -246,6 +254,13 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
   }
 
   const result = st?.resultId ? (st.winner === 2 ? "draw" : st.winner === slot ? "win" : "loss") : null;
+  // Progress + unlocks (local profile): counted once per result id.
+  const [unlocked, setUnlocked] = useState<string[]>([]);
+  useEffect(() => {
+    if (!result || !st?.resultId) return;
+    const newly = recordResult(st.resultId, result, !!enemy?.isBot);
+    if (newly.length) setUnlocked(newly);
+  }, [result, st?.resultId, enemy?.isBot]);
   const reasonText: Record<string, string> = {
     forfeit: result === "win" ? "Opponent forfeited or disconnected" : "You left or were disconnected too long",
     draw: "Equal outcome",
@@ -293,6 +308,20 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
           <div className={`result ${result}`}>{result === "win" ? "VICTORY" : result === "loss" ? "DEFEAT" : "DRAW"}</div>
           <div className="note">{reasonText[st?.resultReason ?? ""] ?? ""}</div>
           <div className="note" style={{ fontSize: 10 }}>Result {st?.resultId}</div>
+          {unlocked.length > 0 && (
+            <div className="unlock" data-testid="unlock">
+              <span className="lbl">NEW CARD UNLOCKED</span>
+              <div className="row">
+                {unlocked.map((c) => (
+                  <div key={c} className="u">
+                    <img src={cardArt(c)} alt="" />
+                    <span>{getCard(c)?.name}</span>
+                  </div>
+                ))}
+              </div>
+              <span className="note">Read about it in the Collection.</span>
+            </div>
+          )}
           {me?.rematch ? (
             <button className="btn" disabled data-testid="rematch-wait">
               Waiting for opponent…
