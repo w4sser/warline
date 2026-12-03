@@ -56,7 +56,7 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
       onStructure: (st) => view.setStructureHp(st.id, st.hp, st.maxHp, st.shotTick, st.aimX, st.aimZ),
       onEvents: (events) => {
         for (const ev of events) {
-          if (ev.type === "destroyed") view.spawnBoom(ev.x, ev.z, ev.cardId === "strv121" || ev.cardId === "hind" ? 1.4 : 1);
+          if (ev.type === "destroyed") view.markDestroyed(ev.entityId, ev.x, ev.z, ev.cardId);
           else if (ev.type === "mine_triggered") view.spawnBoom(ev.x, ev.z, 1.2);
           else if (ev.type === "structure_destroyed" && ev.structureId.includes("op")) {
             // CR-style: a fallen enemy tower opens forward deployment on that lane — say so.

@@ -8,6 +8,64 @@ export interface ArenaHandles {
   group: THREE.Group;
   structures: Map<string, THREE.Mesh>;
   water: THREE.Mesh;
+  /** Scrolled each frame for flowing water (presentation only). */
+  waterTex: THREE.Texture;
+  dispose(): void;
+}
+
+/** Subtle CR-style 2×2 checker with speckle — multiplied with the ground's vertex colours. */
+function grassTexture(): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const r = seeded(11);
+  for (let ty = 0; ty < 2; ty++)
+    for (let tx = 0; tx < 2; tx++) {
+      g.fillStyle = (tx + ty) % 2 ? "#ffffff" : "#f3f6ec";
+      g.fillRect(tx * 64, ty * 64, 64, 64);
+    }
+  for (let i = 0; i < 260; i++) {
+    const v = 200 + Math.floor(r() * 55);
+    g.fillStyle = `rgba(${v - 40},${v},${v - 70},${0.1 + r() * 0.14})`;
+    const x = r() * 128;
+    const y = r() * 128;
+    g.fillRect(x, y, 1 + r() * 2, 2 + r() * 3);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** Flowing water: soft bands and sparkle strokes, scrolled along x. */
+function waterTexture(): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 64;
+  const g = c.getContext("2d")!;
+  const grad = g.createLinearGradient(0, 0, 0, 64);
+  grad.addColorStop(0, "#3f8da1");
+  grad.addColorStop(0.5, "#2f7e95");
+  grad.addColorStop(1, "#3f8da1");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 64);
+  const r = seeded(5);
+  for (let i = 0; i < 70; i++) {
+    g.strokeStyle = `rgba(190,235,240,${0.18 + r() * 0.35})`;
+    g.lineWidth = 1 + r() * 1.5;
+    const x = r() * 256;
+    const y = 6 + r() * 52;
+    const w = 8 + r() * 26;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + w / 2, y - 2, x + w, y);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
 }
 
 function seeded(seed: number) {
@@ -41,7 +99,11 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
     colors.set([tmp.r, tmp.g, tmp.b], i * 3);
   }
   ground.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  const groundMesh = new THREE.Mesh(ground, material);
+  const grassTex = grassTexture();
+  grassTex.repeat.set(W / 2.4, L / 2.4);
+  const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: grassTex });
+  const groundMesh = new THREE.Mesh(ground, groundMat);
+  groundMesh.receiveShadow = true;
   group.add(groundMesh);
 
   // All static ground decals and bridges are merged into ONE vertex-coloured mesh (1 draw call).
@@ -67,11 +129,21 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
   for (const sx of [-1, 1]) flat(0.25, ARENA.halfLength * 2, PAL.grassDark, sx * (ARENA.halfWidth + 0.15), 0, 0.011);
 
   // River with banks.
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(W, ARENA.riverHalfDepth * 2).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: PAL.water }));
+  const waterTex = waterTexture();
+  waterTex.repeat.set(W / 7, 1);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(W, ARENA.riverHalfDepth * 2).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: waterTex }));
   water.position.y = 0.02;
+  water.receiveShadow = true;
   group.add(water);
   for (const sz of [-1, 1]) flat(W, 0.25, PAL.dirtDark, 0, sz * (ARENA.riverHalfDepth + 0.08), 0.021);
-  for (let i = 0; i < 6; i++) flat(1.2 + rand() * 2, 0.12, PAL.waterLight, -8 + rand() * 16, (rand() - 0.5) * 1.2, 0.022);
+  // Lane edges: slightly darker worn borders so the dirt roads read as roads.
+  for (const sgn of [-1, 1])
+    for (const lx of ARENA.laneX)
+      for (const ex of [-1, 1]) {
+        const z0 = sgn * (ARENA.riverHalfDepth + 0.1);
+        const z1 = sgn * (ARENA.outpost.z + 2.2);
+        flat(0.14, Math.abs(z1 - z0), PAL.dirtDark, lx + ex * 1.08, (z0 + z1) / 2, 0.0125);
+      }
 
   // Bridges (exactly two).
   for (const lx of ARENA.laneX) {
@@ -82,6 +154,8 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
   }
 
   const staticMesh = new THREE.Mesh(merge(staticParts), material);
+  staticMesh.receiveShadow = true;
+  staticMesh.castShadow = true;
   group.add(staticMesh);
 
   // Structures (team panels: own team blue, enemy red — relative to the local viewer).
@@ -92,6 +166,8 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
     const m = new THREE.Mesh(geo, material);
     m.position.set(s.x, 0, s.z);
     m.rotation.y = s.owner === 0 ? 0 : Math.PI; // panels face the river
+    m.castShadow = true;
+    m.receiveShadow = true;
     group.add(m);
     structures.set(s.id, m);
   }
@@ -102,15 +178,18 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
   const treePts: { x: number; z: number; s: number }[] = [];
   const rockPts: { x: number; z: number; s: number; r: number }[] = [];
   const outside = (x: number, z: number) => Math.abs(x) > ARENA.halfWidth + 0.8 || Math.abs(z) > ARENA.halfLength + 0.8;
-  for (let i = 0; i < 260 && treePts.length < 150; i++) {
-    const x = (rand() - 0.5) * 34;
-    const z = (rand() - 0.5) * 50;
+  for (let i = 0; i < 900 && treePts.length < 220; i++) {
+    const x = (rand() - 0.5) * 36;
+    const z = (rand() - 0.5) * 52;
     if (!outside(x, z) || Math.abs(z) < ARENA.riverHalfDepth + 0.6) continue;
-    treePts.push({ x, z, s: 0.8 + rand() * 0.6 });
+    // Denser, larger forest further from the arena edge (frames the battlefield like a diorama).
+    const far = Math.max(Math.abs(x) - ARENA.halfWidth, Math.abs(z) - ARENA.halfLength);
+    if (far < 1.6 && rand() < 0.45) continue;
+    treePts.push({ x, z, s: 0.75 + rand() * 0.55 + Math.min(0.5, far * 0.08) });
   }
   // Clustered rocks: river banks inside margins and edges.
-  for (let i = 0; i < 26; i++) {
-    const onBank = i < 12;
+  for (let i = 0; i < 44; i++) {
+    const onBank = i < 18;
     const x = onBank ? -8.5 + rand() * 17 : (rand() < 0.5 ? -1 : 1) * (ARENA.halfWidth + 0.6 + rand() * 4);
     const z = onBank ? (rand() < 0.5 ? -1 : 1) * (ARENA.riverHalfDepth + 0.35) : (rand() - 0.5) * 34;
     if (onBank && ARENA.laneX.some((lx) => Math.abs(x - lx) < ARENA.bridgeHalfWidth + 0.6)) continue;
@@ -130,7 +209,21 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
     mtx.compose(new THREE.Vector3(r.x, 0.05, r.z), q, new THREE.Vector3(r.s, r.s, r.s));
     rocks.setMatrixAt(i, mtx);
   });
+  trees.castShadow = true;
+  rocks.castShadow = true;
+  rocks.receiveShadow = true;
   group.add(trees, rocks);
 
-  return { group, structures, water };
+  return {
+    group,
+    structures,
+    water,
+    waterTex,
+    dispose() {
+      grassTex.dispose();
+      waterTex.dispose();
+      groundMat.dispose();
+      (water.material as THREE.Material).dispose();
+    },
+  };
 }

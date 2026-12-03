@@ -71,3 +71,8 @@ Commands: `npm run lint` (tsc -b), `npx vitest run` (unit 82 incl. 7 deck-model 
 - Captures (`docs/captures/ui/`): 360×640, 390×844, 430×932 for battle, mode sheet, private sheet, decks, decks library (scrolled to end), card detail, collection, shop; desktop 1280×800 battle + decks; lobby 390×844. Automated check: no horizontal overflow in shell content or sheets at the three sizes.
 - Accessibility: native `<dialog>` sheets (focus trap, Escape, focus return), labelled icon buttons, aria-current on tabs, aria-pressed / radio semantics, visible focus outline, reduced-motion disables transitions/animations. Not yet: screen-reader pass with VoiceOver/TalkBack.
 - **Not done:** real iOS/Android device check of the new menus (safe areas verified only via CSS env() and emulation), keyboard-on-screen resize on a real phone, performance on device. Portrait art is temporary.
+
+## 2026-12-03 — Step 1 polish
+- typecheck ✓, unit/net 111/111 ✓, e2e 17/18 in parallel; multiplayer two-client test passes alone (known parallel-load flake).
+- Captures: docs/captures/v01_bench_390x844.png, docs/captures/fx_bench_390x844.png.
+- To verify on device: https://w4sser.github.io/warline/?bench=v01&perf (report fps).

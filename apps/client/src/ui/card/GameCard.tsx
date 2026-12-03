@@ -28,9 +28,11 @@ type Props = {
   rarity?: Rarity;
   lockedLabel?: string;
   testId?: string;
+  /** Render as a non-interactive visual (the parent element owns input and the accessible name). */
+  presentational?: boolean;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">;
 
-export function GameCard({ cardId, variant, state = {}, rarity, lockedLabel, testId, ...rest }: Props) {
+export function GameCard({ cardId, variant, state = {}, rarity, lockedLabel, testId, presentational, ...rest }: Props) {
   const card = getCard(cardId);
   const cost = CARD_BALANCE[cardId]?.supply;
   const [failed, setFailed] = useState(false);
@@ -76,6 +78,13 @@ export function GameCard({ cardId, variant, state = {}, rarity, lockedLabel, tes
     </>
   );
   const cls = `gc gc--${variant}${state.selected ? " is-selected" : ""}${state.locked ? " is-locked" : ""}${state.inDeck ? " is-indeck" : ""}${state.affordable === false ? " is-poor" : ""}`;
+  if (presentational) {
+    return (
+      <div className={cls} data-rarity={rarity ?? "base"} aria-hidden="true">
+        {body}
+      </div>
+    );
+  }
   if (!interactive) {
     return (
       <div className={cls} data-rarity={rarity ?? "base"} data-card={cardId} role="img" aria-label={`Next: ${card.name}, ${cost} Supply`} data-testid={testId}>

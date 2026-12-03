@@ -258,35 +258,93 @@ export function mineToken(): THREE.BufferGeometry {
   return merge([cyl(0.22, 0.26, 0.1, PAL.oliveDark, 10, -0.35, 0.05, 0.2), cyl(0.22, 0.26, 0.1, PAL.oliveDark, 10, 0.35, 0.05, -0.15), cyl(0.22, 0.26, 0.1, PAL.oliveDark, 10, 0.0, 0.05, -0.45)]);
 }
 
+/** A row/ring of chunky sandbags (two staggered courses). */
+function sandbags(points: [number, number][], y = 0): Part[] {
+  const out: Part[] = [];
+  points.forEach(([x, z], k) => {
+    out.push(sphere(0.2, PAL.khaki, x, y + 0.1, z, 1.25, 0.55, 0.85));
+    if (k % 2 === 0) out.push(sphere(0.19, 0x9a8f62, x + 0.1, y + 0.27, z, 1.2, 0.5, 0.8));
+  });
+  return out;
+}
+const arc = (r: number, a0: number, a1: number, n: number, cx = 0, cz = 0): [number, number][] =>
+  Array.from({ length: n }, (_, i) => {
+    const a = a0 + ((a1 - a0) * i) / Math.max(1, n - 1);
+    return [cx + Math.cos(a) * r, cz + Math.sin(a) * r];
+  });
+
+/** Team emblem plate: framed panel + a light chevron (ownership overlay, not national insignia). */
+function emblem(team: number, w: number, h: number, x: number, y: number, z: number): Part[] {
+  const chev = new THREE.Shape();
+  const cw = w * 0.32;
+  chev.moveTo(-cw, h * 0.14);
+  chev.lineTo(0, -h * 0.12);
+  chev.lineTo(cw, h * 0.14);
+  chev.lineTo(cw, h * 0.02);
+  chev.lineTo(0, -h * 0.26);
+  chev.lineTo(-cw, h * 0.02);
+  chev.closePath();
+  const cg = new THREE.ShapeGeometry(chev).translate(x, y + h * 0.05, z + 0.055);
+  const cg2 = new THREE.ShapeGeometry(chev).translate(x, y + h * 0.27, z + 0.055);
+  return [box(w + 0.1, h + 0.1, 0.06, PAL.concreteDark, x, y, z - 0.01), box(w, h, 0.08, team, x, y, z), colorize(cg, 0xf2efe4), colorize(cg2, 0xf2efe4)];
+}
+
 export function hq(team: number): THREE.BufferGeometry {
   const P = PAL;
   return merge([
-    box(3.6, 0.5, 3.6, P.concreteDark, 0, 0.25, 0),
-    box(3.0, 1.1, 3.0, P.concrete, 0, 1.05, 0),
-    box(2.2, 0.7, 2.0, P.concreteLight, 0, 1.95, -0.2),
-    box(1.3, 0.9, 0.08, team, 0, 1.15, 1.54), // team panel (ownership overlay, not national insignia)
-    box(0.25, 0.9, 0.5, team, -1.55, 1.15, 0.9),
-    box(0.25, 0.9, 0.5, team, 1.55, 1.15, 0.9),
-    box(0.25, 0.9, 0.5, team, -1.55, 1.15, -0.9),
-    box(0.25, 0.9, 0.5, team, 1.55, 1.15, -0.9),
-    cyl(0.05, 0.05, 1.4, P.metal, 5, 0.8, 2.9, -0.6),
-    cyl(0.05, 0.05, 1.0, P.metal, 5, -0.7, 2.7, -0.7),
-    sphere(0.45, P.concreteLight, -0.4, 2.55, 0.2, 1, 0.35, 1), // dish
-    box(1.1, 0.4, 0.3, P.woodDark, 0, 0.2, 2.0), // supply crates / steps
-    box(0.5, 0.06, 0.5, 0xf2d98a, -0.8, 1.6, 1.52), // lit windows
-    box(0.5, 0.06, 0.5, 0xf2d98a, 0.8, 1.6, 1.52),
+    // Plinth and stepped main block with sloped front armour.
+    box(3.8, 0.35, 3.8, P.concreteDark, 0, 0.18, 0),
+    box(3.3, 0.9, 3.1, P.concrete, 0, 0.8, -0.1),
+    wedge(3.3, 0.9, 0.35, 0.55, P.concreteLight, 0, 0.35, 1.72),
+    box(2.4, 0.7, 2.0, P.concreteLight, 0, 1.6, -0.35),
+    box(1.4, 0.3, 1.2, P.concrete, 0.3, 2.1, -0.45),
+    // Team-coloured corner bastions (readable ownership from the top-down camera).
+    box(0.7, 1.15, 0.7, team, -1.55, 0.72, 1.2),
+    box(0.7, 1.15, 0.7, team, 1.55, 0.72, 1.2),
+    box(0.7, 0.9, 0.7, team, -1.55, 0.6, -1.4),
+    box(0.7, 0.9, 0.7, team, 1.55, 0.6, -1.4),
+    box(0.74, 0.1, 0.74, P.concreteDark, -1.55, 1.33, 1.2),
+    box(0.74, 0.1, 0.74, P.concreteDark, 1.55, 1.33, 1.2),
+    ...emblem(team, 1.1, 0.75, 0, 0.95, 1.5),
+    // Radar dish on a mast, antennas.
+    cyl(0.07, 0.09, 0.8, P.metal, 6, -0.6, 2.35, -0.6),
+    sphere(0.5, P.concreteLight, -0.6, 2.85, -0.55, 1, 0.32, 1),
+    cyl(0.03, 0.03, 1.6, P.metal, 5, 0.9, 2.75, -0.8),
+    cyl(0.03, 0.03, 1.1, P.metal, 5, 1.15, 2.5, -0.4),
+    // Lit windows + entrance steps + supply crates.
+    box(0.5, 0.12, 0.06, 0xf2d98a, -0.75, 1.2, 1.36),
+    box(0.5, 0.12, 0.06, 0xf2d98a, 0.75, 1.2, 1.36),
+    box(1.1, 0.12, 0.5, P.concreteDark, 0, 0.06, 2.15),
+    box(0.45, 0.32, 0.4, P.woodDark, -1.2, 0.16, 2.05),
+    box(0.4, 0.28, 0.35, P.wood, -1.6, 0.14, 2.15),
+    ...sandbags(arc(0.75, Math.PI * 0.15, Math.PI * 0.85, 6, 1.3, 1.95)),
   ]);
 }
 
 export function outpost(team: number): THREE.BufferGeometry {
   const P = PAL;
   return merge([
-    box(2.3, 0.4, 2.3, P.concreteDark, 0, 0.2, 0),
-    box(1.8, 0.9, 1.8, P.concrete, 0, 0.85, 0),
-    box(1.0, 0.45, 1.0, P.concreteLight, 0, 1.5, -0.1),
-    box(0.9, 0.7, 0.08, team, 0, 0.85, 0.94),
-    cyl(0.04, 0.04, 1.3, P.metal, 5, 0.6, 2.2, -0.4),
-    box(0.9, 0.3, 0.35, P.woodDark, 0, 0.15, 1.35),
+    box(2.4, 0.3, 2.4, P.concreteDark, 0, 0.15, 0),
+    // Sloped-wall pillbox body.
+    box(1.9, 0.7, 1.9, P.concrete, 0, 0.65, 0),
+    wedge(1.9, 0.7, 0.2, 0.35, P.concreteLight, 0, 0.3, 1.12),
+    box(1.5, 0.12, 1.5, P.concreteDark, 0, 1.06, 0),
+    // Team-coloured roof trim: ownership readable from the top-down camera.
+    box(1.62, 0.1, 0.2, team, 0, 1.08, 0.72),
+    box(1.62, 0.1, 0.2, team, 0, 1.08, -0.72),
+    box(0.2, 0.1, 1.24, team, 0.72, 1.08, 0),
+    box(0.2, 0.1, 1.24, team, -0.72, 1.08, 0),
+    // Rotating-gun turret silhouette (static) with barrel toward the river.
+    cyl(0.48, 0.55, 0.42, P.concreteLight, 8, 0, 1.33, -0.05),
+    box(0.16, 0.16, 0.95, P.metal, 0, 1.38, 0.55),
+    box(0.5, 0.18, 0.2, P.concrete, 0, 1.6, -0.1),
+    // Firing slit, team emblem, antenna, sandbags and crates.
+    box(1.0, 0.12, 0.05, 0x1f2224, 0, 0.82, 0.96),
+    ...emblem(team, 0.7, 0.42, 0, 0.5, 1.0),
+    cyl(0.025, 0.025, 1.4, P.metal, 5, 0.65, 1.75, -0.55),
+    box(0.35, 0.25, 0.3, P.woodDark, -0.85, 0.12, 1.4),
+    ...sandbags(arc(1.45, Math.PI * 0.62, Math.PI * 0.95, 4)),
+    ...sandbags(arc(1.45, Math.PI * 0.05, Math.PI * 0.38, 4)),
   ]);
 }
 

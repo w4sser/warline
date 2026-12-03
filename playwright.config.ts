@@ -26,7 +26,7 @@ export default defineConfig({
   webServer: [
     {
       // Short regulation/overtime so a full bot match + rematch fits in a browser test.
-      command: `PORT=${SERVER_PORT} HOST=127.0.0.1 WARLINE_TEST_HOOKS='{"regulationTicks":400,"overtimeTicks":100,"botReactionTicks":10}' npx tsx apps/server/src/main.ts`,
+      command: `PORT=${SERVER_PORT} HOST=127.0.0.1 WARLINE_TEST_HOOKS='{"regulationTicks":700,"overtimeTicks":100,"botReactionTicks":10}' npx tsx apps/server/src/main.ts`,
       url: `http://127.0.0.1:${SERVER_PORT}/health`,
       reuseExistingServer: false,
       timeout: 30_000,

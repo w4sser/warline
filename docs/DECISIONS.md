@@ -63,3 +63,8 @@
 | 2026-12-03 | **Fix:** codex entries corrected to the content/GDD identities — Rifle Section = United Kingdom / WWI (SMLE), Anti-armor Section = France / modern (weapon not yet defined), Artillery Barrage = generic effect. The previous Ak 5 / Carl-Gustaf / FH77 entries were my error | Handoff: no invented history | — |
 | 2026-12-03 | **Open conflict (owner to decide):** the handoff says all MVP cards are freely available for experimentation; the repo has the owner-approved local unlock track (2026-12-03 morning). Kept as is, shown honestly (locked chip with points, reason on Battle home, playtest unlock in Settings) | Preserve existing functionality; flag, don't silently remove | remove unlocks |
 | 2026-12-03 | **Data difference vs handoff tables:** content has 13 cards (Artillery Barrage added by owner) and changed presets — Combined Arms has Barrage instead of Strf 9040, Counter & Tempo has Barrage instead of Willys Jeep; bal-0.7.0 costs match the brief table for the 12 GDD cards. UI reads content, never the brief table | Runtime binds to versioned content | — |
+
+## 2026-12-03 — Gameplay polish step 1
+- Owner asked for step 1 (code-only polish) before art direction/models. Done without new assets; no gameplay/sim changes.
+- Shadows on by default with automatic downgrade; `?hq` forces full quality.
+- E2E test hook regulation raised 400 → 700 ticks so the two-client test can deploy under slow software rendering (test-only).

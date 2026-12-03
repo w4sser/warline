@@ -8,6 +8,7 @@ import { buildArena, type ArenaHandles } from "./arena.ts";
 import { UNIT_MODELS, chevron, rotorDisc, teamRing } from "./models.ts";
 import { TEAM_COLOR } from "./palette.ts";
 import { FrameStats } from "./perf.ts";
+import { ParticleFx } from "./fx.ts";
 
 export interface RenderEntity {
   id: number;
@@ -56,6 +57,19 @@ interface UnitVisual {
   bornAt: number;
   rx: number;
   rz: number;
+  /** Presentation-only feel timers. */
+  hitAt: number;
+  recoilAt: number;
+  lastDust: number;
+  lastSmoke: number;
+  px: number;
+  pz: number;
+}
+
+interface Wreck {
+  mesh: THREE.Mesh;
+  t0: number;
+  lastSmoke: number;
 }
 
 export interface ViewLayout {
@@ -80,6 +94,17 @@ export class GameView {
   readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
   readonly stats = new FrameStats();
   private readonly material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  /** Brief white hit flash (presentation feedback on damage). */
+  private readonly flashMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0xffffff, emissiveIntensity: 0.55 });
+  /** Burnt-out wrecks left briefly where a unit was destroyed. */
+  private readonly wreckMaterial = new THREE.MeshLambertMaterial({ color: 0x2f2d2a, flatShading: true });
+  private readonly sun = new THREE.DirectionalLight(0xffe8c4, 3.0);
+  private pfx: ParticleFx;
+  private wrecks: Wreck[] = [];
+  private destroyedIds = new Set<number>();
+  private lastRemoved = new Map<number, { geo: THREE.BufferGeometry; x: number; z: number; h: number; y: number; t: number; cardId: string }>();
+  private lastFrame = 0;
+  private clearing = false;
   private arena: ArenaHandles | null = null;
   private units = new Map<number, UnitVisual>();
   private structureHp = new Map<string, { hp: number; max: number }>();
@@ -144,15 +169,33 @@ export class GameView {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.pixelRatioCap ?? 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.scene.background = new THREE.Color(0x6f8a4c);
+    // Neutral tone mapping keeps the stylised saturation while taming highlights.
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.scene.background = new THREE.Color(0x4f6b38);
     if (opts.layout) this.layout = opts.layout;
     this.localSlot = opts.localSlot;
 
-    // One warm key light + cool ambient fill; no shadow maps (blob shadows instead).
-    this.scene.add(new THREE.HemisphereLight(0xeef3f7, 0x7a8a5e, 2.4));
-    const sun = new THREE.DirectionalLight(0xfff0d2, 2.6);
-    sun.position.set(-5, 14, -7);
-    this.scene.add(sun);
+    // Warm low-ish key light with real soft shadows + cool sky / green bounce fill (V01 look).
+    this.scene.add(new THREE.HemisphereLight(0xdfeefb, 0x6d7d4a, 1.9));
+    const sun = this.sun;
+    sun.castShadow = true;
+    const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+    sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
+    const sc = sun.shadow.camera;
+    sc.left = -15;
+    sc.right = 15;
+    sc.top = 22;
+    sc.bottom = -22;
+    sc.near = 1;
+    sc.far = 70;
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.radius = 3;
+    this.scene.add(sun, sun.target);
+    this.pfx = new ParticleFx(this.scene);
 
     const barGeo = new THREE.PlaneGeometry(1, 1);
     this.bars = {
@@ -170,7 +213,7 @@ export class GameView {
     this.bars.fill.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BARS * 3), 3);
 
     const shadowGeo = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
-    this.shadows = new THREE.InstancedMesh(shadowGeo, new THREE.MeshBasicMaterial({ color: 0x1d2414, transparent: true, opacity: 0.3, depthWrite: false }), MAX_SHADOWS);
+    this.shadows = new THREE.InstancedMesh(shadowGeo, new THREE.MeshBasicMaterial({ color: 0x1d2414, transparent: true, opacity: 0.22, depthWrite: false }), MAX_SHADOWS);
     this.shadows.frustumCulled = false;
     this.shadows.count = 0;
     this.shadows.renderOrder = 1;
@@ -227,6 +270,7 @@ export class GameView {
 
   private rebuildArena() {
     if (this.arena) {
+      this.arena.dispose();
       this.scene.remove(this.arena.group);
       this.arena.group.traverse((o) => {
         const m = o as THREE.Mesh;
@@ -258,6 +302,11 @@ export class GameView {
     this.camera.up.set(0, 1, 0);
     this.camera.lookAt(0, 0, 0);
     this.camera.updateProjectionMatrix();
+    // The sun is placed relative to the viewer so both players see identical lighting
+    // (upper-left key, shadows falling toward lower-right on screen).
+    this.sun.position.set(-back * 9, 22, -back * 12);
+    this.sun.target.position.set(0, 0, 0);
+    this.sun.target.updateMatrixWorld();
   }
 
   /** Pointer -> canonical arena coordinates (camera is rotated per slot, coordinates never are). */
@@ -299,8 +348,10 @@ export class GameView {
       this.spawnPuff(e.x, e.z, this.teamColor(e.owner));
     }
     const prevState = u.data.state;
+    if (e.hp < u.data.hp) u.hitAt = now;
     if (e.shotTick && e.shotTick !== u.data.shotTick && e.aimX !== undefined && e.aimZ !== undefined) {
-      const heavy = e.cardId === "antiarmor" || e.cardId === "strv121";
+      const heavy = e.cardId === "antiarmor" || e.cardId === "strv121" || e.cardId === "strf9040";
+      u.recoilAt = now;
       this.spawnShot(u.rx, (UNIT_MODELS[e.cardId]?.altitude ?? 0) + 0.6, u.rz, e.aimX, e.aimZ!, heavy ? 0.12 : 0.06, heavy ? 0xffd27a : 0xfff1b0);
     }
     u.data = { ...e };
@@ -314,9 +365,44 @@ export class GameView {
     if (prevState !== e.state) this.restyleUnit(u);
   }
 
+  /** A `destroyed` event for this unit: explode + leave a wreck (whether removal came first or not). */
+  markDestroyed(id: number, x: number, z: number, cardId: string) {
+    const big = cardId === "strv121" || cardId === "hind" || cardId === "gepard" || cardId === "strf9040";
+    this.pfx.explosion(x, z, big ? 1.3 : 0.9);
+    const gone = this.lastRemoved.get(id);
+    if (gone) {
+      this.addWreck(gone.geo, gone.x, gone.z, gone.h, gone.y, gone.cardId);
+      this.lastRemoved.delete(id);
+    } else if (this.units.has(id)) this.destroyedIds.add(id);
+  }
+
+  private addWreck(geo: THREE.BufferGeometry, x: number, z: number, h: number, y: number, cardId: string) {
+    const card = getCard(cardId);
+    if (!card || (card.kind !== "ground" && card.kind !== "helicopter" && card.kind !== "emplacement")) return;
+    if (card.unitClass === "infantry") return; // infantry leaves no wreck, just smoke
+    if (this.wrecks.length >= 12) this.removeWreck(this.wrecks[0]!);
+    const mesh = new THREE.Mesh(geo, this.wreckMaterial);
+    mesh.position.set(x, card.kind === "helicopter" ? 0.05 : Math.min(y, 0.02), z);
+    mesh.rotation.set(card.kind === "helicopter" ? 0.25 : 0, h + (card.kind === "helicopter" ? 0.6 : 0), card.kind === "helicopter" ? 0.3 : 0);
+    mesh.scale.set(1, card.kind === "helicopter" ? 0.6 : 0.85, 1);
+    mesh.castShadow = true;
+    this.scene.add(mesh);
+    this.wrecks.push({ mesh, t0: performance.now(), lastSmoke: 0 });
+  }
+
+  private removeWreck(w: Wreck) {
+    this.scene.remove(w.mesh);
+    this.wrecks.splice(this.wrecks.indexOf(w), 1);
+  }
+
   removeEntity(id: number) {
     const u = this.units.get(id);
     if (!u) return;
+    if (u.body && !this.clearing) {
+      const geo = this.geometryFor(u.data.cardId);
+      if (this.destroyedIds.delete(id)) this.addWreck(geo, u.rx, u.rz, u.body.rotation.y, u.body.position.y, u.data.cardId);
+      else this.lastRemoved.set(id, { geo, x: u.rx, z: u.rz, h: u.body.rotation.y, y: u.body.position.y, t: performance.now(), cardId: u.data.cardId });
+    }
     this.removeEntityExtras(u);
     for (const extra of [u.zone, u.route]) {
       if (!extra) continue;
@@ -333,7 +419,12 @@ export class GameView {
   }
 
   clearEntities() {
+    this.clearing = true;
     for (const id of [...this.units.keys()]) this.removeEntity(id);
+    for (const w of [...this.wrecks]) this.removeWreck(w);
+    this.lastRemoved.clear();
+    this.destroyedIds.clear();
+    this.clearing = false;
   }
 
   setStructureHp(id: string, hp: number, max: number, shotTick = 0, aimX = 0, aimZ = 0) {
@@ -395,38 +486,17 @@ export class GameView {
       (tr.mesh.material as THREE.MeshBasicMaterial).color.setHex(color);
       tr.dur = 110;
     }
-    const fl = this.acquireFx("flash");
-    if (fl) {
-      fl.mesh.position.set(x, y, z);
-      fl.mesh.scale.setScalar(0.22);
-      (fl.mesh.material as THREE.MeshBasicMaterial).color.setHex(0xfff0a0);
-      fl.dur = 80;
-    }
-    const hit = this.acquireFx("flash");
-    if (hit) {
-      hit.mesh.position.set(tx, 0.5, tz);
-      hit.mesh.scale.setScalar(0.16);
-      (hit.mesh.material as THREE.MeshBasicMaterial).color.setHex(0xffb060);
-      hit.dur = 120;
-    }
+    // Muzzle flash (bigger for heavy guns) and a small impact flash + puff at the target.
+    const heavy = width >= 0.1;
+    this.pfx.flash(x, y, z, heavy ? 0.9 : 0.5, 0xffe08a, heavy ? 100 : 70);
+    this.pfx.flash(tx, 0.45, tz, heavy ? 0.7 : 0.35, 0xffb060, 110);
+    if (heavy) this.pfx.smoke(x, y, z, 0.5, 0xe2ded6, 600, 0.4);
+    if (heavy) this.pfx.dust(tx, tz, 0.6, 0x9b8f78);
   }
 
   /** Compact destruction burst: orange flash then a grey smoke puff. */
   spawnBoom(x: number, z: number, size = 1) {
-    const b = this.acquireFx("boom");
-    if (b) {
-      b.mesh.position.set(x, 0.4, z);
-      b.mesh.scale.setScalar(0.3 * size);
-      (b.mesh.material as THREE.MeshBasicMaterial).color.setHex(0xff9a3c);
-      b.dur = 260;
-    }
-    const s = this.acquireFx("smoke");
-    if (s) {
-      s.mesh.position.set(x, 0.5, z);
-      s.mesh.scale.setScalar(0.4 * size);
-      (s.mesh.material as THREE.MeshBasicMaterial).color.setHex(0x5b5e57);
-      s.dur = 900;
-    }
+    this.pfx.explosion(x, z, size);
   }
 
   /** Deployment-area overlay while placing a card (own band, enemy band, forward lanes). */
@@ -484,12 +554,15 @@ export class GameView {
     let body: THREE.Mesh | null = null;
     if (card && card.kind !== "effect") {
       body = new THREE.Mesh(this.geometryFor(e.cardId), this.material);
+      body.castShadow = true;
+      body.receiveShadow = card.kind === "emplacement";
       root.add(body);
     }
     let rotor: THREE.Mesh | null = null;
     if (spec?.rotor && body) {
       const k = spec.scale ?? 1;
       rotor = new THREE.Mesh(rotorDisc(spec.rotor.radius * k), this.material);
+      rotor.castShadow = true;
       rotor.userData.ownGeometry = true;
       rotor.position.set(0, spec.rotor.y * k, spec.rotor.z * k);
       body.add(rotor);
@@ -522,7 +595,7 @@ export class GameView {
     }
     this.scene.add(root);
     root.position.set(e.x, spec?.altitude ?? 0, e.z);
-    const u: UnitVisual = { data: { ...e }, samples: [{ t: now, x: e.x, z: e.z, h: e.heading }], root, body, rotor, ring, marker, zone, route: null, altitude: spec?.altitude ?? 0, footprint, bornAt: now, rx: e.x, rz: e.z };
+    const u: UnitVisual = { data: { ...e }, samples: [{ t: now, x: e.x, z: e.z, h: e.heading }], root, body, rotor, ring, marker, zone, route: null, altitude: spec?.altitude ?? 0, footprint, bornAt: now, rx: e.x, rz: e.z, hitAt: 0, recoilAt: 0, lastDust: 0, lastSmoke: 0, px: e.x, pz: e.z };
     if (zone) {
       // Zone lives in world space independent of the unit transform.
       root.userData.zone = zone;
@@ -668,6 +741,8 @@ export class GameView {
 
   private frame(t: number) {
     const now = performance.now();
+    const dt = Math.min(0.05, this.lastFrame ? (now - this.lastFrame) / 1000 : 0.016);
+    this.lastFrame = now;
     const renderT = now - INTERP_DELAY_MS;
     const camQ = this.camera.quaternion;
     let bars = 0;
@@ -705,9 +780,44 @@ export class GameView {
       if (card?.kind === "helicopter") y += Math.sin(now / 420 + u.data.id) * 0.08;
       u.root.position.set(u.rx, 0, u.rz);
       if (u.body) {
-        u.body.position.y = y;
+        // Deploy: drop in with a small overshoot, plus a dust ring on landing.
+        const age = now - u.bornAt;
+        const isGroundish = card?.kind === "ground" || card?.kind === "emplacement" || card?.kind === "mine";
+        let drop = 0;
+        let sq = 1;
+        if (isGroundish && age < 320) {
+          const k = age / 320;
+          drop = (1 - k) * (1 - k) * 1.6;
+          sq = k > 0.8 ? 1 - Math.sin(((k - 0.8) / 0.2) * Math.PI) * 0.12 : 1;
+          if (age > 250 && age - dt * 1000 <= 250) for (let i = 0; i < 4; i++) this.pfx.dust(u.rx + Math.cos(i * 1.57) * u.footprint * 0.7, u.rz + Math.sin(i * 1.57) * u.footprint * 0.7, 0.6);
+        }
+        u.body.position.y = y + drop;
+        u.body.scale.set(1, sq, 1);
         u.body.rotation.y = h;
+        // Recoil: a short kick backwards along the hull when the unit fires.
+        const rk = (now - u.recoilAt) / 160;
+        if (rk < 1 && card?.kind === "ground") {
+          const kick = 0.14 * (1 - rk);
+          u.body.position.x = -Math.sin(h) * kick;
+          u.body.position.z = -Math.cos(h) * kick;
+        } else {
+          u.body.position.x = 0;
+          u.body.position.z = 0;
+        }
         if (card?.kind === "helicopter") u.body.rotation.z = Math.sin(now / 900 + u.data.id) * 0.04;
+        u.body.material = now - u.hitAt < 90 ? this.flashMaterial : this.material;
+        // Vehicles kick up dust when moving; badly damaged ones trail smoke.
+        const moved = Math.hypot(u.rx - u.px, u.rz - u.pz);
+        u.px = u.rx;
+        u.pz = u.rz;
+        if (card?.kind === "ground" && card.unitClass !== "infantry" && moved > 0.004 && now - u.lastDust > 140) {
+          u.lastDust = now;
+          this.pfx.dust(u.rx - Math.sin(h) * u.footprint * 0.8, u.rz - Math.cos(h) * u.footprint * 0.8, 0.45);
+        }
+        if ((card?.kind === "ground" || card?.kind === "helicopter") && card.unitClass !== "infantry" && u.data.maxHp > 1 && u.data.hp / u.data.maxHp < 0.35 && now - u.lastSmoke > 380) {
+          u.lastSmoke = now;
+          this.pfx.smoke(u.rx, y + 0.7, u.rz, 0.5, 0x3e3c39, 1100, 0.8);
+        }
       }
       if (u.rotor) u.rotor.rotation.y = now / 45;
       // Ownership chevron at the left end of the health bar, facing the camera (shape + colour cue).
@@ -721,8 +831,8 @@ export class GameView {
         (u.zone.material as THREE.MeshBasicMaterial).opacity = u.data.state === "warning" ? pulse : 0.5;
       }
       const flying = card?.kind === "sortie" ? u.data.state === "pass" || u.data.state === "exit" : true;
-      if (u.body && flying && card?.kind !== "effect") {
-        // Air units cast a small separate grounding shadow.
+      if (u.body && flying && card?.kind !== "effect" && u.altitude > 0) {
+        // Air units keep a soft grounding blob in addition to the real shadow (readability).
         pushShadow(u.rx + (u.altitude > 0 ? 0.6 : 0), u.rz + (u.altitude > 0 ? 0.4 : 0), u.footprint * (u.altitude > 0 ? 0.75 : 1.05), 1);
       }
       if (u.body && u.data.maxHp > 1 && card?.kind !== "mine" && (card?.kind !== "sortie" || u.data.state === "pass")) {
@@ -774,12 +884,65 @@ export class GameView {
       } else mat.opacity = 1 - k;
     }
     for (const m of this.pending.values()) m.scale.setScalar(0.9 + 0.15 * Math.sin(now / 90));
+    // Wrecks smoulder, then sink away; old removal records expire.
+    for (const w of [...this.wrecks]) {
+      const age = now - w.t0;
+      if (age < 3200 && now - w.lastSmoke > 420) {
+        w.lastSmoke = now;
+        this.pfx.smoke(w.mesh.position.x, 0.6, w.mesh.position.z, 0.75, 0x55524d, 1500, 0.7);
+      }
+      if (age > 5000) w.mesh.position.y -= dt * 0.6;
+      if (age > 6500) this.removeWreck(w);
+    }
+    for (const [id, r] of this.lastRemoved) if (now - r.t > 1500) this.lastRemoved.delete(id);
+    if (this.arena) this.arena.waterTex.offset.x = (now / 1000) * 0.06;
+    this.pfx.update(now, dt);
     if (this.preview.visible) this.previewRing.rotation.y = now / 800;
     void this.estServerTick;
 
+    this.adaptQuality(now, dt);
     if (!this.contextLost) this.renderer.render(this.scene, this.camera);
     const info = this.renderer.info.render;
     this.stats.record(t, info.calls, info.triangles);
+  }
+
+  /**
+   * Presentation quality guard: if frames stay slow (>28 ms avg over ~3 s), step down soft shadows →
+   * hard shadows at half resolution → no shadow map (blob shadows remain). Never affects gameplay.
+   */
+  private qualityLevel = 0;
+  private slowSince = 0;
+  private frameAvg = 16;
+  /** `?hq` locks full quality (visual review captures on slow software GPUs). */
+  private readonly lockQuality = typeof location !== "undefined" && new URLSearchParams(location.search).has("hq");
+  private adaptQuality(now: number, dt: number) {
+    if (this.lockQuality) return;
+    this.frameAvg = this.frameAvg * 0.95 + dt * 1000 * 0.05;
+    if (this.frameAvg < 28 || this.qualityLevel >= 2) {
+      this.slowSince = 0;
+      return;
+    }
+    if (!this.slowSince) this.slowSince = now;
+    if (now - this.slowSince < 3000) return;
+    this.slowSince = 0;
+    this.qualityLevel++;
+    if (this.qualityLevel === 1) {
+      this.renderer.shadowMap.type = THREE.BasicShadowMap;
+      this.sun.shadow.mapSize.set(1024, 1024);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+    } else {
+      this.renderer.shadowMap.enabled = false;
+      this.sun.castShadow = false;
+    }
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (m) m.needsUpdate = true;
+    });
+  }
+
+  get quality() {
+    return ["soft-shadows", "hard-shadows", "no-shadows"][this.qualityLevel]!;
   }
 
   dispose() {
@@ -796,6 +959,10 @@ export class GameView {
       else mat?.dispose();
     });
     for (const g of this.geoCache.values()) g.dispose();
+    this.pfx.dispose();
+    this.arena?.dispose();
+    this.flashMaterial.dispose();
+    this.wreckMaterial.dispose();
     this.renderer.dispose();
   }
 }

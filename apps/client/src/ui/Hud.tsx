@@ -1,6 +1,7 @@
 import { CARD_BALANCE, getCard } from "@warline/content";
-import { cardArt } from "../game/cardArt.ts";
 import type { PointerEvent as RPointerEvent } from "react";
+import { GameCard } from "./card/GameCard.tsx";
+import { Icon } from "./kit/components.tsx";
 
 export interface HudProps {
   ownName: string;
@@ -16,18 +17,20 @@ export interface HudProps {
   onCardPointerDown?: (e: RPointerEvent<HTMLDivElement>, cardId: string) => void;
 }
 
-const CAT: Record<string, string> = { offensive: "OFF", defensive: "DEF", boost: "BOOST", strike: "STRIKE" };
-
-export function CardView({ cardId, poor, selected, onPointerDown }: { cardId: string; poor?: boolean; selected?: boolean; onPointerDown?: (e: RPointerEvent<HTMLDivElement>) => void }) {
+/** Hand / next card: the shared GameCard visual inside the HUD's input wrapper (drag contract unchanged). */
+export function CardView({ cardId, poor, selected, next, onPointerDown }: { cardId: string; poor?: boolean; selected?: boolean; next?: boolean; onPointerDown?: (e: RPointerEvent<HTMLDivElement>) => void }) {
   const c = getCard(cardId);
   const cost = CARD_BALANCE[cardId]?.supply ?? 0;
   return (
-    <div className={`card${poor ? " poor" : ""}${selected ? " sel" : ""}`} data-card={cardId} data-cat={c?.category} onPointerDown={onPointerDown} role="button" aria-label={`${c?.name} cost ${cost}`}>
-      <img src={cardArt(cardId)} alt="" draggable={false} />
-      <i className="shine" />
-      <span className="cat">{c ? CAT[c.category] : ""}</span>
-      <span className="nm">{c?.name}</span>
-      <span className="cost">{cost}</span>
+    <div
+      className={`card hcard${poor ? " poor" : ""}${selected ? " sel" : ""}`}
+      data-card={cardId}
+      data-cat={c?.category}
+      onPointerDown={onPointerDown}
+      role={next ? "img" : "button"}
+      aria-label={`${next ? "Next: " : ""}${c?.name}, ${cost} Supply${poor ? ", not enough Supply" : ""}`}
+    >
+      <GameCard cardId={cardId} variant={next ? "next" : "hand"} state={{ selected, affordable: !poor }} presentational />
     </div>
   );
 }
@@ -37,7 +40,7 @@ export function Hud(p: HudProps) {
     <>
       <div className="hud-top">
         <div className="side">
-          <i className="own-mark blue" aria-label="your side" />
+          <Icon name="hud/friendly" className="tm f" />
           <span className="n">{p.ownName}</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
@@ -51,13 +54,13 @@ export function Hud(p: HudProps) {
         </div>
         <div className="side right">
           <span className="n">{p.enemyName}</span>
-          <i className="own-mark red" aria-label="enemy side" />
+          <Icon name="hud/enemy" className="tm e" />
         </div>
       </div>
       <div className="hud-bottom">
         <div className="next">
           NEXT
-          {p.next && <CardView cardId={p.next} poor={false} />}
+          {p.next && <CardView cardId={p.next} next />}
         </div>
         <div className="hand" data-testid="hand">
           {p.hand.map((id, i) => (
@@ -65,6 +68,7 @@ export function Hud(p: HudProps) {
           ))}
         </div>
         <div className="supply" data-testid="supply">
+          <Icon name="icons/supply" className="sglyph" />
           <span>SUPPLY</span>
           <span className="val">
             {p.supply}/10

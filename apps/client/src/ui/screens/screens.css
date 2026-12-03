@@ -82,3 +82,41 @@
 .pair-fb .ui-ico { width: 28px; height: 28px; }
 .team-f { color: var(--ui-friendly); }
 .team-e { color: var(--ui-enemy); }
+
+/* ---------- Battle HUD v2 (UI kit language; geometry contract unchanged: top 8 %, bottom 19 %) ---------- */
+.hud-top { background: linear-gradient(180deg, rgba(15, 20, 23, 0.96), rgba(22, 29, 33, 0.88)); border-bottom: 1px solid #4b565a; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+.hud-top .side { font-family: var(--ui-display); font-weight: 800; font-size: 14px; letter-spacing: 0.02em; color: var(--ui-text); }
+.hud-top .tm { width: 18px; height: 18px; flex: none; }
+.hud-top .tm.f { color: var(--ui-friendly); }
+.hud-top .tm.e { color: var(--ui-enemy); }
+.hud-top .timer { position: relative; isolation: isolate; border: 0; border-radius: 0; background: transparent; padding: 3px 16px 4px; }
+.hud-top .timer::before, .hud-top .timer::after { content: ""; position: absolute; clip-path: var(--ui-shape); --ui-cut: 7px; pointer-events: none; }
+.hud-top .timer::before { inset: 0; background: linear-gradient(180deg, #8f7a4b, #5b5036); z-index: -2; }
+.hud-top .timer::after { inset: 1px; background: linear-gradient(180deg, #1d2427, #12171a); z-index: -1; }
+.hud-top .timer .lbl { font-size: 8px; letter-spacing: 0.16em; color: #c9b88d; font-weight: 800; }
+.hud-top .timer .t { font-family: var(--ui-display); font-size: 23px; font-weight: 900; color: var(--ui-text); letter-spacing: 0.02em; }
+.hud-top .timer.ot::before { background: linear-gradient(180deg, #e7cb8f, #a67c3c); }
+.hud-top .timer.ot .t { color: var(--ui-brass-light); }
+.hud-top .ops { font-size: 10px; letter-spacing: 0.1em; font-weight: 700; color: var(--ui-muted); margin-top: 1px; }
+
+.hud-bottom { background: linear-gradient(180deg, rgba(30, 38, 42, 0.95), rgba(20, 26, 29, 0.99)); border-top: 1px solid #5a6567; box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.35); }
+.hud-bottom .next { color: var(--ui-muted); font-size: 9.5px; letter-spacing: 0.12em; align-items: center; }
+.hud-bottom .hand { align-items: end; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Hand card: 3:4 GameCard centred in its column, sized by the row height (never taller than the band). */
+.card.hcard { background: none; border: 0; padding: 0; border-radius: 0; box-shadow: none; overflow: visible; display: flex; align-items: flex-end; justify-content: center; height: 100%; min-width: 0; container-type: size; transition: transform 120ms ease-out; }
+.card.hcard .gc { width: min(100cqw, 75cqh); height: auto; aspect-ratio: 3 / 4; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5)); }
+.card.hcard.sel { transform: translateY(-6px); box-shadow: none; }
+.card.hcard.sel .gc { outline: 2px solid var(--card-selection); outline-offset: 2px; }
+.card.hcard.poor .gc { filter: saturate(0.35) brightness(0.6); }
+.next .card.hcard { transform: none; height: auto; width: 78%; container-type: inline-size; }
+.next .card.hcard .gc { width: 100%; height: auto; }
+.gc--next .gc-plate { display: none; }
+.gc--next .gc-portrait, .gc--next .gc-fallback { height: 100%; }
+
+.supply { color: var(--ui-text); }
+.supply .sglyph { width: 16px; height: 16px; color: var(--ui-supply); }
+.supply .val { font-family: var(--ui-display); font-size: 17px; font-weight: 900; }
+.segs { gap: 3px; height: 13px; }
+.segs i { background: #2c3539; border-radius: 0; clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+.segs i.full { background: linear-gradient(180deg, #a6ecdb, var(--ui-supply) 55%, #4aa691); box-shadow: none; }
+.segs i b { background: linear-gradient(180deg, #5f9e90, #3f7a6d) !important; }
