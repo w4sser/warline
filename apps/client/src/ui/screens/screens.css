@@ -80,3 +80,5 @@
 .coll .hero .chips { bottom: 25%; }
 .pair-fb { width: 44px; height: 44px; display: grid; place-items: center; background: #39433f; color: #9aa59d; flex: none; }
 .pair-fb .ui-ico { width: 28px; height: 28px; }
+.team-f { color: var(--ui-friendly); }
+.team-e { color: var(--ui-enemy); }

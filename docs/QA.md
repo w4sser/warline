@@ -63,3 +63,11 @@ Claims corrected in STATUS/BALANCE accordingly. Lab now plays every seed from bo
 | I5 | Important | Covering Fire has no value | Recorded as fail; redesign needs owner decision |
 | I6 | Important | Lab is a weak balance signal | Stated in BALANCE.md; seat-check tool added; bot made mirror-invariant; full mirrored bot match test |
 | m | Minor | boostTagged not in checksum; claims in docs | Added to checksum; docs rewritten |
+
+## Menu UI slice (2026-12-03, handoff v1.0)
+Commands: `npm run lint` (tsc -b), `npx vitest run` (unit 82 incl. 7 deck-model tests; net 29), `npx playwright test` (Chrome + SwiftShader, phone-390 project).
+- Menu flows (`tests/e2e/menu-flows.spec.ts`): tab order/default/placeholders/scroll retention; slot-first and library-first replacement, autosave toast, duplicate rejection, cancel, reload persistence, reset; deck switching, search, category filter, Supply sort, empty state; locked-deck reason + action; unknown room code → real server error + Retry; private room create → 5-char code → leave; ≥44 px targets.
+- Existing flows still pass through the new shell: two-client private match + reconnect, bot match + rematch, collection.
+- Captures (`docs/captures/ui/`): 360×640, 390×844, 430×932 for battle, mode sheet, private sheet, decks, decks library (scrolled to end), card detail, collection, shop; desktop 1280×800 battle + decks; lobby 390×844. Automated check: no horizontal overflow in shell content or sheets at the three sizes.
+- Accessibility: native `<dialog>` sheets (focus trap, Escape, focus return), labelled icon buttons, aria-current on tabs, aria-pressed / radio semantics, visible focus outline, reduced-motion disables transitions/animations. Not yet: screen-reader pass with VoiceOver/TalkBack.
+- **Not done:** real iOS/Android device check of the new menus (safe areas verified only via CSS env() and emulation), keyboard-on-screen resize on a real phone, performance on device. Portrait art is temporary.

@@ -121,7 +121,7 @@ function Lobby({ session, st, onLeave }: { session: NetSession; st: LobbyState; 
             const p = st.players?.get(String(s));
             return (
               <div className="ui-row" role="listitem" key={s}>
-                <Icon name={s === session.hello?.slot ? "hud/friendly" : "hud/enemy"} />
+                <Icon name={s === session.hello?.slot ? "hud/friendly" : "hud/enemy"} className={s === session.hello?.slot ? "team-f" : "team-e"} />
                 <span className="grow">
                   <span className="v">{p ? p.name : "Waiting for opponent…"}</span>
                   <span className="k">{p ? (p.connected ? "Connected" : "Disconnected") : "Not joined"}</span>
@@ -135,7 +135,7 @@ function Lobby({ session, st, onLeave }: { session: NetSession; st: LobbyState; 
         {session.status === "reconnecting" && <Notice kind="err">Connection lost — reconnecting…</Notice>}
         <div className="lobby-actions">
           <Button variant="primary" cta block data-testid="ready" disabled={!me || me.ready || players.length < 2} onClick={() => session.ready()}>
-            {me?.ready ? "Waiting…" : "Ready"}
+            {me?.ready ? "Waiting…" : players.length < 2 ? "Waiting for opponent" : "Ready"}
           </Button>
           <Button variant="quiet" block onClick={onLeave} data-testid="leave">
             Leave

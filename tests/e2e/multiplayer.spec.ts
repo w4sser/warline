@@ -23,6 +23,10 @@ test("two browser clients: create/join, ready, drag-deploy, visible on both, rec
   const b = await ctxB.newPage();
 
   await a.goto("/");
+  await a.getByTestId("mode").click();
+  await a.getByTestId("mode-private").click();
+  await a.keyboard.press("Escape");
+  await a.getByTestId("battle").click();
   await a.getByTestId("create").click();
   const code = (await a.getByTestId("room-code").textContent())!.trim();
   expect(code.length).toBeGreaterThan(3);

@@ -29,7 +29,8 @@ export function describeError(raw: string | null): string | null {
 export function BattleHome({ session, decks, name, onOpenDecks }: { session: NetSession; decks: Decks; name: string; onOpenDecks: () => void }) {
   const profile = useProfile();
   const [modeOpen, setModeOpen] = useState(false);
-  const [privOpen, setPrivOpen] = useState(false);
+  // Invite links (?join=CODE) open the private battle sheet with the code filled in.
+  const [privOpen, setPrivOpen] = useState(() => new URLSearchParams(location.search).has("join"));
   const [botChoice, setBotChoice] = useState<"auto" | BotLevel>(() => {
     try {
       const v = localStorage.getItem("warline.botLevel");
@@ -41,7 +42,7 @@ export function BattleHome({ session, decks, name, onOpenDecks }: { session: Net
   const [code, setCode] = useState(() => new URLSearchParams(location.search).get("join") ?? "");
   const [lastAction, setLastAction] = useState<null | (() => void)>(null);
 
-  const mode = decks.store.lastMode;
+  const mode = privOpen ? "private" : decks.store.lastMode;
   const level: BotLevel = botChoice === "auto" ? autoBotLevel(profile) : botChoice;
   const deck = decks.active;
   const lockedCards = deck.filter((c) => !isUnlocked(profile, c));

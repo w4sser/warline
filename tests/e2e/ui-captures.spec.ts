@@ -65,3 +65,16 @@ test("desktop capture 1280x800", async ({ page }) => {
   await page.waitForTimeout(300);
   await page.screenshot({ path: "docs/captures/ui/desktop_1280x800_decks.png" });
 });
+
+test("lobby (B05) capture 390x844 — real private room", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByTestId("mode").click();
+  await page.getByTestId("mode-private").click();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("battle").click();
+  await page.getByTestId("create").click();
+  await expect(page.getByTestId("room-code")).toBeVisible();
+  await page.screenshot({ path: "docs/captures/ui/390x844_lobby.png" });
+  await page.getByTestId("leave").click();
+});
