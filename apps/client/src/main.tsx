@@ -4,6 +4,9 @@ import { App } from "./ui/App.tsx";
 import { Bench } from "./ui/Bench.tsx";
 import { renderPortraits } from "./game/portraits.ts";
 import "./ui/styles.css";
+import "./ui/kit/foundation.css";
+import "./ui/card/card.css";
+import "./ui/screens/screens.css";
 
 function webgl2Available(): boolean {
   try {

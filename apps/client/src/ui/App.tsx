@@ -1,25 +1,25 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { NetSession } from "../net/session.ts";
 import { MatchScreen } from "./MatchScreen.tsx";
-import { DeckPicker, useDeck } from "./DeckPicker.tsx";
 import { Collection } from "./Collection.tsx";
-import { autoBotLevel, nextUnlock, useProfile, type BotLevel } from "../profile.ts";
-
+import { useProfile, setUnlockAll } from "../profile.ts";
+import { useDecks } from "../decks/useDecks.ts";
+import { AppShell, Unavailable, type Tab } from "./screens/AppShell.tsx";
+import { BattleHome } from "./screens/BattleHome.tsx";
+import { DecksScreen } from "./screens/DecksScreen.tsx";
+import { BottomSheet, Button, Icon, LoadingState, Notice } from "./kit/components.tsx";
 
 export function App() {
   const params = useMemo(() => new URLSearchParams(location.search), []);
   const [session, setSession] = useState(() => new NetSession());
   useSyncExternalStore(session.subscribe, session.getVersion);
-  const deckState = useDeck();
-  const deck = deckState.deck;
-  const [code, setCode] = useState(params.get("join") ?? "");
+  const decks = useDecks();
+  const profile = useProfile();
   const [name, setName] = useState(() => localStorage.getItem("warline.name") ?? "");
   const [resumeTried, setResumeTried] = useState(false);
+  const [tab, setTab] = useState<Tab>(params.get("join") ? "battle" : "battle");
+  const [settings, setSettings] = useState(false);
   const showPerf = params.has("perf");
-  const profile = useProfile();
-  const [screen, setScreen] = useState<"menu" | "collection">("menu");
-  const [botChoice, setBotChoice] = useState<"auto" | BotLevel>("auto");
-  const botLevel: BotLevel = botChoice === "auto" ? autoBotLevel(profile) : botChoice;
 
   const resumeOnce = useRef(false);
   useEffect(() => {
@@ -29,7 +29,11 @@ export function App() {
   }, [session]);
 
   useEffect(() => {
-    if (name) localStorage.setItem("warline.name", name);
+    try {
+      if (name) localStorage.setItem("warline.name", name);
+    } catch {
+      /* preference only */
+    }
   }, [name]);
 
   const st = session.state as unknown as { phase?: string; mode?: string; players?: Map<string, { name: string; connected: boolean; ready: boolean; isBot: boolean }> } | null;
@@ -40,85 +44,104 @@ export function App() {
     setSession(new NetSession());
   };
 
-  if (screen === "collection" && !inRoom) return <Collection onClose={() => setScreen("menu")} />;
-
-  if (!resumeTried) return <div className="screen"><p className="note">Loading…</p></div>;
+  if (!resumeTried) return <LoadingState label="Checking for a match in progress…" />;
 
   if (inRoom && st && st.phase && st.phase !== "waiting") {
     return <MatchScreen session={session} onExit={reset} showPerf={showPerf} />;
   }
 
-  if (inRoom && st) {
-    const players = [...(st.players?.values() ?? [])];
-    const me = session.hello ? st.players?.get(String(session.hello.slot)) : undefined;
-    const link = `${location.origin}${location.pathname}?join=${session.room!.roomId}`;
-    return (
-      <div className="screen" data-testid="lobby">
-        <h2 className="title" style={{ fontSize: 26 }}>{st.mode === "bot" ? "TRAINING MATCH" : "PRIVATE MATCH"}</h2>
+  if (inRoom && st) return <Lobby session={session} st={st} onLeave={reset} />;
+
+  return (
+    <AppShell tab={tab} onTab={setTab} name={name} onSettings={() => setSettings(true)} badges={{ collection: profile.fresh.length }}>
+      {tab === "battle" && <BattleHome session={session} decks={decks} name={name} onOpenDecks={() => setTab("decks")} />}
+      {tab === "decks" && <DecksScreen decks={decks} />}
+      {tab === "collection" && <Collection embedded />}
+      {tab === "shop" && <Unavailable icon="nav/shop" title="Shop" text="There is nothing to buy. All gameplay cards are earned by playing." />}
+      {tab === "operations" && <Unavailable icon="nav/operations" title="Operations" text="Missions and events will live here once they exist." />}
+      <BottomSheet open={settings} title="Settings" onClose={() => setSettings(false)} testId="settings-sheet">
+        <label className="ui-label" htmlFor="cmd-name">
+          Commander name
+        </label>
+        <div className="ui-field">
+          <input id="cmd-name" placeholder="Commander" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} data-testid="name" />
+        </div>
+        <label className="ui-check-row">
+          <input type="checkbox" checked={!!profile.unlockAll} onChange={(e) => setUnlockAll(e.target.checked)} />
+          <span>Playtest: unlock all cards</span>
+        </label>
+        <p className="ui-muted">Prototype build: authoritative server, no accounts, progress is stored on this device only. Motion follows your system's reduce-motion setting.</p>
+        <Button variant="secondary" block onClick={() => setSettings(false)}>
+          Done
+        </Button>
+      </BottomSheet>
+    </AppShell>
+  );
+}
+
+type LobbyState = { mode?: string; players?: Map<string, { name: string; connected: boolean; ready: boolean; isBot: boolean }> };
+
+/** B05: real waiting room (room code, players, ready, leave, reconnect state). */
+function Lobby({ session, st, onLeave }: { session: NetSession; st: LobbyState; onLeave: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const players = [...(st.players?.values() ?? [])];
+  const me = session.hello ? st.players?.get(String(session.hello.slot)) : undefined;
+  const code = session.room!.roomId;
+  const link = `${location.origin}${location.pathname}?join=${code}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <div className="ui-root lobby" data-testid="lobby">
+      <div className="ui-page lobby-page">
+        <p className="ui-sub">{st.mode === "bot" ? "Practice" : "Private battle"}</p>
+        <h1 className="ui-h">{st.mode === "bot" ? "Training match" : "Waiting room"}</h1>
         {st.mode === "bot" ? (
-          <p className="note">Opponent is a server-side bot that follows the same rules as a player.</p>
+          <p className="ui-muted">Your opponent is a server-side bot that follows the same rules as a player.</p>
         ) : (
-          <>
-            <p className="note">Share this room code with your opponent:</p>
-            <div className="code" data-testid="room-code">{session.room!.roomId}</div>
-            <button className="btn" onClick={() => navigator.clipboard?.writeText(link)}>Copy invite link</button>
-          </>
+          <div className="ui-panel lobby-code">
+            <span className="ui-label">Room code</span>
+            <div className="code-big" data-testid="room-code">
+              {code}
+            </div>
+            <Button variant="quiet" onClick={copy}>
+              <Icon name={copied ? "icons/check" : "icons/copy"} />
+              {copied ? "Link copied" : "Copy invite link"}
+            </Button>
+          </div>
         )}
-        <div className="players">
+        <div className="lobby-players" role="list" aria-label="Players">
           {[0, 1].map((s) => {
             const p = st.players?.get(String(s));
             return (
-              <div className="player" key={s}>
-                <i className={`dot${p?.connected ? " on" : ""}`} />
-                <span>{p ? p.name : "Waiting for opponent…"}</span>
-                {p?.isBot && <span className="tag bot">BOT</span>}
-                {p && <span className={`tag${p.ready ? " ready" : ""}`}>{p.ready ? "READY" : "NOT READY"}</span>}
+              <div className="ui-row" role="listitem" key={s}>
+                <Icon name={s === session.hello?.slot ? "hud/friendly" : "hud/enemy"} />
+                <span className="grow">
+                  <span className="v">{p ? p.name : "Waiting for opponent…"}</span>
+                  <span className="k">{p ? (p.connected ? "Connected" : "Disconnected") : "Not joined"}</span>
+                </span>
+                {p?.isBot && <span className="tagx">BOT</span>}
+                {p && <span className={`tagx${p.ready ? " ok" : ""}`}>{p.ready ? "Ready" : "Not ready"}</span>}
               </div>
             );
           })}
         </div>
-        <button className="btn primary" data-testid="ready" disabled={!me || me.ready || players.length < 2} onClick={() => session.ready()}>
-          {me?.ready ? "Waiting for opponent…" : "Ready"}
-        </button>
-        <button className="btn" onClick={reset}>Leave</button>
-        {session.status === "reconnecting" && <p className="err">Reconnecting…</p>}
+        {session.status === "reconnecting" && <Notice kind="err">Connection lost — reconnecting…</Notice>}
+        <div className="lobby-actions">
+          <Button variant="primary" cta block data-testid="ready" disabled={!me || me.ready || players.length < 2} onClick={() => session.ready()}>
+            {me?.ready ? "Waiting…" : "Ready"}
+          </Button>
+          <Button variant="quiet" block onClick={onLeave} data-testid="leave">
+            Leave
+          </Button>
+        </div>
       </div>
-    );
-  }
-
-  const busy = session.status === "connecting";
-  return (
-    <div className="screen" data-testid="menu">
-      <h1 className="title">WARLINE</h1>
-      <p className="subtitle">Combined-arms arena · prototype</p>
-      <input className="input" style={{ maxWidth: 320, width: "100%", flex: "none" }} placeholder="Commander name" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
-      <DeckPicker d={deckState} />
-      <button className="btn primary" data-testid="create" disabled={busy || !deckState.valid} onClick={() => session.createRoom("private", [...deck], name || undefined).catch(() => {})}>
-        Create private match
-      </button>
-      <div className="row">
-        <input className="input" data-testid="code" placeholder="Room code" maxLength={8} style={{ textTransform: "uppercase", letterSpacing: 2 }} value={code} onChange={(e) => setCode(e.target.value)} />
-        <button className="btn" style={{ width: 96 }} data-testid="join" disabled={busy || !code.trim() || !deckState.valid} onClick={() => session.joinRoom(code, [...deck], name || undefined).catch(() => {})}>
-          Join
-        </button>
-      </div>
-      <button className="btn bot" data-testid="bot" disabled={busy || !deckState.valid} onClick={() => session.createRoom("bot", [...deck], name || undefined, botLevel).catch(() => {})}>
-        Training vs bot · {botLevel[0]!.toUpperCase() + botLevel.slice(1)}
-      </button>
-      <div className="seg small" aria-label="Bot level">
-        {(["auto", "easy", "normal", "hard"] as const).map((l) => (
-          <button key={l} className={botChoice === l ? "on" : ""} onClick={() => setBotChoice(l)}>
-            {l === "auto" ? "Auto" : l[0]!.toUpperCase() + l.slice(1)}
-          </button>
-        ))}
-      </div>
-      <button className="btn coll-btn" data-testid="open-collection" onClick={() => setScreen("collection")}>
-        Collection
-        {profile.fresh.length > 0 && <span className="badge">{profile.fresh.length} NEW</span>}
-        {nextUnlock(profile) && profile.fresh.length === 0 && <span className="sub">next card at {nextUnlock(profile)!.at} pts</span>}
-      </button>
-      {session.error && <p className="err">{session.error}</p>}
-      <p className="note">TECH-1 prototype: authoritative server, temporary greybox art. No accounts, no public matchmaking.</p>
     </div>
   );
 }

@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { CARDS, CARD_BALANCE, CODEX, getCard } from "@warline/content";
-import { cardArt } from "../game/cardArt.ts";
+import { GameCard } from "./card/GameCard.tsx";
+import { portraitUrl, roleIcon } from "./card/presentation.ts";
+import { Icon } from "./kit/components.tsx";
 import { STARTER_CARDS, UNLOCK_TRACK, isUnlocked, markSeen, nextUnlock, setUnlockAll, useProfile } from "../profile.ts";
 
 const CAT: Record<string, string> = { offensive: "Offensive", defensive: "Defensive", boost: "Boost", strike: "Strike" };
 
 /** Collection (owner request): card wiki — real history + how the card plays and combines. */
-export function Collection({ onClose }: { onClose: () => void }) {
+export function Collection({ onClose, embedded }: { onClose?: () => void; embedded?: boolean }) {
   const p = useProfile();
   const [open, setOpen] = useState<string | null>(null);
   const nu = nextUnlock(p);
@@ -14,14 +16,18 @@ export function Collection({ onClose }: { onClose: () => void }) {
   const cards = [...CARDS].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const owned = cards.filter((c) => isUnlocked(p, c.id)).length;
 
-  if (open) return <CardPage id={open} onBack={() => setOpen(null)} onOpen={(id) => isUnlocked(p, id) && setOpen(id)} />;
+  if (open) return <CardPage id={open} embedded={embedded} onBack={() => setOpen(null)} onOpen={(id) => isUnlocked(p, id) && setOpen(id)} />;
 
   return (
-    <div className="screen coll" data-testid="collection">
+    <div className={`${embedded ? "ui-page" : "screen"} coll`} data-testid="collection">
       <div className="coll-head">
-        <button className="btn back" onClick={onClose} aria-label="Back">
-          ‹
-        </button>
+        {onClose ? (
+          <button className="btn back" onClick={onClose} aria-label="Back">
+            ‹
+          </button>
+        ) : (
+          <span />
+        )}
         <h2 className="title" style={{ fontSize: 24 }}>COLLECTION</h2>
         <span className="count">
           {owned}/{cards.length}
@@ -45,23 +51,19 @@ export function Collection({ onClose }: { onClose: () => void }) {
           const has = isUnlocked(p, c.id);
           const at = UNLOCK_TRACK.find((u) => u.cardId === c.id)?.at;
           return (
-            <button
+            <GameCard
               key={c.id}
-              className={`ccard${has ? "" : " locked"}`}
-              data-cat={c.category}
-              data-testid={`coll-${c.id}`}
+              cardId={c.id}
+              variant="library"
+              state={{ locked: !has, isNew: p.fresh.includes(c.id) }}
+              lockedLabel={at ? `${at} pts` : undefined}
+              testId={`coll-${c.id}`}
               onClick={() => {
                 if (!has) return;
                 markSeen(c.id);
                 setOpen(c.id);
               }}
-            >
-              <img src={cardArt(c.id)} alt="" draggable={false} />
-              <span className="cost">{CARD_BALANCE[c.id]?.supply}</span>
-              {p.fresh.includes(c.id) && <span className="new">NEW</span>}
-              {!has && <span className="lock">🔒 {at} pts</span>}
-              <span className="nm">{c.name}</span>
-            </button>
+            />
           );
         })}
       </div>
@@ -73,13 +75,13 @@ export function Collection({ onClose }: { onClose: () => void }) {
   );
 }
 
-function CardPage({ id, onBack, onOpen }: { id: string; onBack: () => void; onOpen: (id: string) => void }) {
+function CardPage({ id, onBack, onOpen, embedded }: { id: string; onBack: () => void; onOpen: (id: string) => void; embedded?: boolean }) {
   const c = getCard(id)!;
   const e = CODEX[id]!;
   const b = CARD_BALANCE[id]!;
   const label = (x: string) => getCard(x)?.name ?? x;
   return (
-    <div className="screen coll page" data-testid="codex-page">
+    <div className={`${embedded ? "ui-page" : "screen"} coll page`} data-testid="codex-page">
       <div className="coll-head">
         <button className="btn back" onClick={onBack} aria-label="Back">
           ‹
@@ -87,8 +89,8 @@ function CardPage({ id, onBack, onOpen }: { id: string; onBack: () => void; onOp
         <h2 className="title" style={{ fontSize: 20 }}>{c.name}</h2>
         <span className="count">{b.supply} ◆</span>
       </div>
-      <div className="hero" data-cat={c.category}>
-        <img src={cardArt(id)} alt="" />
+      <div className="hero">
+        <GameCard cardId={id} variant="showcase" tabIndex={-1} />
         <div className="chips">
           <span>{CAT[c.category]}</span>
           <span>{e.type}</span>
@@ -137,7 +139,7 @@ function CardPage({ id, onBack, onOpen }: { id: string; onBack: () => void; onOp
         <h3>Pairs well with</h3>
         {e.pairsWith.map((pw) => (
           <button key={pw.cardId} className="pair" onClick={() => onOpen(pw.cardId)}>
-            <img src={cardArt(pw.cardId)} alt="" />
+            {portraitUrl(pw.cardId) ? <img src={portraitUrl(pw.cardId)!} alt="" /> : <span className="pair-fb"><Icon name={roleIcon(getCard(pw.cardId)!)} /></span>}
             <span>
               <b>{label(pw.cardId)}</b>
               <br />

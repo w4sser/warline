@@ -75,16 +75,16 @@ export const CODEX: Record<string, CodexEntry> = {
     ],
   },
   rifle: {
-    realName: "Rifle section with Ak 5",
+    realName: "British infantry section (First World War)",
     type: "Infantry",
-    origin: "Sweden",
-    inService: "Ak 5: 1986 – today",
+    origin: "United Kingdom",
+    inService: "1914 – 1918",
     history:
-      "The Ak 5 is a Swedish licence-built version of the Belgian FN FNC, modified for the Nordic climate. It was adopted in 1986 and replaced the heavier 7.62 mm Ak 4.",
+      "The card's identity is a British infantry section of the First World War. British infantry of that war were armed mainly with the bolt-action Short Magazine Lee-Enfield (SMLE) rifle, which remained the standard British rifle into the Second World War.",
     facts: [
-      { label: "Rifle", value: "Ak 5 (FN FNC)" },
-      { label: "Calibre", value: "5.56×45 mm NATO" },
-      { label: "Rate of fire", value: "650–700 rounds/min" },
+      { label: "Identity", value: "United Kingdom, WWI" },
+      { label: "Standard rifle", value: "SMLE (Lee-Enfield)" },
+      { label: "Calibre", value: ".303 British" },
     ],
     tip: "Cheap and flexible. Use them to protect your vehicles from enemy anti-armor teams.",
     pairsWith: [
@@ -94,21 +94,21 @@ export const CODEX: Record<string, CodexEntry> = {
     strongVs: ["antiarmor"],
     weakVs: ["strf9040", "barrage", "bunker"],
     sources: [
-      { title: "Wikipedia: Ak 5", url: "https://en.wikipedia.org/wiki/Ak_5" },
-      { title: "Wikipedia: FN FNC", url: "https://en.wikipedia.org/wiki/FN_FNC" },
+      { title: "Wikipedia: Lee–Enfield", url: "https://en.wikipedia.org/wiki/Lee%E2%80%93Enfield" },
+      { title: "Imperial War Museums: Short Magazine Lee-Enfield", url: "https://www.iwm.org.uk/collections/item/object/30027432" },
     ],
   },
   antiarmor: {
-    realName: "Anti-armor team with Carl-Gustaf",
+    realName: "Anti-armor section (modern French infantry)",
     type: "Infantry, anti-tank",
-    origin: "Sweden",
-    inService: "1948 – today",
+    origin: "France",
+    inService: "Modern",
     history:
-      "The 84 mm Carl-Gustaf recoilless rifle was developed in Sweden from 1946 and entered Swedish service in 1948 as the granatgevär m/48. Updated versions are still in use around the world.",
+      "The card's identity is a small modern French infantry team specialised in stopping armored vehicles. The specific weapon system has not been chosen in the game design yet, so no weapon is named here until it is researched and verified.",
     facts: [
-      { label: "Calibre", value: "84 mm" },
-      { label: "Crew", value: "2 (gunner and loader)" },
-      { label: "Swedish name", value: "8,4 cm granatgevär m/48" },
+      { label: "Identity", value: "France, modern" },
+      { label: "Team", value: "Small infantry section" },
+      { label: "Weapon system", value: "To be defined" },
     ],
     tip: "Slow, heavy shots that wreck vehicles. Almost harmless against infantry, so keep it guarded.",
     pairsWith: [
@@ -117,10 +117,7 @@ export const CODEX: Record<string, CodexEntry> = {
     ],
     strongVs: ["strv121", "jeep"],
     weakVs: ["rifle", "strf9040", "barrage"],
-    sources: [
-      { title: "Wikipedia: Carl Gustaf 8.4 cm recoilless rifle", url: "https://en.wikipedia.org/wiki/Carl_Gustaf_8.4_cm_recoilless_rifle" },
-      { title: "Hans Högman: Swedish anti-tank systems", url: "https://www.hhogman.se/anti-tank-systems-swe.htm" },
-    ],
+    sources: [{ title: "Wikipedia: Anti-tank warfare", url: "https://en.wikipedia.org/wiki/Anti-tank_warfare" }],
   },
   bunker: {
     realName: "Field bunker",
@@ -264,16 +261,16 @@ export const CODEX: Record<string, CodexEntry> = {
     ],
   },
   barrage: {
-    realName: "Artillery barrage (Haubits 77)",
+    realName: "Artillery barrage",
     type: "Indirect fire",
-    origin: "Sweden (Bofors)",
-    inService: "Haubits 77: 1978 – today",
+    origin: "General",
+    inService: "Concept",
     history:
-      "The Swedish 155 mm field howitzer FH77 was developed by Bofors and entered service in 1978. It was the first field howitzer with its own engine for moving short distances and had an unusually high rate of fire. The Archer system is built on its gun.",
+      "A barrage is a concentrated bombardment by artillery onto an area. Barrages were developed to great scale in the First World War, including the \"creeping barrage\" that moved forward ahead of advancing infantry. This card is a generic effect and does not represent one specific gun.",
     facts: [
-      { label: "Calibre", value: "155 mm" },
-      { label: "In service", value: "1978" },
-      { label: "Built", value: "about 720" },
+      { label: "Type", value: "Indirect area fire" },
+      { label: "Famous form", value: "Creeping barrage (WWI)" },
+      { label: "Specific gun", value: "None (generic effect)" },
     ],
     tip: "A warning, then three impacts. Punishes infantry and bunkers that stay put. Chips towers.",
     pairsWith: [
@@ -282,10 +279,7 @@ export const CODEX: Record<string, CodexEntry> = {
     ],
     strongVs: ["rifle", "antiarmor", "bunker"],
     weakVs: ["strv121", "Moving units"],
-    sources: [
-      { title: "Wikipedia: Haubits FH77", url: "https://en.wikipedia.org/wiki/Haubits_FH77" },
-      { title: "British Army: Archer", url: "https://www.army.mod.uk/learn-and-explore/equipment/artillery-and-air-defence/archer-1" },
-    ],
+    sources: [{ title: "Wikipedia: Barrage (artillery)", url: "https://en.wikipedia.org/wiki/Barrage_(artillery)" }],
   },
   coverfire: {
     realName: "Covering fire",
