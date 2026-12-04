@@ -1106,7 +1106,9 @@ export class GameView {
         if (!s || s.hp <= 0) continue; // destroyed towers have no bar
         const owner = id.startsWith("s0") ? 0 : 1;
         const isHq = id.endsWith("hq");
-        pushBar(mesh.position.x, isHq ? 2.6 : 1.9, mesh.position.z, isHq ? 3.0 : 2.2, Math.max(0, s.hp / s.max), this.teamColor(owner), isHq ? 2.2 : 1.6);
+        // The far HQ sits right under the top HUD: draw its bar below it (screen space) so it stays visible.
+        const farHq = isHq && owner !== this.localSlot;
+        pushBar(mesh.position.x, farHq ? 0.6 : isHq ? 2.6 : 1.9, mesh.position.z, isHq ? 3.0 : 2.2, Math.max(0, s.hp / s.max), this.teamColor(owner), farHq ? -2.6 : isHq ? 2.2 : 1.6);
       }
     }
     this.bars.bg.count = bars;

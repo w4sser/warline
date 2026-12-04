@@ -4,7 +4,6 @@ import { CARD_BALANCE, MATCH_RULES, getCard, resolvePlacement, type Slot } from 
 import { recordResult } from "../profile.ts";
 import { cardArt } from "../game/cardArt.ts";
 import { GameView } from "../game/GameView.ts";
-import { portraitFor } from "../game/portraits.ts";
 import type { NetSession } from "../net/session.ts";
 import { Hud, formatTicks } from "./Hud.tsx";
 
@@ -301,7 +300,7 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
       )}
       {drag?.moved && (
         <div className="drag-ghost" style={{ left: drag.x, top: drag.y }}>
-          <img src={portraitFor(drag.cardId)} alt="" />
+          <img src={cardArt(drag.cardId)} alt="" />
         </div>
       )}
       {result && (
