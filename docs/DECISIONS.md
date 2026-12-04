@@ -112,3 +112,4 @@
 - Codex entry sourced (Wikipedia, Tank Encyclopedia, The Tank Museum). Greybox model in Dunkelgelb with ambush stripes; no portrait yet (role icon fallback).
 - Granted to every profile for testing (GRANTED_CARDS) until it gets a place on the unlock track. Bots don't use it yet.
 - Next ideas from the same input, parked: terrain feature (hill) and unit-garrisons-tower combo.
+- 2026-12-04: Strf 9040, Gepard and Mi-24 Hind GLBs from owner (AI). Blender: remesh + decimate (2.3–2.6k tris), baked 512 albedo; turret nodes split and barrels rebuilt (40 mm; Gepard twin 35 mm); Hind AI rotor removed and a spinning 5-blade rotor node rebuilt. Manifest `brightness` lifts dark AI albedos at load; Gepard/Strf scaled up slightly (barrels inflate the length fit).

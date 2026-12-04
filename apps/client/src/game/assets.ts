@@ -25,6 +25,8 @@ export interface ModelManifestEntry {
   status?: string;
   /** Fit length (metres along Z) overriding the greybox length — e.g. a bridge span. */
   targetLength?: number;
+  /** Multiplies the material colour (lifts dark AI albedos without re-baking). */
+  brightness?: number;
   /** Keep the authored vertical origin (e.g. bridge deck height) instead of grounding the model. */
   keepOrigin?: boolean;
 }
@@ -110,6 +112,14 @@ export function prepareTemplate(scene: THREE.Object3D, entry: ModelManifestEntry
       if (!r) swap.set(m, (r = toLambert(m)));
       return r;
     });
+    if (entry.brightness && entry.brightness !== 1)
+      for (const m of out) {
+        const c = (m as THREE.MeshLambertMaterial).color;
+        if (c && !m.userData.brightened) {
+          c.multiplyScalar(entry.brightness);
+          m.userData.brightened = true;
+        }
+      }
     mesh.material = Array.isArray(mesh.material) ? out : out[0]!;
     for (const m of out) {
       if (flash.has(m)) continue;
