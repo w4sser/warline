@@ -123,3 +123,8 @@
 - Sourced codex entries; greybox models (boat at the waterline with wake, tandem-rotor Hkp 4 that settles low while unloading, MG team with sandbag ring when dug in, RBS 70 tripod team). New deploy-zone mode for the river.
 - Tests: placement rules, boat patrol/clamp/fire, RBS 70 vs Hind, Hkp 4 drop + leave, Gepard shoots Hkp 4 down, MG digs in. BALANCE_VERSION bal-0.9.0. Bots don't use the new cards; all four granted to every profile for testing. Lab (starter decks) unchanged: 20/20, 0 replay mismatches.
 - Tiger II portrait added (owner image).
+
+## 2026-12-04 — Deploy race fix (owner bug: "content bal-0.9.0 ≠ client bal-0.8.0", "Match not running")
+- Cause: Render (server) goes live ~1–2 min before GitHub Pages (client). The old client reloaded once on mismatch, got the still-old Pages build, then gave up. The earlier mid-match disconnect was the server restarting for the deploy (rooms are in memory).
+- Fix: the build emits `version.json`; on mismatch the client polls it (5–10 s, up to ~5 min) and hard-reloads as soon as the matching client is live, with a friendly banner meanwhile.
+- Known limit: a server deploy still ends matches in progress.

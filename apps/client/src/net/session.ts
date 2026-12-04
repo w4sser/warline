@@ -4,6 +4,28 @@
  */
 import { Callbacks, Client, type Room } from "@colyseus/sdk";
 import { CONTENT_VERSION } from "@warline/content";
+
+/**
+ * Poll the deployed client's version.json until it matches the server, then hard-reload.
+ * Gives up after ~5 minutes (e.g. the server is the stale side).
+ */
+async function waitForClient(serverVersion: string): Promise<boolean> {
+  for (let i = 0; i < 30; i++) {
+    try {
+      const r = await fetch(new URL(`version.json?t=${Date.now()}`, document.baseURI), { cache: "no-store" });
+      if (r.ok && (await r.json()).content === serverVersion) {
+        const u = new URL(location.href);
+        u.searchParams.set("v", String(Date.now()));
+        location.replace(u.toString());
+        return true;
+      }
+    } catch {
+      /* offline / not deployed yet */
+    }
+    await new Promise((res) => setTimeout(res, i < 6 ? 5000 : 10000));
+  }
+  return false;
+}
 import { PROTOCOL_VERSION, ROOM_NAME, type AckMsg, type HelloMsg, type PrivateMsg, type SimEvent } from "@warline/protocol";
 import { serverUrl } from "../config.ts";
 
@@ -140,21 +162,18 @@ export class NetSession {
     sessionStorage.setItem(TOKEN_KEY, room.reconnectionToken);
     room.onMessage("hello", (m: HelloMsg) => {
       this.hello = m;
-      this.versionMismatch = m.contentVersion !== CONTENT_VERSION ? `Server content ${m.contentVersion} ≠ client ${CONTENT_VERSION}. Reload the page.` : null;
-      if (this.versionMismatch) {
-        // Stale cached client after a deploy: reload once per server version, bypassing the HTML cache.
-        const key = `warline:reloaded:${m.contentVersion}`;
-        try {
-          if (!sessionStorage.getItem(key)) {
-            sessionStorage.setItem(key, "1");
-            sessionStorage.removeItem(TOKEN_KEY);
-            const u = new URL(location.href);
-            u.searchParams.set("v", String(Date.now()));
-            location.replace(u.toString());
+      if (m.contentVersion === CONTENT_VERSION) this.versionMismatch = null;
+      else {
+        // Server and client deploy separately (Render vs Pages): the server is often live a minute
+        // or two before the new client. Wait for the matching client build, then reload once.
+        this.versionMismatch = "A new version is being deployed — reloading automatically…";
+        sessionStorage.removeItem(TOKEN_KEY);
+        void waitForClient(m.contentVersion).then((ok) => {
+          if (!ok) {
+            this.versionMismatch = `Version mismatch (server ${m.contentVersion}, app ${CONTENT_VERSION}). Try reloading in a minute.`;
+            this.bump();
           }
-        } catch {
-          /* storage unavailable: banner remains */
-        }
+        });
       }
       this.bump();
     });
