@@ -91,3 +91,4 @@
 - Owner delivered two AI outposts (intact with gun turret, 397k tris; ruin, 142k tris). Raw decimation failed (non-manifold AI meshes), so in Blender: intact = clean hand-built proxy (tapered chamfered bunker, parapet, turret ring; turret + barrel nodes, 180 tris) with the AI albedo baked on; ruin = 1.1k-tri raycast heightfield with baked albedo. Both 512² JPEG, < 150 KB.
 - Runtime: manifest `structures` section; towers swap to the GLB with a team-coloured ground frame (team readability without painting the model); turret tracks its target; below 50 % HP the tower smoulders; destroyed shows the ruin model + scorch. HQ still greybox.
 - Strv 121 camo brightened ~20 % (looked dark in-game).
+- 2026-12-04: owner delivered a razed foundation. Outpost now has three states: intact (≥50 % HP, turret tracks), damaged shell (<50 %, smoulders; swap with a small blast), razed foundation + scorch (destroyed). Razed = 0.9k-tri heightfield, baked albedo.

@@ -118,7 +118,7 @@ export class GameView {
   private ruins = new Map<string, THREE.Group>();
 
   /** Imported structure models per structure id (turret for tracking). */
-  private structModels = new Map<string, { turret?: THREE.Object3D; turretBase: number; innerYaw: number; aimAt: number; aimX: number; aimZ: number; lastSmoke: number }>();
+  private structModels = new Map<string, { intact: THREE.Object3D; damaged?: THREE.Object3D; isDamaged: boolean; turret?: THREE.Object3D; turretBase: number; innerYaw: number; aimAt: number; aimX: number; aimZ: number; lastSmoke: number }>();
 
   /** Swap greybox towers for imported GLBs where available; keep a team-coloured ground frame for readability. */
   private attachStructureModels() {
@@ -131,6 +131,13 @@ export class GameView {
       const inst = instantiate(a);
       mesh.material = this.hiddenMaterial;
       mesh.add(inst.model);
+      // Damaged presentation (below 50 % HP), pre-instantiated and hidden.
+      const dmgAsset = unitAsset(`structure:${kind}_damaged`);
+      const damaged = dmgAsset ? instantiate(dmgAsset).model : undefined;
+      if (damaged) {
+        damaged.visible = false;
+        mesh.add(damaged);
+      }
       const half = kind === "hq" ? ARENA.hq.halfSize : ARENA.outpost.halfSize;
       const owner = id.startsWith("s0") ? 0 : 1;
       const frame = new THREE.Mesh(
@@ -140,7 +147,7 @@ export class GameView {
       frame.position.y = 0.03;
       frame.scale.setScalar(Math.SQRT2);
       mesh.add(frame);
-      this.structModels.set(id, { turret: inst.turret, turretBase: inst.turret?.rotation.y ?? 0, innerYaw: inst.model.children[0]?.rotation.y ?? 0, aimAt: -1e9, aimX: 0, aimZ: 0, lastSmoke: 0 });
+      this.structModels.set(id, { intact: inst.model, damaged, isDamaged: false, turret: inst.turret, turretBase: inst.turret?.rotation.y ?? 0, innerYaw: inst.model.children[0]?.rotation.y ?? 0, aimAt: -1e9, aimX: 0, aimZ: 0, lastSmoke: 0 });
     }
   }
 
@@ -944,8 +951,15 @@ export class GameView {
           d = Math.atan2(Math.sin(d), Math.cos(d));
           sm.turret.rotation.y += Math.max(-3.5 * dt, Math.min(3.5 * dt, d));
         }
-        // Damaged state (below 50%): the intact model smoulders from the roof.
-        if (hp && hp.hp > 0 && hp.hp / hp.max < 0.5 && now - sm.lastSmoke > 420) {
+        // Damaged state (below 50%): swap to the damaged shell (if delivered) and smoulder.
+        const dmg = !!hp && hp.hp > 0 && hp.hp / hp.max < 0.5;
+        if (dmg !== sm.isDamaged && sm.damaged) {
+          sm.isDamaged = dmg;
+          sm.intact.visible = !dmg;
+          sm.damaged.visible = dmg;
+          if (dmg) this.spawnBoom(mesh.position.x, mesh.position.z, 1.4);
+        }
+        if (dmg && now - sm.lastSmoke > 420) {
           sm.lastSmoke = now;
           this.pfx.smoke(mesh.position.x + (Math.random() - 0.5) * 0.8, 1.1, mesh.position.z + (Math.random() - 0.5) * 0.8, 0.7, 0x55524d, 1600, 0.8);
         }
