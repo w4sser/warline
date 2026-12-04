@@ -42,5 +42,25 @@
       "status": "pilot",
       "source": "AI-generated destroyed HQ by owner; Claude rebuilt as a 1.6k-tri raycast heightfield with baked albedo (512 JPEG)."
     }
+  },
+  "props": {
+    "bridge": {
+      "path": "models/props/bridge.glb",
+      "targetLength": 3.8,
+      "keepOrigin": true,
+      "status": "pilot",
+      "source": "AI bridge by owner; Claude built a game-proportioned proxy (deck 3.0 m walkable, parapets, abutments; deck top at y 0.05) and baked the AI albedo stretched 1.46x across (512 JPEG)."
+    },
+    "rock": {
+      "path": "models/props/rock.glb",
+      "status": "pilot",
+      "source": "AI rock cluster by owner; 196-tri heightfield with baked albedo (256 JPEG).",
+      "scale": 1.6
+    },
+    "tree": {
+      "path": "models/props/tree.glb",
+      "status": "pilot",
+      "source": "AI deciduous tree by owner; 170-tri proxy (trunk + two crown blobs) with baked, muted leaf colour (256 JPEG). AD asks for conifers: used as a variant alongside conifers."
+    }
   }
 }

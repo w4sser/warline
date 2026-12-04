@@ -23,6 +23,10 @@ export interface ModelManifestEntry {
   /** "lambert" (default, matte + cheaper) or "keep" to use the GLB materials as authored. */
   material?: "lambert" | "keep";
   status?: string;
+  /** Fit length (metres along Z) overriding the greybox length — e.g. a bridge span. */
+  targetLength?: number;
+  /** Keep the authored vertical origin (e.g. bridge deck height) instead of grounding the model. */
+  keepOrigin?: boolean;
 }
 
 export interface UnitAsset {
@@ -79,13 +83,13 @@ export function prepareTemplate(scene: THREE.Object3D, entry: ModelManifestEntry
   const box = new THREE.Box3().setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
   const len = Math.max(size.z, 1e-6);
-  const k = (greyboxLength / len) * (entry.scale ?? 1);
+  const k = ((entry.targetLength ?? greyboxLength) / len) * (entry.scale ?? 1);
   inner.scale.setScalar(k);
   root.updateMatrixWorld(true);
   const b2 = new THREE.Box3().setFromObject(root);
   const c = b2.getCenter(new THREE.Vector3());
   // Origin at ground centre of the footprint.
-  inner.position.set(-c.x, -b2.min.y, -c.z);
+  inner.position.set(-c.x, entry.keepOrigin ? 0 : -b2.min.y, -c.z);
 
   const flash = new Map<THREE.Material, THREE.Material>();
   let triangles = 0;
@@ -135,6 +139,7 @@ export function loadUnitAssets(greyboxLength: (cardId: string) => number): Promi
         manifest = { ...(j.units ?? {}) };
         // Structures share the pipeline under a "structure:" key prefix.
         for (const [k, v] of Object.entries(j.structures ?? {})) manifest[`structure:${k}`] = v as ModelManifestEntry;
+        for (const [k, v] of Object.entries(j.props ?? {})) manifest[`prop:${k}`] = v as ModelManifestEntry;
       }
     } catch {
       /* no manifest: greybox only */
@@ -173,4 +178,16 @@ export function instantiate(a: UnitAsset): { model: THREE.Object3D; meshes: THRE
     else if (!rotor && n.startsWith("rotor")) rotor = o;
   });
   return { model, meshes, turret, barrel, rotor };
+}
+
+/** Single-mesh asset flattened for instancing: geometry in fitted template space + its material. */
+export function flattenAsset(a: UnitAsset): { geometry: THREE.BufferGeometry; material: THREE.Material } | null {
+  a.template.updateMatrixWorld(true);
+  let out: { geometry: THREE.BufferGeometry; material: THREE.Material } | null = null;
+  a.template.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (out || !m.isMesh) return;
+    out = { geometry: m.geometry.clone().applyMatrix4(m.matrixWorld), material: Array.isArray(m.material) ? m.material[0]! : m.material };
+  });
+  return out;
 }

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { ARENA, structureDefs } from "@warline/content";
 import { PAL, TEAM_COLOR } from "./palette.ts";
 import { colorize, conifer, hq, merge, outpost, rock } from "./models.ts";
+import { flattenAsset, instantiate, type UnitAsset } from "./assets.ts";
 import { FOREST_FLOOR, TERRAIN, groundGeometry, groundHeight, outerGeometry, paintTerrain, waterTexture } from "./terrain.ts";
 
 export interface ArenaHandles {
@@ -11,6 +12,8 @@ export interface ArenaHandles {
   water: THREE.Mesh;
   /** Scrolled each frame for flowing water (presentation only). */
   waterTex: THREE.Texture;
+  /** Swap procedural props for imported GLB props once loaded (presentation only). */
+  applyProps(get: (key: string) => UnitAsset | undefined): void;
   dispose(): void;
 }
 
@@ -119,31 +122,73 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
     // Cluster: a smaller companion next to bank rocks.
     if (onBank && rand() < 0.6) rockPts.push({ x: x + (rand() - 0.5) * 0.7, z: z + (rand() - 0.5) * 0.25, s: sz * 0.55, r: rand() * 6, y: groundHeight(z) - sz * 0.1 });
   }
-  const trees = new THREE.InstancedMesh(treeGeo, material, treePts.length);
+  // Two tree sets: conifers (AD default) and a broadleaf variant (owner asset) on alternate spots.
+  const conPts = treePts.filter((_, i) => i % 2 === 0);
+  const broadPts = treePts.filter((_, i) => i % 2 === 1);
+  const trees = new THREE.InstancedMesh(treeGeo, material, conPts.length);
+  const broad = new THREE.InstancedMesh(treeGeo, material, broadPts.length);
   const rocks = new THREE.InstancedMesh(rockGeo, material, rockPts.length);
   const mtx = new THREE.Matrix4();
   const q = new THREE.Quaternion();
-  treePts.forEach((t, i) => {
-    q.setFromEuler(new THREE.Euler(0, t.x * 3.1, 0));
-    mtx.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(t.s, t.s, t.s));
-    trees.setMatrixAt(i, mtx);
-  });
+  const placeTrees = (im: THREE.InstancedMesh, pts: typeof treePts) =>
+    pts.forEach((t, i) => {
+      q.setFromEuler(new THREE.Euler(0, t.x * 3.1, 0));
+      mtx.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(t.s, t.s, t.s));
+      im.setMatrixAt(i, mtx);
+    });
+  placeTrees(trees, conPts);
+  placeTrees(broad, broadPts);
   rockPts.forEach((r, i) => {
     q.setFromEuler(new THREE.Euler(0, r.r, 0));
     mtx.compose(new THREE.Vector3(r.x, r.y, r.z), q, new THREE.Vector3(r.s, r.s, r.s));
     rocks.setMatrixAt(i, mtx);
   });
   trees.castShadow = true;
+  broad.castShadow = true;
   rocks.castShadow = true;
   rocks.receiveShadow = true;
-  group.add(trees, rocks);
+  group.add(trees, broad, rocks);
+  const propGeos: THREE.BufferGeometry[] = [];
 
   return {
     group,
     structures,
     water,
     waterTex,
+    applyProps(get) {
+      const tree = get("prop:tree");
+      const f = tree && flattenAsset(tree);
+      if (f) {
+        broad.geometry = f.geometry;
+        broad.material = f.material;
+        propGeos.push(f.geometry);
+      }
+      const rock = get("prop:rock");
+      const fr = rock && flattenAsset(rock);
+      if (fr) {
+        rocks.geometry = fr.geometry;
+        rocks.material = fr.material;
+        propGeos.push(fr.geometry);
+      }
+      const bridge = get("prop:bridge");
+      if (bridge) {
+        // Bridges are the only procedural static parts: hide them and place two GLB bridges on the same footprints.
+        staticMesh.visible = false;
+        for (const lx of ARENA.laneX) {
+          const b = instantiate(bridge).model;
+          b.position.set(lx, 0, 0);
+          b.traverse((o) => {
+            if ((o as THREE.Mesh).isMesh) {
+              o.castShadow = true;
+              o.receiveShadow = true;
+            }
+          });
+          group.add(b);
+        }
+      }
+    },
     dispose() {
+      for (const g of propGeos) g.dispose();
       groundTex.dispose();
       waterTex.dispose();
       groundMat.dispose();

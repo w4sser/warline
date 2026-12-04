@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { ARENA, CARD_BALANCE, getCard } from "@warline/content";
 import { buildArena, type ArenaHandles } from "./arena.ts";
-import { UNIT_MODELS, chevron, rotorDisc, teamRing } from "./models.ts";
+import { UNIT_MODELS, chevron, conifer, rock, rotorDisc, teamRing } from "./models.ts";
 import { instantiate, loadUnitAssets, unitAsset } from "./assets.ts";
 import { TEAM_COLOR } from "./palette.ts";
 import { FrameStats } from "./perf.ts";
@@ -331,6 +331,13 @@ export class GameView {
     void loadUnitAssets((id) => {
       // Structures fit to their gameplay footprint (slightly larger than the collision square).
       if (id.startsWith("structure:")) return 2 * (id.includes("hq") ? ARENA.hq.halfSize : ARENA.outpost.halfSize) * 1.08;
+      if (id === "prop:tree" || id === "prop:rock") {
+        const g = id === "prop:tree" ? conifer() : rock();
+        g.computeBoundingBox();
+        const len = g.boundingBox ? g.boundingBox.max.z - g.boundingBox.min.z : 1;
+        g.dispose();
+        return id === "prop:tree" ? len * 1.15 : len;
+      }
       const g = this.geometryFor(id);
       g.computeBoundingBox();
       return g.boundingBox ? g.boundingBox.max.z - g.boundingBox.min.z : 1;
@@ -338,6 +345,7 @@ export class GameView {
       if (this.disposed) return;
       for (const u of this.units.values()) this.attachModel(u);
       this.attachStructureModels();
+      this.arena?.applyProps(unitAsset);
     });
     this.scene.add(this.arena.group);
   }
