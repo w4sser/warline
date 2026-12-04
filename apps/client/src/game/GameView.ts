@@ -154,10 +154,13 @@ export class GameView {
   /** Low debris pile: scorch decal + a few tumbled concrete blocks (deterministic layout). */
   private makeRuin(half: number, kind: "hq" | "outpost" = "outpost"): THREE.Group {
     const g = new THREE.Group();
-    const ruin = unitAsset(`structure:${kind}_ruin`);
+    // HQ has no razed model yet: reuse the outpost foundation, scaled to the HQ footprint.
+    const ruin = unitAsset(`structure:${kind}_ruin`) ?? unitAsset("structure:outpost_ruin");
     if (ruin) {
       // The razed model carries its own debris/scorch in the texture: no extra decal rings.
-      g.add(instantiate(ruin).model);
+      const m = instantiate(ruin).model;
+      if (!unitAsset(`structure:${kind}_ruin`)) m.scale.setScalar(half / ARENA.outpost.halfSize);
+      g.add(m);
       return g;
     }
     const scorch = new THREE.Mesh(new THREE.CircleGeometry(half * 1.35, 20), new THREE.MeshBasicMaterial({ color: 0x2a2622, transparent: true, opacity: 0.55, depthWrite: false }));

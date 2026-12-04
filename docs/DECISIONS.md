@@ -97,3 +97,4 @@
 - Damaged shell too dark → albedo brightened ~1.6× with a concrete tint.
 - "Odd circles" around destroyed towers → removed the scorch decal under the razed model and the three explosion scorch marks on tower destruction; contact shading under outposts tightened.
 - **Gameplay change (owner request):** outposts moved back from z 9.6 to 11.6 (closer to level with the HQ at 13.6). ARENA_VERSION arena-v2. Balance lab (40 bot matches, same seeds): decided by outposts 16→24, HQ destroyed 0→5, sudden death 12→9, draws 1→0; seat balance 20/20. Post-outpost deploy pocket grows accordingly (depth ≤ outpost z).
+- 2026-12-04: HQ model from owner (375k tris AI) → clean proxy with baked albedo, turret + barrel nodes, 52 KB. HQ has no damaged/razed models yet: damaged = intact + smoke; destroyed reuses the outpost foundation scaled to the HQ footprint.
