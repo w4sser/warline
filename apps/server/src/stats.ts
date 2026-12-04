@@ -44,9 +44,10 @@ if (file && existsSync(file)) {
   }
 }
 
-const SB_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
+const SB_URL = process.env.SUPABASE_URL?.replace(/\/(rest\/v1\/?)?$/, "").replace(/\/$/, "");
 const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
-const sbHeaders = () => ({ apikey: SB_KEY!, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json" });
+// New-style secret keys (sb_secret_…) go in `apikey` only; legacy service_role JWTs also as Bearer.
+const sbHeaders = (): Record<string, string> => ({ apikey: SB_KEY!, ...(SB_KEY?.startsWith("eyJ") ? { Authorization: `Bearer ${SB_KEY}` } : {}), "Content-Type": "application/json" });
 export const statsBackend = SB_URL && SB_KEY ? "supabase" : file ? "file" : "memory";
 
 async function sbInsert(s: MatchSummary) {
