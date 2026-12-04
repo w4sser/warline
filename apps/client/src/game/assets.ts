@@ -130,7 +130,12 @@ export function loadUnitAssets(greyboxLength: (cardId: string) => number): Promi
     let manifest: Record<string, ModelManifestEntry> = {};
     try {
       const r = await fetch(new URL("models/manifest.json", base));
-      if (r.ok) manifest = (await r.json()).units ?? {};
+      if (r.ok) {
+        const j = await r.json();
+        manifest = { ...(j.units ?? {}) };
+        // Structures share the pipeline under a "structure:" key prefix.
+        for (const [k, v] of Object.entries(j.structures ?? {})) manifest[`structure:${k}`] = v as ModelManifestEntry;
+      }
     } catch {
       /* no manifest: greybox only */
     }

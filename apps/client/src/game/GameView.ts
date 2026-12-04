@@ -117,9 +117,45 @@ export class GameView {
   private structureHp = new Map<string, { hp: number; max: number }>();
   private ruins = new Map<string, THREE.Group>();
 
+  /** Imported structure models per structure id (turret for tracking). */
+  private structModels = new Map<string, { turret?: THREE.Object3D; turretBase: number; innerYaw: number; aimAt: number; aimX: number; aimZ: number; lastSmoke: number }>();
+
+  /** Swap greybox towers for imported GLBs where available; keep a team-coloured ground frame for readability. */
+  private attachStructureModels() {
+    if (!this.arena) return;
+    for (const [id, mesh] of this.arena.structures) {
+      if (this.structModels.has(id)) continue;
+      const kind = id.endsWith("hq") ? "hq" : "outpost";
+      const a = unitAsset(`structure:${kind}`);
+      if (!a) continue;
+      const inst = instantiate(a);
+      mesh.material = this.hiddenMaterial;
+      mesh.add(inst.model);
+      const half = kind === "hq" ? ARENA.hq.halfSize : ARENA.outpost.halfSize;
+      const owner = id.startsWith("s0") ? 0 : 1;
+      const frame = new THREE.Mesh(
+        new THREE.RingGeometry(half * 1.02, half * 1.16, 4, 1).rotateZ(Math.PI / 4).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: this.teamColor(owner), transparent: true, opacity: 0.85, depthWrite: false }),
+      );
+      frame.position.y = 0.03;
+      frame.scale.setScalar(Math.SQRT2);
+      mesh.add(frame);
+      this.structModels.set(id, { turret: inst.turret, turretBase: inst.turret?.rotation.y ?? 0, innerYaw: inst.model.children[0]?.rotation.y ?? 0, aimAt: -1e9, aimX: 0, aimZ: 0, lastSmoke: 0 });
+    }
+  }
+
   /** Low debris pile: scorch decal + a few tumbled concrete blocks (deterministic layout). */
-  private makeRuin(half: number): THREE.Group {
+  private makeRuin(half: number, kind: "hq" | "outpost" = "outpost"): THREE.Group {
     const g = new THREE.Group();
+    const ruin = unitAsset(`structure:${kind}_ruin`);
+    if (ruin) {
+      g.add(instantiate(ruin).model);
+      const scorch = new THREE.Mesh(new THREE.CircleGeometry(half * 1.45, 20), new THREE.MeshBasicMaterial({ color: 0x2a2622, transparent: true, opacity: 0.4, depthWrite: false }));
+      scorch.rotation.x = -Math.PI / 2;
+      scorch.position.y = 0.02;
+      g.add(scorch);
+      return g;
+    }
     const scorch = new THREE.Mesh(new THREE.CircleGeometry(half * 1.35, 20), new THREE.MeshBasicMaterial({ color: 0x2a2622, transparent: true, opacity: 0.55, depthWrite: false }));
     scorch.rotation.x = -Math.PI / 2;
     scorch.position.y = 0.02;
@@ -286,12 +322,15 @@ export class GameView {
     }
     this.arena = buildArena(this.material, this.localSlot);
     void loadUnitAssets((id) => {
+      // Structures fit to their gameplay footprint (slightly larger than the collision square).
+      if (id.startsWith("structure:")) return 2 * (id.includes("hq") ? ARENA.hq.halfSize : ARENA.outpost.halfSize) * 1.08;
       const g = this.geometryFor(id);
       g.computeBoundingBox();
       return g.boundingBox ? g.boundingBox.max.z - g.boundingBox.min.z : 1;
     }).then(() => {
       if (this.disposed) return;
       for (const u of this.units.values()) this.attachModel(u);
+      this.attachStructureModels();
     });
     this.scene.add(this.arena.group);
   }
@@ -448,6 +487,8 @@ export class GameView {
     const mesh = this.arena?.structures.get(id);
     const prev = this.structureState.get(id) ?? { shotTick: 0, dead: false };
     if (mesh && shotTick && shotTick !== prev.shotTick) {
+      const sm = this.structModels.get(id);
+      if (sm) Object.assign(sm, { aimAt: performance.now(), aimX, aimZ });
       this.spawnShot(mesh.position.x, id.endsWith("hq") ? 2.4 : 1.8, mesh.position.z, aimX, aimZ, 0.07, 0xfff1b0);
     }
     const dead = hp <= 0;
@@ -456,8 +497,9 @@ export class GameView {
       mesh.visible = !dead;
       let pile = this.ruins.get(id);
       if (dead && !pile) {
-        pile = this.makeRuin(id.endsWith("hq") ? 1.7 : 1.15);
+        pile = this.makeRuin(id.endsWith("hq") ? 1.7 : 1.15, id.endsWith("hq") ? "hq" : "outpost");
         pile.position.set(mesh.position.x, 0, mesh.position.z);
+        pile.rotation.y = mesh.rotation.y;
         this.scene.add(pile);
         this.ruins.set(id, pile);
       }
@@ -892,6 +934,22 @@ export class GameView {
       }
     }
     if (this.arena) {
+      for (const [id, sm] of this.structModels) {
+        const mesh = this.arena.structures.get(id)!;
+        const hp = this.structureHp.get(id);
+        if (sm.turret) {
+          let want = 0;
+          if (now - sm.aimAt < 2500) want = Math.atan2(sm.aimX - mesh.position.x, sm.aimZ - mesh.position.z) - mesh.rotation.y - sm.innerYaw;
+          let d = sm.turretBase + want - sm.turret.rotation.y;
+          d = Math.atan2(Math.sin(d), Math.cos(d));
+          sm.turret.rotation.y += Math.max(-3.5 * dt, Math.min(3.5 * dt, d));
+        }
+        // Damaged state (below 50%): the intact model smoulders from the roof.
+        if (hp && hp.hp > 0 && hp.hp / hp.max < 0.5 && now - sm.lastSmoke > 420) {
+          sm.lastSmoke = now;
+          this.pfx.smoke(mesh.position.x + (Math.random() - 0.5) * 0.8, 1.1, mesh.position.z + (Math.random() - 0.5) * 0.8, 0.7, 0x55524d, 1600, 0.8);
+        }
+      }
       for (const [id, mesh] of this.arena.structures) {
         const s = this.structureHp.get(id);
         if (!s || s.hp <= 0) continue; // destroyed towers have no bar
