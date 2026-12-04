@@ -110,6 +110,37 @@ export function tankStrv121(): THREE.BufferGeometry {
   ]);
 }
 
+/** Tiger II (Henschel production turret): dark-yellow base with olive/red-brown stripes. */
+export function tankTiger2(): THREE.BufferGeometry {
+  const P = PAL;
+  const dy = 0xb09a5e; // Dunkelgelb (approx.)
+  const ol = 0x5d6838;
+  const rb = 0x6e4a2e;
+  return merge([
+    // wide tracks + interleaved road-wheel band
+    box(0.5, 0.5, 3.4, P.rubber, -0.82, 0.25, 0),
+    box(0.5, 0.5, 3.4, P.rubber, 0.82, 0.25, 0),
+    box(0.06, 0.34, 3.0, 0x4a4637, -1.08, 0.27, 0),
+    box(0.06, 0.34, 3.0, 0x4a4637, 1.08, 0.27, 0),
+    // long hull, sponsons over the tracks, steep upper glacis and lower nose
+    box(1.95, 0.5, 2.55, dy, 0, 0.68, -0.32),
+    wedge(1.95, 0.5, 0.1, 0.9, dy, 0, 0.43, 1.4),
+    box(1.95, 0.1, 0.5, 0x8f7c4a, 0, 0.94, -1.35), // engine deck grille
+    // turret set back: flat front, slab sides, long 88 with muzzle brake
+    box(1.32, 0.5, 1.75, dy, 0, 1.18, -0.42),
+    wedge(1.32, 0.5, 0.2, 0.35, dy, 0, 0.93, 0.62),
+    box(0.3, 0.16, 0.3, 0x8f7c4a, -0.38, 1.5, -0.6), // cupola
+    cyl(0.085, 0.1, 2.6, P.metal, 6, 0, 1.2, 1.95, Math.PI / 2),
+    cyl(0.14, 0.14, 0.22, 0x3e3a30, 6, 0, 1.2, 3.3, Math.PI / 2),
+    cyl(0.16, 0.16, 0.34, dy, 6, 0, 1.2, 0.75, Math.PI / 2), // mantlet
+    // ambush stripes (olive + red-brown)
+    ...blotches([[-0.45, -0.9, 0.35, 0.9, 0.6], [0.4, -0.1, 0.3, 0.8, 0.6], [-0.2, 0.7, 0.3, 0.6, 0.6]], 0.935, ol),
+    ...blotches([[0.1, -1.0, 0.25, 0.7, 0.6], [-0.5, 0.2, 0.25, 0.6, 0.6]], 0.936, rb),
+    ...blotches([[-0.3, -0.5, 0.3, 0.8, 0.6], [0.35, 0.1, 0.25, 0.6, 0.6]], 1.435, ol),
+    ...blotches([[0.05, -0.9, 0.2, 0.5, 0.6]], 1.436, rb),
+  ]);
+}
+
 export function ifvStrf9040(): THREE.BufferGeometry {
   const P = PAL;
   return merge([
@@ -415,6 +446,7 @@ export interface ModelSpec {
 
 export const UNIT_MODELS: Record<string, ModelSpec> = {
   strv121: { geometry: tankStrv121, altitude: 0, footprint: 0.9, scale: 0.68 },
+  tiger2: { geometry: tankTiger2, altitude: 0, footprint: 1.35, scale: 0.92 },
   strf9040: { geometry: ifvStrf9040, altitude: 0, footprint: 0.82, scale: 0.68 },
   gepard: { geometry: aaGepard, altitude: 0, footprint: 0.85, scale: 0.68 },
   jeep: { geometry: jeepWillys, altitude: 0, footprint: 0.62, scale: 0.75 },

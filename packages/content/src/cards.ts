@@ -63,6 +63,7 @@ export const CARDS: readonly CardDef[] = [
   { id: "draken", name: "J 35B Draken", category: "strike", kind: "sortie", placement: "anyAir", unitClass: "jet", layer: Layer.Sortie, role: "Intercepts one air target; gun run on ground if no air", nation: "Sweden", era: "Cold War" },
   { id: "barrage", name: "Artillery Barrage", category: "strike", kind: "effect", placement: "anyArea", unitClass: "effect", layer: 0, role: "Telegraphed area shelling: punishes clustered or stationary groups", nation: null, era: null },
   { id: "coverfire", name: "Covering Fire", category: "boost", kind: "effect", placement: "anyArea", unitClass: "effect", layer: 0, role: "Protect your units: shield own troops (own half) or suppress enemies (enemy half)", nation: null, era: null },
+  { id: "tiger2", name: "Tiger II", category: "offensive", kind: "ground", placement: "ownGround", unitClass: "tank", layer: Layer.Ground, role: "Super-heavy: very slow, huge armor; must be answered", nation: "Germany", era: "WWII" },
   { id: "jeep", name: "Willys Jeep", category: "offensive", kind: "ground", placement: "ownGround", unitClass: "light_vehicle", layer: Layer.Ground, role: "Fast inexpensive lane pressure", nation: "USA", era: "WWII" },
 ];
 

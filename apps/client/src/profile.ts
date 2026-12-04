@@ -21,6 +21,8 @@ export interface Profile {
 }
 
 export const STARTER_CARDS = ["strv121", "rifle", "antiarmor", "jeep", "bunker", "mines", "gepard", "coverfire"];
+/** Owner test cards granted to every profile (incl. existing saves) until they get a place on the track. */
+export const GRANTED_CARDS = ["tiger2"];
 /** Unlock track: points needed → card. */
 export const UNLOCK_TRACK: { at: number; cardId: string }[] = [
   { at: 2, cardId: "strf9040" },
@@ -31,12 +33,15 @@ export const UNLOCK_TRACK: { at: number; cardId: string }[] = [
 ];
 
 const KEY = "warline.profile";
-const fresh = (): Profile => ({ v: 1, points: 0, matches: 0, wins: 0, botWins: 0, unlocked: [...STARTER_CARDS], fresh: [], counted: [] });
+const fresh = (): Profile => ({ v: 1, points: 0, matches: 0, wins: 0, botWins: 0, unlocked: [...STARTER_CARDS, ...GRANTED_CARDS], fresh: [], counted: [] });
 
 function read(): Profile {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? "null") as Profile | null;
-    if (p && p.v === 1 && Array.isArray(p.unlocked)) return p;
+    if (p && p.v === 1 && Array.isArray(p.unlocked)) {
+      for (const id of GRANTED_CARDS) if (!p.unlocked.includes(id)) p.unlocked.push(id);
+      return p;
+    }
   } catch {
     /* fall through */
   }

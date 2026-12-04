@@ -305,6 +305,33 @@ export const CODEX: Record<string, CodexEntry> = {
       { title: "Wikipedia: Fire and movement", url: "https://en.wikipedia.org/wiki/Fire_and_movement" },
     ],
   },
+  tiger2: {
+    realName: "Panzerkampfwagen Tiger Ausf. B (\"Königstiger\")",
+    type: "Heavy tank",
+    origin: "Germany",
+    inService: "1944 – 1945",
+    history:
+      "The Tiger II was Germany's heaviest operational tank of the Second World War, designed by Henschel (hull) and Krupp (turret) in 1943. It weighed almost 70 tonnes and carried the long 8.8 cm KwK 43 L/71 gun. About 489 were built; its weight and strained engine and transmission limited what it could achieve.",
+    facts: [
+      { label: "Main gun", value: "8.8 cm KwK 43 L/71" },
+      { label: "Weight", value: "almost 70 t" },
+      { label: "Built", value: "about 489" },
+      { label: "Crew", value: "5" },
+    ],
+    tip: "Super-heavy: it costs most of your Supply and crawls, but it flattens what it reaches. Your opponent must answer it — and you are open everywhere else while it rolls.",
+    pairsWith: [
+      { cardId: "gepard", why: "Keeps gunships off a unit that cannot hit them." },
+      { cardId: "coverfire", why: "Halves the damage it takes while it crosses." },
+      { cardId: "rifle", why: "A cheap screen against the anti-armor team waiting for it." },
+    ],
+    strongVs: ["Towers", "bunker", "strv121", "strf9040"],
+    weakVs: ["antiarmor", "mines", "hind"],
+    sources: [
+      { title: "Wikipedia: Tiger II", url: "https://en.wikipedia.org/wiki/Tiger_II" },
+      { title: "Tank Encyclopedia: Tiger II (489 built)", url: "https://www.tanks-encyclopedia.com/ww2/germany/panzer-vi_konigstiger.php" },
+      { title: "The Tank Museum: King Tiger V2", url: "https://tankmuseum.org/article/king-tiger-v2" },
+    ],
+  },
   jeep: {
     realName: "Willys MB \"Jeep\"",
     type: "Light utility vehicle",

@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.7.0";
+export const BALANCE_VERSION = "bal-0.8.0";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -51,6 +51,8 @@ export const CARD_BALANCE: Record<string, CardBalance> = {
   barrage: { supply: 3, hp: 1, speed: 0, lifetimeTicks: Math.round(3.1 * TICK_RATE), radius: 2.2 },
   coverfire: { supply: 2, hp: 1, speed: 0, lifetimeTicks: 4 * TICK_RATE, radius: 2.4 },
   jeep: { supply: 2, hp: 420, speed: 2.2 },
+  /** Owner request 2026-12-04 (Lord's design input): high-cost super-unit that raises the stakes. */
+  tiger2: { supply: 8, hp: 3800, speed: 0.55 },
 };
 
 /** Fixed-wing sortie lifecycle timings (ticks). Warning window hypothesis: 1.5–2.5 s. */
@@ -137,6 +139,8 @@ export const WEAPONS: Record<string, Weapon> = {
   gepard: { damage: { air: 90, infantry: 10, light: 12, armor: 4 }, intervalTicks: t(0.5), range: 5.5 },
   // Hind: anti-infantry / light gunship; cannot be hit by ground-only weapons.
   hind: { damage: { infantry: 45, light: 50, armor: 25, structure: 40 }, intervalTicks: t(0.7), range: 4.0 },
+  // Tiger II: super-heavy. Hits everything on the ground hard but slowly; it is the threat, not a sniper.
+  tiger2: { damage: { infantry: 45, light: 260, armor: 300, structure: 380 }, intervalTicks: t(2.6), range: 4.6 },
   // Bunker: short-range ground-only fire.
   bunker: { damage: { infantry: 38, light: 34, armor: 8 }, intervalTicks: t(0.8), range: 4.3 },
 };
@@ -157,6 +161,8 @@ export const UNIT_RADIUS: Record<string, number> = {
   helicopter: 0.8,
   emplacement: 0.8,
 };
+/** Per-card collision radius overrides (m): the Tiger II is roughly twice a normal tank's size. */
+export const CARD_RADIUS: Record<string, number> = { tiger2: 1.05 };
 
 export const MINES = { damage: 750, triggerRadius: 1.2 } as const;
 /**

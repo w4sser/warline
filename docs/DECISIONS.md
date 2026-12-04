@@ -105,3 +105,10 @@
 - Water: Lambert patched via onBeforeCompile (keeps lighting/shadows): depth tint, two scrolling fbm layers, broken bank foam, sparse emissive glints. No reflection/refraction passes (AD).
 - Ground: more muted base, more trampled wear in the middle third, tank-track pairs across the grass, muddy bridge approaches, 15 irregular shell craters + scorch (flat decals, no cover implication), final 18 % desaturation grade.
 - Bench: ~125k tris, ~103 draw calls (AD hypothesis ~100) — merge structure meshes if real devices need headroom.
+
+## 2026-12-04 — Super-unit: Tiger II (owner, from Lord's design input)
+- Owner picked the super-tank idea first and asked for a WWII heavy (Elefant / Königstiger). Chose **Tiger II** (turreted, iconic). Card `tiger2`, offensive ground, 8 Supply, 3800 HP (2.7× Strv 121), speed 0.55 (55 %), radius 1.05 (≈ twice a tank), weapon hits all ground + towers hard and slowly (380 structure / 2.6 s, range 4.6). Not a building-only targeter: it flattens defenders too — the answer must be anti-armor, mines or air.
+- Scenario tests: unanswered it razes an outpost; beats a Strv 121 head-on; two anti-armor teams (6 Supply) stop it before the outpost. BALANCE_VERSION bal-0.8.0.
+- Codex entry sourced (Wikipedia, Tank Encyclopedia, The Tank Museum). Greybox model in Dunkelgelb with ambush stripes; no portrait yet (role icon fallback).
+- Granted to every profile for testing (GRANTED_CARDS) until it gets a place on the unlock track. Bots don't use it yet.
+- Next ideas from the same input, parked: terrain feature (hill) and unit-garrisons-tower combo.

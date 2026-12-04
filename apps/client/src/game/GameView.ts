@@ -419,7 +419,7 @@ export class GameView {
     const prevState = u.data.state;
     if (e.hp < u.data.hp) u.hitAt = now;
     if (e.shotTick && e.shotTick !== u.data.shotTick && e.aimX !== undefined && e.aimZ !== undefined) {
-      const heavy = e.cardId === "antiarmor" || e.cardId === "strv121" || e.cardId === "strf9040";
+      const heavy = e.cardId === "antiarmor" || e.cardId === "strv121" || e.cardId === "strf9040" || e.cardId === "tiger2";
       u.recoilAt = now;
       u.aimAt = now;
       this.spawnShot(u.rx, (UNIT_MODELS[e.cardId]?.altitude ?? 0) + 0.6, u.rz, e.aimX, e.aimZ!, heavy ? 0.12 : 0.06, heavy ? 0xffd27a : 0xfff1b0);
@@ -437,7 +437,7 @@ export class GameView {
 
   /** A `destroyed` event for this unit: explode + leave a wreck (whether removal came first or not). */
   markDestroyed(id: number, x: number, z: number, cardId: string) {
-    const big = cardId === "strv121" || cardId === "hind" || cardId === "gepard" || cardId === "strf9040";
+    const big = cardId === "strv121" || cardId === "hind" || cardId === "gepard" || cardId === "strf9040" || cardId === "tiger2";
     this.pfx.explosion(x, z, big ? 1.3 : 0.9);
     const gone = this.lastRemoved.get(id);
     if (gone) {
