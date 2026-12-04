@@ -164,14 +164,14 @@ export class ParticleFx {
   }
 
   /** Destruction: fireball flash, rolling smoke, flying debris, scorch decal. */
-  explosion(x: number, z: number, size = 1) {
+  explosion(x: number, z: number, size = 1, scorch = true) {
     this.flash(x, 0.6 * size, z, 2.6 * size, 0xffb050, 260);
     this.flash(x, 0.4, z, 1.4 * size, 0xfff3c0, 140);
     // Fireball: bright orange puffs that bloom and burn out before the smoke takes over.
     for (let i = 0; i < 3; i++) this.smoke(x + (Math.random() - 0.5) * 0.6 * size, 0.5 + i * 0.12, z + (Math.random() - 0.5) * 0.6 * size, 1.2 * size, i ? 0xff9a3a : 0xffc65a, 420 + i * 80, 1.1);
     for (let i = 0; i < 4; i++) this.smoke(x + (Math.random() - 0.5) * 0.9 * size, 0.5 + i * 0.18, z + (Math.random() - 0.5) * 0.9 * size, 1.6 * size, i % 2 ? 0x8e8a82 : 0xe6e2da, 1700 + i * 260, 0.75);
     this.debrisBurst(x, z, Math.round(6 * size), size);
-    this.scorchMark(x, z, 0.9 * size);
+    if (scorch) this.scorchMark(x, z, 0.9 * size);
   }
 
   debrisBurst(x: number, z: number, n: number, size = 1) {

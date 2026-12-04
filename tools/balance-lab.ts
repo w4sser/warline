@@ -3,7 +3,7 @@
  * Usage: npx tsx tools/balance-lab.ts [matches=20]
  * Bots find dominant/broken patterns and pacing problems; they do NOT establish fun.
  */
-import { STARTER_DECKS, forwardSign, type Slot } from "@warline/content";
+import { ARENA, STARTER_DECKS, forwardSign, type Slot } from "@warline/content";
 import { createMatch, privateView, publicView, runReplay, setReady, step, submitCommand } from "@warline/simulation";
 import { BotCommander } from "../apps/server/src/bot.ts";
 
@@ -73,5 +73,5 @@ console.log("reasons", reasons, "winners(slot)", wins, `Combined Arms score ${ca
 console.log(`sim tick ms p50=${s[Math.floor(s.length * 0.5)]!.toFixed(3)} p95=${s[Math.floor(s.length * 0.95)]!.toFixed(3)} max=${s[s.length - 1]!.toFixed(2)}  replay mismatches=${mismatches}/${N * 2}  stuck units (≥10 s frozen while moving)=${totalStuck}`);
 
 const hist = [...shotDepth.entries()].sort((a, b) => a[0] - b[0]).map(([d, n]) => `${d >= 0 ? "+" : ""}${d}:${Math.round((100 * n) / shots)}%`).join(" ");
-console.log(`unit shots by shooter depth (m into enemy half; river at 0, enemy outposts at +9.6): ${hist}`);
+console.log(`unit shots by shooter depth (m into enemy half; river at 0, enemy outposts at +${ARENA.outpost.z}): ${hist}`);
 console.log(`shots across the river ${Math.round((100 * acrossRiver) / shots)}%  at structures ${Math.round((100 * atStructures) / shots)}%`);

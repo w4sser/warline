@@ -210,7 +210,8 @@ export function paintTerrain(): THREE.CanvasTexture {
     for (const lx of ARENA.laneX) {
       const sideIn = -Math.sign(lx);
       const run = line([lx, s * (TERRAIN.bankOut - 0.4)], [lx, s * (ARENA.outpost.z - 0.4)], 30);
-      const toHq = bez([lx, s * (ARENA.outpost.z + 1.0)], [lx, s * (ARENA.outpost.z + 2.6)], [lx + sideIn * 2.2, s * (ARENA.hq.z - 0.4)], [lx + sideIn * 3.6, s * ARENA.hq.z], 24);
+      // Outposts sit almost level with the HQ: a short track bends from the outpost apron into the HQ apron.
+      const toHq = bez([lx, s * ARENA.outpost.z], [lx + sideIn * 1.2, s * (ARENA.outpost.z + 1.6)], [lx + sideIn * 2.6, s * (ARENA.hq.z + 0.3)], [lx + sideIn * 3.8, s * ARENA.hq.z], 24);
       tracks.push(run, toHq);
     }
   // Shoulders (worn grass), body, wear variation, then ruts with a grassy middle strip.
@@ -229,7 +230,7 @@ export function paintTerrain(): THREE.CanvasTexture {
     for (const lx of ARENA.laneX) {
       blob(lx, s * ARENA.outpost.z, 2.3, "#b19c76", 0.85);
       blob(lx, s * ARENA.outpost.z, 2.9, "#9a9468", 0.3);
-      blob(lx, s * ARENA.outpost.z, 1.45, "rgba(40,36,28,1)", 0.35);
+      blob(lx, s * ARENA.outpost.z, 1.25, "rgba(40,36,28,1)", 0.22);
     }
     blob(0, s * ARENA.hq.z, 2.2, "rgba(40,36,28,1)", 0.35);
   }

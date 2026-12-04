@@ -92,3 +92,8 @@
 - Runtime: manifest `structures` section; towers swap to the GLB with a team-coloured ground frame (team readability without painting the model); turret tracks its target; below 50 % HP the tower smoulders; destroyed shows the ruin model + scorch. HQ still greybox.
 - Strv 121 camo brightened ~20 % (looked dark in-game).
 - 2026-12-04: owner delivered a razed foundation. Outpost now has three states: intact (≥50 % HP, turret tracks), damaged shell (<50 %, smoulders; swap with a small blast), razed foundation + scorch (destroyed). Razed = 0.9k-tri heightfield, baked albedo.
+
+## 2026-12-04 — Owner feedback on outposts
+- Damaged shell too dark → albedo brightened ~1.6× with a concrete tint.
+- "Odd circles" around destroyed towers → removed the scorch decal under the razed model and the three explosion scorch marks on tower destruction; contact shading under outposts tightened.
+- **Gameplay change (owner request):** outposts moved back from z 9.6 to 11.6 (closer to level with the HQ at 13.6). ARENA_VERSION arena-v2. Balance lab (40 bot matches, same seeds): decided by outposts 16→24, HQ destroyed 0→5, sudden death 12→9, draws 1→0; seat balance 20/20. Post-outpost deploy pocket grows accordingly (depth ≤ outpost z).

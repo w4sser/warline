@@ -11,7 +11,7 @@
  */
 export type Slot = 0 | 1;
 
-export const ARENA_VERSION = "arena-v1";
+export const ARENA_VERSION = "arena-v2";
 
 export const ARENA = {
   halfWidth: 9,
@@ -24,7 +24,7 @@ export const ARENA = {
   /** Distance from centre line at which ground units enter/leave a bridge. */
   bridgeApproachZ: 1.9,
   hq: { z: 13.6, halfSize: 1.7 },
-  outpost: { z: 9.6, halfSize: 1.15 },
+  outpost: { z: 11.6, halfSize: 1.15 },
   deploy: {
     /** Own-half ground deployment band, measured as distance from the centre line. */
     minAbsZ: 2.2,

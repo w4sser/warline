@@ -156,11 +156,8 @@ export class GameView {
     const g = new THREE.Group();
     const ruin = unitAsset(`structure:${kind}_ruin`);
     if (ruin) {
+      // The razed model carries its own debris/scorch in the texture: no extra decal rings.
       g.add(instantiate(ruin).model);
-      const scorch = new THREE.Mesh(new THREE.CircleGeometry(half * 1.45, 20), new THREE.MeshBasicMaterial({ color: 0x2a2622, transparent: true, opacity: 0.4, depthWrite: false }));
-      scorch.rotation.x = -Math.PI / 2;
-      scorch.position.y = 0.02;
-      g.add(scorch);
       return g;
     }
     const scorch = new THREE.Mesh(new THREE.CircleGeometry(half * 1.35, 20), new THREE.MeshBasicMaterial({ color: 0x2a2622, transparent: true, opacity: 0.55, depthWrite: false }));
@@ -512,9 +509,10 @@ export class GameView {
       }
       if (pile) pile.visible = dead;
       if (dead) {
-        this.spawnBoom(mesh.position.x, mesh.position.z, 2.4);
-        this.spawnBoom(mesh.position.x + 0.7, mesh.position.z - 0.5, 1.6);
-        this.spawnBoom(mesh.position.x - 0.6, mesh.position.z + 0.6, 1.6);
+        // Towers leave their own razed model; no extra scorch decals (they read as odd rings).
+        this.spawnBoom(mesh.position.x, mesh.position.z, 2.4, false);
+        this.spawnBoom(mesh.position.x + 0.7, mesh.position.z - 0.5, 1.6, false);
+        this.spawnBoom(mesh.position.x - 0.6, mesh.position.z + 0.6, 1.6, false);
       }
     }
     this.structureState.set(id, { shotTick, dead });
@@ -560,8 +558,8 @@ export class GameView {
   }
 
   /** Compact destruction burst: orange flash then a grey smoke puff. */
-  spawnBoom(x: number, z: number, size = 1) {
-    this.pfx.explosion(x, z, size);
+  spawnBoom(x: number, z: number, size = 1, scorch = true) {
+    this.pfx.explosion(x, z, size, scorch);
   }
 
   /** Deployment-area overlay while placing a card (own band, enemy band, forward lanes). */
@@ -957,7 +955,7 @@ export class GameView {
           sm.isDamaged = dmg;
           sm.intact.visible = !dmg;
           sm.damaged.visible = dmg;
-          if (dmg) this.spawnBoom(mesh.position.x, mesh.position.z, 1.4);
+          if (dmg) this.spawnBoom(mesh.position.x, mesh.position.z, 1.4, false);
         }
         if (dmg && now - sm.lastSmoke > 420) {
           sm.lastSmoke = now;
