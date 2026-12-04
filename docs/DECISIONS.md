@@ -74,3 +74,8 @@
 - Step 1 aligned: deploy settle shortened 320 → 160 ms with a small drop (AD: 100–180 ms, no big drop); recoil 160 → 130 ms. Palette already matched the AD sRGB targets. No screen shake exists.
 - Step 2 started: thin GLB pipeline with greybox fallback (`docs/art/GLB_PIPELINE.md`). Owner: Strv 121 being modelled externally (Tellis); Claude to clean up in Blender afterwards.
 - Flags: B01/B02 tank is not a Strv 121/Leopard 2A4 silhouette — layout/material reference only. Draken/Viggen in-game meshes and portraits remain unverified until checked against the photo sources in AIRCRAFT_REFERENCE_QA.md. The repo has 13 cards (Barrage added by owner decision 2026-12) vs GDD's 12.
+
+## 2026-12-04 — Strv 121 pilot model
+- Owner delivered an AI-generated Strv 121 (374k tris, 2×2048² textures, 21.5 MB). Cleaned in Blender (owner's PC): voxel remesh 6 mm → decimate to 4.5k tris → albedo baked to 512² JPEG → 0.5 MB GLB. Source + .blend kept in owner's Documents/warline-art.
+- Shipped as pilot via the manifest; greybox remains the fallback (`?greybox`).
+- Known issues: single mesh (no turret/barrel split, barrel slightly yawed in source), dark and busy camo reads poorly at phone scale, barrel thin from above. Needs an art call before more units follow the same route.

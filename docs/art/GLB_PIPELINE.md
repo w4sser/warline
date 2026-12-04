@@ -1,6 +1,6 @@
 # GLB pipeline (Battle Art Direction v0.1, step 2)
 
-Status: pipeline implemented and tested with a generated test GLB. **No production model shipped yet.**
+Status: pipeline live. Strv 121 pilot shipped 2026-12-04 (4.5k tris, 512 JPEG albedo, 0.5 MB; single mesh). Compare with `?greybox`.
 
 ## Runtime contract
 - One GLB per canonical card id, under `apps/client/public/models/<cardId>/<cardId>.glb`, listed in `apps/client/public/models/manifest.json`:

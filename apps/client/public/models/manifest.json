@@ -1,5 +1,11 @@
 {
   "version": 1,
   "note": "Unit GLBs keyed by canonical card id. Contract: glTF Y-up, +Z forward, origin at ground centre; optional nodes turret/barrel/rotor. Missing or broken files fall back to greybox. See docs/art/GLB_PIPELINE.md.",
-  "units": {}
+  "units": {
+    "strv121": {
+      "path": "models/strv121/strv121.glb",
+      "status": "pilot",
+      "source": "AI-generated (Tellis/TRELLIS) by owner, Blender cleanup by Claude: voxel remesh 6 mm, decimate to 4.5k tris, albedo baked to 512 JPEG. Single mesh (no turret/barrel split yet)."
+    }
+  }
 }
