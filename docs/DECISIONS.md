@@ -137,3 +137,12 @@
 - Limit: Render's disk/memory reset on deploy → stats survive only in logs until a database is added.
 - BALANCE_VERSION bal-0.9.1.
 - 2026-12-04: nine more portraits cut from an owner-supplied contact sheet (Anti-armor, Mines, Viggen, Barrage, Covering Fire, Strb 90, RBS 70, Hkp 4, Ksp 58); every card now has a portrait. Cells were ~333 px tall, so the 512 versions are upscaled (softer than the others).
+
+## 2026-12-04 — Animated infantry (Mixamo) + Viggen GLB
+- Owner rigged/animated two AI soldiers in Mixamo (Idle/Walk/Fire/Death). Claude: clean 1.3k-tri remesh with weights transferred from the Mixamo skin, root motion removed, simple weapon on the right hand; one GLB per soldier with all four clips (`public/models/anim/`).
+- Rifle Section = khaki soldier ×5, Anti-armor = modern soldier ×3 (chunkier tube). Clip by state: moving → Walk, fired in the last 0.9 s → Fire, else Idle. Soldiers fall one by one as squad HP drops; the rest play Death when the unit is removed. Hkp 4 drop troops use the rifle squad. `?noanim` disables, static GLB stays as fallback.
+- Cost: skinned soldiers are not instanced (one draw call each). Watch the phone stress bench.
+- AJ 37 Viggen GLB installed (1.7k tris, 512 albedo).
+
+## 2026-12-04 — Match stats to Supabase
+- Owner: "sätta upp supabase så länge, för då kan vi se hur många som spelar". Server inserts each anonymous match summary into Supabase `matches` when `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` are set, and loads the newest 2000 on boot. `/stats` adds `backend`, `liveRooms`, `perDay`. Setup: docs/ops/SUPABASE.md.

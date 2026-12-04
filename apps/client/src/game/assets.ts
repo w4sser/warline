@@ -12,6 +12,7 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { clone as skeletonClone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 export interface ModelManifestEntry {
   /** Path relative to the app base, e.g. "models/strv121/strv121.glb". */
@@ -29,6 +30,31 @@ export interface ModelManifestEntry {
   brightness?: number;
   /** Keep the authored vertical origin (e.g. bridge deck height) instead of grounding the model. */
   keepOrigin?: boolean;
+  /** Infantry squad built from an animated soldier (manifest "animated" section) instead of `path`. */
+  squad?: SquadSpec;
+}
+
+export interface SquadSpec {
+  /** Key in the manifest "animated" section. */
+  model: string;
+  /** Soldier positions (x, z) in metres, unit-local, +Z forward. */
+  offsets: [number, number][];
+  /** Scales the hand-held weapon node (e.g. a chunkier AT tube). */
+  weaponScale?: [number, number, number];
+}
+
+export interface AnimatedEntry {
+  path: string;
+  /** Standing height in metres. */
+  height: number;
+  brightness?: number;
+}
+
+/** Skinned soldier with named clips (Idle / Walk / Fire / Death). */
+export interface AnimatedAsset {
+  template: THREE.Object3D;
+  clips: Map<string, THREE.AnimationClip>;
+  flash: Map<THREE.Material, THREE.Material>;
 }
 
 export interface UnitAsset {
@@ -40,6 +66,14 @@ export interface UnitAsset {
 }
 
 const assets = new Map<string, UnitAsset>();
+const animated = new Map<string, AnimatedAsset>();
+const squads = new Map<string, SquadSpec>();
+
+export function squadFor(cardId: string): { spec: SquadSpec; asset: AnimatedAsset } | undefined {
+  const spec = squads.get(cardId);
+  const asset = spec && animated.get(spec.model);
+  return spec && asset ? { spec, asset } : undefined;
+}
 const failed = new Map<string, string>();
 let loading: Promise<void> | null = null;
 
@@ -50,6 +84,8 @@ export function unitAsset(cardId: string): UnitAsset | undefined {
 export function assetReport() {
   return {
     loaded: [...assets.entries()].map(([id, a]) => ({ id, triangles: a.triangles, meshes: a.meshes })),
+    animated: [...animated.entries()].map(([id, a]) => ({ id, clips: [...a.clips.keys()] })),
+    squads: [...squads.keys()].filter((k) => squadFor(k)),
     failed: Object.fromEntries(failed),
   };
 }
@@ -134,6 +170,52 @@ export function prepareTemplate(scene: THREE.Object3D, entry: ModelManifestEntry
   return { template: root, flash, triangles: Math.round(triangles), meshes };
 }
 
+function prepareAnimated(scene: THREE.Object3D, clips: THREE.AnimationClip[], entry: AnimatedEntry): AnimatedAsset {
+  scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(scene, true);
+  const h = Math.max(1e-6, box.max.y - box.min.y);
+  const root = new THREE.Group();
+  scene.scale.multiplyScalar(entry.height / h);
+  scene.position.y -= box.min.y * (entry.height / h);
+  root.add(scene);
+  const flash = new Map<THREE.Material, THREE.Material>();
+  const swap = new Map<THREE.Material, THREE.Material>();
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = true;
+    mesh.frustumCulled = false; // skinned bounds don't follow the pose
+    const m0 = mesh.material as THREE.Material;
+    let m = swap.get(m0);
+    if (!m) {
+      m = toLambert(m0);
+      if (entry.brightness) (m as THREE.MeshLambertMaterial).color.multiplyScalar(entry.brightness);
+      swap.set(m0, m);
+      const f = m.clone() as THREE.MeshLambertMaterial;
+      f.emissive = new THREE.Color(0xffffff);
+      f.emissiveIntensity = 0.55;
+      flash.set(m, f);
+    }
+    mesh.material = m;
+  });
+  return { template: root, clips: new Map(clips.map((c) => [c.name, c])), flash };
+}
+
+/** Independent skinned copy (own skeleton) sharing geometry, materials and clips. */
+export function instantiateAnimated(a: AnimatedAsset): { model: THREE.Object3D; meshes: THREE.Mesh[]; weapon?: THREE.Object3D } {
+  const model = skeletonClone(a.template);
+  const meshes: THREE.Mesh[] = [];
+  let weapon: THREE.Object3D | undefined;
+  model.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) {
+      meshes.push(o as THREE.Mesh);
+      o.userData.baseMaterial = (o as THREE.Mesh).material;
+      if (!(o as THREE.SkinnedMesh).isSkinnedMesh) weapon = o;
+    }
+  });
+  return { model, meshes, weapon };
+}
+
 /** Load every manifest entry once. Resolves even if some (or all) assets fail. */
 export function loadUnitAssets(greyboxLength: (cardId: string) => number): Promise<void> {
   if (loading) return loading;
@@ -142,6 +224,7 @@ export function loadUnitAssets(greyboxLength: (cardId: string) => number): Promi
   const base = document.baseURI;
   loading = (async () => {
     let manifest: Record<string, ModelManifestEntry> = {};
+    let anim: Record<string, AnimatedEntry> = {};
     try {
       const r = await fetch(new URL("models/manifest.json", base));
       if (r.ok) {
@@ -150,13 +233,26 @@ export function loadUnitAssets(greyboxLength: (cardId: string) => number): Promi
         // Structures share the pipeline under a "structure:" key prefix.
         for (const [k, v] of Object.entries(j.structures ?? {})) manifest[`structure:${k}`] = v as ModelManifestEntry;
         for (const [k, v] of Object.entries(j.props ?? {})) manifest[`prop:${k}`] = v as ModelManifestEntry;
+        if (!params.has("noanim")) {
+          anim = j.animated ?? {};
+          for (const [k, v] of Object.entries(manifest)) if (v.squad) squads.set(k, v.squad);
+        }
       }
     } catch {
       /* no manifest: greybox only */
     }
     const loader = new GLTFLoader();
-    await Promise.all(
-      Object.entries(manifest).map(async ([cardId, entry]) => {
+    await Promise.all([
+      ...Object.entries(anim).map(async ([key, entry]) => {
+        try {
+          const gltf = await loader.loadAsync(new URL(entry.path, base).href);
+          animated.set(key, prepareAnimated(gltf.scene, gltf.animations, entry));
+        } catch (err) {
+          failed.set(`anim:${key}`, String((err as Error)?.message ?? err));
+          console.warn(`[assets] anim:${key}: failed`, err);
+        }
+      }),
+      ...Object.entries(manifest).map(async ([cardId, entry]) => {
         try {
           const gltf = await loader.loadAsync(new URL(entry.path, base).href);
           assets.set(cardId, prepareTemplate(gltf.scene, entry, greyboxLength(cardId)));
@@ -165,7 +261,7 @@ export function loadUnitAssets(greyboxLength: (cardId: string) => number): Promi
           console.warn(`[assets] ${cardId}: falling back to greybox`, err);
         }
       }),
-    );
+    ]);
   })();
   return loading;
 }

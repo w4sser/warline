@@ -3,6 +3,9 @@
  * One anonymous summary per finished match: mode, decks, winner/reason, duration and per-card
  * deploys, damage and kills. Kept in memory (last MAX matches), appended to a JSONL file when
  * WARLINE_STATS_FILE is set, and logged as one `[matchstats]` line so hosting logs keep a copy.
+ * When SUPABASE_URL + SUPABASE_SERVICE_KEY are set, each summary is also inserted into the
+ * Supabase table `matches` (see docs/ops/SUPABASE.md) and the newest MAX rows are loaded on boot,
+ * so stats survive deploys. Plain fetch to PostgREST: no extra dependency.
  * No player names, ids or room codes are stored.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -41,6 +44,40 @@ if (file && existsSync(file)) {
   }
 }
 
+const SB_URL = process.env.SUPABASE_URL?.replace(/\/$/, "");
+const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
+const sbHeaders = () => ({ apikey: SB_KEY!, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json" });
+export const statsBackend = SB_URL && SB_KEY ? "supabase" : file ? "file" : "memory";
+
+async function sbInsert(s: MatchSummary) {
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/matches`, {
+      method: "POST",
+      headers: { ...sbHeaders(), Prefer: "return=minimal" },
+      body: JSON.stringify({ at: s.at, content: s.content, mode: s.mode, winner: s.winner, reason: s.reason, duration_s: s.durationS, summary: s }),
+    });
+    if (!r.ok) console.warn(`[stats] supabase insert ${r.status}: ${await r.text()}`);
+  } catch (err) {
+    console.warn("[stats] supabase insert failed", err);
+  }
+}
+
+/** Load the newest MAX summaries from Supabase into memory (called once at boot). */
+export async function loadPersistedStats() {
+  if (statsBackend !== "supabase") return;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/matches?select=summary&order=at.desc&limit=${MAX}`, { headers: sbHeaders() });
+    if (!r.ok) return console.warn(`[stats] supabase load ${r.status}: ${await r.text()}`);
+    const rows = (await r.json()) as { summary: MatchSummary }[];
+    const have = new Set(recent.map((s) => s.at));
+    recent.unshift(...rows.reverse().map((x) => x.summary).filter((s) => !have.has(s.at)));
+    recent.splice(0, Math.max(0, recent.length - MAX));
+    console.log(`[stats] loaded ${rows.length} matches from supabase`);
+  } catch (err) {
+    console.warn("[stats] supabase load failed", err);
+  }
+}
+
 const round = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v)]));
 
 export function recordMatch(m: Match, mode: "bot" | "pvp", botLevel?: string): MatchSummary | null {
@@ -68,6 +105,7 @@ export function recordMatch(m: Match, mode: "bot" | "pvp", botLevel?: string): M
   if (recent.length > MAX) recent.shift();
   const line = JSON.stringify(s);
   console.log(`[matchstats] ${line}`);
+  if (statsBackend === "supabase") void sbInsert(s);
   if (file) {
     try {
       mkdirSync(dirname(file), { recursive: true });
@@ -129,6 +167,19 @@ export function aggregate(filter: { content?: string; mode?: string } = {}) {
     }))
     .sort((a, b) => b.deploys - a.deploys);
   return { matches: rows.length, avgDurationS: rows.length ? Math.round(duration / rows.length) : 0, reasons, cards: table };
+}
+
+/** Matches per UTC day (all content versions), newest first — a rough "how many play" signal. */
+export function activity(days = 14) {
+  const per: Record<string, { bot: number; pvp: number }> = {};
+  for (const s of recent) {
+    const d = s.at.slice(0, 10);
+    (per[d] ??= { bot: 0, pvp: 0 })[s.mode]++;
+  }
+  return Object.entries(per)
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .slice(0, days)
+    .map(([day, c]) => ({ day, ...c }));
 }
 
 export function recentMatches(n = 20) {

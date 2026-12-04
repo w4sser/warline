@@ -33,3 +33,15 @@ test("effects capture at 390x844", async ({ page }) => {
   await page.waitForTimeout(450);
   await page.screenshot({ path: "docs/captures/fx_bench_390x844.png" });
 });
+
+/** Animated infantry squads (Mixamo): rifle + anti-armor on the V01 bench, plus a zoomed review crop. */
+test("animated squads capture", async ({ page }) => {
+  await page.goto("/?bench=v01&hq");
+  await page.waitForFunction(() => (window as unknown as { __warline?: { stats(): { frames: number } } }).__warline?.stats().frames! > 30);
+  const rep = await page.evaluate(() => (window as unknown as { __warline: { assets(): { squads: string[]; animated: unknown[] } } }).__warline.assets());
+  console.log("[squads]", JSON.stringify({ squads: rep.squads, animated: rep.animated }));
+  expect(rep.squads).toEqual(expect.arrayContaining(["rifle", "antiarmor"]));
+  await page.screenshot({ path: "docs/captures/squads_390x844.png" });
+  await page.screenshot({ path: "docs/captures/squads_zoom_rifle.png", clip: { x: 60, y: 520, width: 160, height: 140 } });
+  await page.screenshot({ path: "docs/captures/squads_zoom_antiarmor.png", clip: { x: 30, y: 200, width: 160, height: 140 } });
+});

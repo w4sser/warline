@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { ARENA, CARD_BALANCE, getCard } from "@warline/content";
 import { buildArena, type ArenaHandles } from "./arena.ts";
 import { UNIT_MODELS, chevron, conifer, rock, rotorDisc, sandbagRing, teamRing } from "./models.ts";
-import { instantiate, loadUnitAssets, unitAsset } from "./assets.ts";
+import { instantiate, instantiateAnimated, loadUnitAssets, squadFor, unitAsset } from "./assets.ts";
 import { TEAM_COLOR } from "./palette.ts";
 import { FrameStats } from "./perf.ts";
 import { ParticleFx } from "./fx.ts";
@@ -70,6 +70,34 @@ interface UnitVisual {
   /** Last time this unit fired, for turret tracking. */
   aimAt: number;
   hoverY?: number;
+  /** Animated infantry squad (skinned soldiers), when an animated asset is loaded for this card. */
+  squad?: Squad;
+}
+
+interface Soldier {
+  mixer: THREE.AnimationMixer;
+  actions: Record<string, THREE.AnimationAction | undefined>;
+  cur: string;
+  dead: boolean;
+}
+interface Squad {
+  group: THREE.Group;
+  soldiers: Soldier[];
+}
+
+function playClip(s: Soldier, name: string, fade = 0.2) {
+  if (s.cur === name) return;
+  const next = s.actions[name];
+  if (!next) return;
+  const prev = s.actions[s.cur];
+  next.reset();
+  if (name === "Death") {
+    next.setLoop(THREE.LoopOnce, 1);
+    next.clampWhenFinished = true;
+  }
+  next.play();
+  if (prev) prev.crossFadeTo(next, fade, false);
+  s.cur = name;
 }
 
 interface Wreck {
@@ -109,6 +137,8 @@ export class GameView {
   private readonly sun = new THREE.DirectionalLight(0xffe8c4, 3.0);
   private pfx: ParticleFx;
   private wrecks: Wreck[] = [];
+  /** Squads whose unit is gone, finishing their death animations. */
+  private dying: { squad: Squad; t0: number }[] = [];
   private destroyedIds = new Set<number>();
   private lastRemoved = new Map<number, { geo: THREE.BufferGeometry; x: number; z: number; h: number; y: number; t: number; cardId: string }>();
   private lastFrame = 0;
@@ -474,6 +504,14 @@ export class GameView {
       if (this.destroyedIds.delete(id)) this.addWreck(geo, u.rx, u.rz, u.body.rotation.y, u.body.position.y, u.data.cardId);
       else this.lastRemoved.set(id, { geo, x: u.rx, z: u.rz, h: u.body.rotation.y, y: u.body.position.y, t: performance.now(), cardId: u.data.cardId });
     }
+    if (u.squad && !this.clearing) {
+      const g = u.squad.group;
+      g.updateMatrixWorld(true);
+      g.matrixWorld.decompose(g.position, g.quaternion, g.scale);
+      this.scene.add(g);
+      for (const s of u.squad.soldiers) playClip(s, "Death", 0.1);
+      this.dying.push({ squad: u.squad, t0: performance.now() });
+    }
     this.removeEntityExtras(u);
     for (const extra of [u.zone, u.route]) {
       if (!extra) continue;
@@ -493,6 +531,8 @@ export class GameView {
     this.clearing = true;
     for (const id of [...this.units.keys()]) this.removeEntity(id);
     for (const w of [...this.wrecks]) this.removeWreck(w);
+    for (const d of this.dying) this.scene.remove(d.squad.group);
+    this.dying = [];
     this.lastRemoved.clear();
     this.destroyedIds.clear();
     this.clearing = false;
@@ -635,6 +675,32 @@ export class GameView {
   /** Swap the greybox body for an imported GLB when one is loaded for this card. */
   private attachModel(u: UnitVisual) {
     if (u.model || !u.body) return;
+    const sq = squadFor(u.data.cardId);
+    if (sq) {
+      const group = new THREE.Group();
+      const meshes: THREE.Mesh[] = [];
+      const soldiers: Soldier[] = [];
+      for (const [x, z] of sq.spec.offsets) {
+        const inst = instantiateAnimated(sq.asset);
+        inst.model.position.set(x, 0, z);
+        inst.model.rotation.y = (Math.random() - 0.5) * 0.3;
+        if (inst.weapon && sq.spec.weaponScale) inst.weapon.scale.multiply(new THREE.Vector3(...sq.spec.weaponScale));
+        group.add(inst.model);
+        meshes.push(...inst.meshes);
+        const mixer = new THREE.AnimationMixer(inst.model);
+        const actions: Soldier["actions"] = {};
+        for (const [name, clip] of sq.asset.clips) actions[name] = mixer.clipAction(clip);
+        const s: Soldier = { mixer, actions, cur: "", dead: false };
+        playClip(s, "Idle", 0);
+        mixer.update(Math.random() * 3);
+        soldiers.push(s);
+      }
+      u.body.material = this.hiddenMaterial;
+      u.body.add(group);
+      u.squad = { group, soldiers };
+      u.model = { meshes, flash: sq.asset.flash, barrelZ: 0, barrelKick: 0, turretBase: 0, innerYaw: 0 };
+      return;
+    }
     const a = unitAsset(u.data.cardId);
     if (!a) return;
     const inst = instantiate(a);
@@ -746,6 +812,24 @@ export class GameView {
       u.ring.visible = false;
       u.marker.visible = false;
     }
+  }
+
+  /** Pick each soldier's clip from the unit's state; casualties fall as the squad loses HP. */
+  private updateSquad(u: UnitVisual, moved: number, now: number, dt: number) {
+    const sq = u.squad!;
+    const n = sq.soldiers.length;
+    const alive = u.data.maxHp > 0 ? Math.max(1, Math.ceil((n * u.data.hp) / u.data.maxHp)) : n;
+    const firing = now - u.aimAt < 900 || u.data.state === "deployed";
+    const walking = moved > 0.0015;
+    sq.soldiers.forEach((s, i) => {
+      // Fall in reverse order so the front soldiers stay up longest.
+      if (!s.dead && i >= alive) {
+        s.dead = true;
+        playClip(s, "Death", 0.1);
+      }
+      if (!s.dead) playClip(s, walking ? "Walk" : firing ? "Fire" : "Idle");
+      s.mixer.update(dt);
+    });
   }
 
   removeEntityExtras(u: UnitVisual) {
@@ -938,6 +1022,7 @@ export class GameView {
           if (u.data.cardId === "strb90") this.pfx.smoke(u.rx - Math.sin(h) * 1.1, -0.1, u.rz - Math.cos(h) * 1.1, 0.55, 0xe8f0ee, 700, 0.05);
           else this.pfx.dust(u.rx - Math.sin(h) * u.footprint * 0.8, u.rz - Math.cos(h) * u.footprint * 0.8, 0.45);
         }
+        if (u.squad) this.updateSquad(u, moved, now, dt);
         // Dug-in machine-gun team: sandbag ring.
         if (u.data.cardId === "mg58") {
           let bags = u.body.getObjectByName("bags");
@@ -1073,6 +1158,16 @@ export class GameView {
     for (const [id, r] of this.lastRemoved) if (now - r.t > 1500) this.lastRemoved.delete(id);
     if (this.arena) this.arena.updateWater(now / 1000);
     this.pfx.update(now, dt);
+    for (let i = this.dying.length - 1; i >= 0; i--) {
+      const d = this.dying[i]!;
+      const age = now - d.t0;
+      for (const s of d.squad.soldiers) s.mixer.update(dt);
+      if (age > 2600) d.squad.group.position.y -= dt * 0.4; // sink away
+      if (age > 3600) {
+        this.scene.remove(d.squad.group);
+        this.dying.splice(i, 1);
+      }
+    }
     if (this.preview.visible) this.previewRing.rotation.y = now / 800;
     void this.estServerTick;
 
