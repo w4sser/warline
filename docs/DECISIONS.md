@@ -79,3 +79,4 @@
 - Owner delivered an AI-generated Strv 121 (374k tris, 2×2048² textures, 21.5 MB). Cleaned in Blender (owner's PC): voxel remesh 6 mm → decimate to 4.5k tris → albedo baked to 512² JPEG → 0.5 MB GLB. Source + .blend kept in owner's Documents/warline-art.
 - Shipped as pilot via the manifest; greybox remains the fallback (`?greybox`).
 - Known issues: single mesh (no turret/barrel split, barrel slightly yawed in source), dark and busy camo reads poorly at phone scale, barrel thin from above. Needs an art call before more units follow the same route.
+- 2026-12-04 v2: split into hull > turret > barrel (turret pivot at ring), AI barrel replaced by a straight, ~20% thicker barrel with a darker swatch; camo blurred, contrast −20%, 22% pull to AD olive, +45% brightness. 4.2k tris, 0.47 MB. Barrel recoil now scaled to world units. Turret yaw still not driven.

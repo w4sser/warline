@@ -5,7 +5,7 @@
     "strv121": {
       "path": "models/strv121/strv121.glb",
       "status": "pilot",
-      "source": "AI-generated (Tellis/TRELLIS) by owner, Blender cleanup by Claude: voxel remesh 6 mm, decimate to 4.5k tris, albedo baked to 512 JPEG. Single mesh (no turret/barrel split yet)."
+      "source": "AI-generated (Tellis/TRELLIS) by owner, Blender cleanup by Claude: voxel remesh 6 mm, decimate to 4.5k tris, albedo baked to 512 JPEG, camo lifted/simplified for phone readability; split into hull > turret > barrel, barrel rebuilt straight and thicker."
     }
   }
 }

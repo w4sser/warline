@@ -66,7 +66,7 @@ interface UnitVisual {
   px: number;
   pz: number;
   /** Imported GLB presentation (greybox body is hidden but kept for wrecks/fallback). */
-  model: { meshes: THREE.Mesh[]; flash: Map<THREE.Material, THREE.Material>; barrel?: THREE.Object3D; barrelZ: number; rotor?: THREE.Object3D } | null;
+  model: { meshes: THREE.Mesh[]; flash: Map<THREE.Material, THREE.Material>; barrel?: THREE.Object3D; barrelZ: number; barrelKick: number; rotor?: THREE.Object3D } | null;
 }
 
 interface Wreck {
@@ -566,10 +566,13 @@ export class GameView {
     const a = unitAsset(u.data.cardId);
     if (!a) return;
     const inst = instantiate(a);
+    inst.model.updateMatrixWorld(true);
+    // Recoil distance in the barrel's local (authoring) units: ~0.12 world units.
+    const barrelKick = inst.barrel ? 0.12 / Math.max(1e-6, inst.barrel.getWorldScale(new THREE.Vector3()).z) : 0;
     u.body.material = this.hiddenMaterial;
     u.body.add(inst.model);
     if (inst.rotor && u.rotor) u.rotor.visible = false;
-    u.model = { meshes: inst.meshes, flash: a.flash, barrel: inst.barrel, barrelZ: inst.barrel?.position.z ?? 0, rotor: inst.rotor };
+    u.model = { meshes: inst.meshes, flash: a.flash, barrel: inst.barrel, barrelZ: inst.barrel?.position.z ?? 0, barrelKick, rotor: inst.rotor };
   }
 
   private createUnit(e: RenderEntity, now: number): UnitVisual {
@@ -837,7 +840,7 @@ export class GameView {
             const base = m.userData.baseMaterial as THREE.Material;
             m.material = hit ? (u.model.flash.get(base) ?? base) : base;
           }
-          if (u.model.barrel) u.model.barrel.position.z = u.model.barrelZ - (rk < 1 ? 0.25 * (1 - rk) : 0);
+          if (u.model.barrel) u.model.barrel.position.z = u.model.barrelZ - (rk < 1 ? u.model.barrelKick * (1 - rk) : 0);
         } else u.body.material = hit ? this.flashMaterial : this.material;
         // Vehicles kick up dust when moving; badly damaged ones trail smoke.
         const moved = Math.hypot(u.rx - u.px, u.rz - u.pz);
