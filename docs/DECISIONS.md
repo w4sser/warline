@@ -146,3 +146,7 @@
 
 ## 2026-12-04 — Match stats to Supabase
 - Owner: "sätta upp supabase så länge, för då kan vi se hur många som spelar". Server inserts each anonymous match summary into Supabase `matches` when `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` are set, and loads the newest 2000 on boot. `/stats` adds `backend`, `liveRooms`, `perDay`. Setup: docs/ops/SUPABASE.md.
+
+## 2026-12-04 — Telemetry dashboard
+- Supabase fix: new projects don't grant table rights to `service_role`, so inserts/loads got 403. Granted SELECT/INSERT on `matches` (+ sequence); SQL in docs/ops/SUPABASE.md updated.
+- Dashboard "WARLINE telemetri" (Claude Data artifact) reads `matches` live through the owner's Supabase connector: matches per day/version, seat balance, match outcomes, per-card win rate / deck rate / damage per deploy / kills per version. Cards with <10 matches are greyed out; win rate >60 % red, <40 % yellow.

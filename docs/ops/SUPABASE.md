@@ -19,6 +19,9 @@ create table public.matches (
 );
 create index matches_at_idx on public.matches (at desc);
 alter table public.matches enable row level security; -- no public policies: only the server key can read/write
+-- New projects no longer grant table rights to service_role automatically:
+grant select, insert on table public.matches to service_role;
+grant usage, select on sequence public.matches_id_seq to service_role;
 ```
 
 3. Project Settings → API: copy the **Project URL** and the **service_role** key.
