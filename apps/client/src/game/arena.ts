@@ -1,8 +1,9 @@
-/** Greybox arena: stylized Nordic training ground. Visual only; collision/rules live in @warline/content. */
+/** Arena: Nordic training ground per Battle Art Direction v0.1. Visual only; collision/rules live in @warline/content. */
 import * as THREE from "three";
 import { ARENA, structureDefs } from "@warline/content";
 import { PAL, TEAM_COLOR } from "./palette.ts";
 import { colorize, conifer, hq, merge, outpost, rock } from "./models.ts";
+import { FOREST_FLOOR, TERRAIN, groundGeometry, groundHeight, outerGeometry, paintTerrain, waterTexture } from "./terrain.ts";
 
 export interface ArenaHandles {
   group: THREE.Group;
@@ -11,61 +12,6 @@ export interface ArenaHandles {
   /** Scrolled each frame for flowing water (presentation only). */
   waterTex: THREE.Texture;
   dispose(): void;
-}
-
-/** Subtle CR-style 2×2 checker with speckle — multiplied with the ground's vertex colours. */
-function grassTexture(): THREE.Texture {
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const g = c.getContext("2d")!;
-  const r = seeded(11);
-  for (let ty = 0; ty < 2; ty++)
-    for (let tx = 0; tx < 2; tx++) {
-      g.fillStyle = (tx + ty) % 2 ? "#ffffff" : "#f3f6ec";
-      g.fillRect(tx * 64, ty * 64, 64, 64);
-    }
-  for (let i = 0; i < 260; i++) {
-    const v = 200 + Math.floor(r() * 55);
-    g.fillStyle = `rgba(${v - 40},${v},${v - 70},${0.1 + r() * 0.14})`;
-    const x = r() * 128;
-    const y = r() * 128;
-    g.fillRect(x, y, 1 + r() * 2, 2 + r() * 3);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 4;
-  return t;
-}
-
-/** Flowing water: soft bands and sparkle strokes, scrolled along x. */
-function waterTexture(): THREE.Texture {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 64;
-  const g = c.getContext("2d")!;
-  const grad = g.createLinearGradient(0, 0, 0, 64);
-  grad.addColorStop(0, "#3f8da1");
-  grad.addColorStop(0.5, "#2f7e95");
-  grad.addColorStop(1, "#3f8da1");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 256, 64);
-  const r = seeded(5);
-  for (let i = 0; i < 70; i++) {
-    g.strokeStyle = `rgba(190,235,240,${0.18 + r() * 0.35})`;
-    g.lineWidth = 1 + r() * 1.5;
-    const x = r() * 256;
-    const y = 6 + r() * 52;
-    const w = 8 + r() * 26;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.quadraticCurveTo(x + w / 2, y - 2, x + w, y);
-    g.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
 }
 
 function seeded(seed: number) {
@@ -80,77 +26,50 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
   const group = new THREE.Group();
   const rand = seeded(7);
 
-  // Ground with broad vertex-colour variation (no textures).
-  const W = 60;
-  const L = 80;
-  const ground = new THREE.PlaneGeometry(W, L, 60, 80);
-  ground.rotateX(-Math.PI / 2);
-  const pos = ground.getAttribute("position");
-  const colors = new Float32Array(pos.count * 3);
-  const cA = new THREE.Color(PAL.grass);
-  const cB = new THREE.Color(PAL.grassLight);
-  const cC = new THREE.Color(PAL.grassDark);
-  const tmp = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
-    const n = 0.5 + 0.25 * Math.sin(x * 0.35 + z * 0.12) + 0.25 * Math.sin(z * 0.41 - x * 0.2);
-    tmp.copy(cA).lerp(n > 0.6 ? cB : cC, Math.abs(n - 0.55) * 0.6);
-    colors.set([tmp.r, tmp.g, tmp.b], i * 3);
-  }
-  ground.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  const grassTex = grassTexture();
-  grassTex.repeat.set(W / 2.4, L / 2.4);
-  const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: grassTex });
-  const groundMesh = new THREE.Mesh(ground, groundMat);
+  // Painted battlefield ground with a shallow river channel (terrain.ts) + flat forest floor beyond.
+  const groundTex = paintTerrain();
+  const groundMat = new THREE.MeshLambertMaterial({ map: groundTex });
+  const groundMesh = new THREE.Mesh(groundGeometry(), groundMat);
   groundMesh.receiveShadow = true;
   group.add(groundMesh);
+  const outerMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(FOREST_FLOOR) });
+  const outer = new THREE.Mesh(merge(outerGeometry()), outerMat);
+  outer.receiveShadow = true;
+  group.add(outer);
 
-  // All static ground decals and bridges are merged into ONE vertex-coloured mesh (1 draw call).
+  // Static props (bridges) merged into ONE vertex-coloured mesh (1 draw call).
   const staticParts: THREE.BufferGeometry[] = [];
-  const flat = (w: number, d: number, color: number, x: number, z: number, y = 0.01) => {
-    staticParts.push(colorize(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, z), color));
-  };
   const solid = (w: number, h: number, d: number, color: number, x: number, y: number, z: number) => {
     staticParts.push(colorize(new THREE.BoxGeometry(w, h, d).translate(x, y, z), color));
   };
+  const flat = (w: number, d: number, color: number, x: number, z: number, y: number) => {
+    staticParts.push(colorize(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, z), color));
+  };
 
-  // Dirt lanes: HQ apron -> outposts -> bridges, both halves.
-  for (const sgn of [-1, 1]) {
-    for (const lx of ARENA.laneX) {
-      const z0 = sgn * (ARENA.riverHalfDepth + 0.1);
-      const z1 = sgn * (ARENA.outpost.z + 2.2);
-      flat(2.1, Math.abs(z1 - z0), PAL.dirt, lx, (z0 + z1) / 2, 0.012);
-    }
-    flat(ARENA.laneX[1] * 2 + 2.1, 1.6, PAL.dirt, 0, sgn * (ARENA.outpost.z + 2.6), 0.013);
-    flat(2.4, 2.4, PAL.dirtDark, 0, sgn * (ARENA.hq.z - 2.6), 0.014);
-  }
-  // Playable boundary hint: subtle darker edge strip (no grid).
-  for (const sx of [-1, 1]) flat(0.25, ARENA.halfLength * 2, PAL.grassDark, sx * (ARENA.halfWidth + 0.15), 0, 0.011);
-
-  // River with banks.
+  // River: one muted teal strip in the channel, simple scrolling UV.
   const waterTex = waterTexture();
-  waterTex.repeat.set(W / 7, 1);
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(W, ARENA.riverHalfDepth * 2).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: waterTex }));
-  water.position.y = 0.02;
+  waterTex.repeat.set(60 / 9, 1);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(80, 2.6).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: waterTex }));
+  water.position.y = TERRAIN.waterY;
   water.receiveShadow = true;
   group.add(water);
-  for (const sz of [-1, 1]) flat(W, 0.25, PAL.dirtDark, 0, sz * (ARENA.riverHalfDepth + 0.08), 0.021);
-  // Lane edges: slightly darker worn borders so the dirt roads read as roads.
-  for (const sgn of [-1, 1])
-    for (const lx of ARENA.laneX)
-      for (const ex of [-1, 1]) {
-        const z0 = sgn * (ARENA.riverHalfDepth + 0.1);
-        const z1 = sgn * (ARENA.outpost.z + 2.2);
-        flat(0.14, Math.abs(z1 - z0), PAL.dirtDark, lx + ex * 1.08, (z0 + z1) / 2, 0.0125);
-      }
 
-  // Bridges (exactly two).
+  // Bridges (exactly two, identical footprints): concrete deck panels, low parapets, piers, wing walls.
+  const deckHalf = 1.9;
+  const bw = ARENA.bridgeHalfWidth;
   for (const lx of ARENA.laneX) {
-    const deckLen = ARENA.riverHalfDepth * 2 + 1.4;
-    solid(ARENA.bridgeHalfWidth * 2, 0.22, deckLen, PAL.wood, lx, 0.11, 0);
-    for (let k = -3; k <= 3; k++) solid(ARENA.bridgeHalfWidth * 2, 0.02, 0.06, PAL.woodDark, lx, 0.23, k * (deckLen / 7));
-    for (const sx of [-1, 1]) solid(0.18, 0.35, deckLen, PAL.concrete, lx + sx * (ARENA.bridgeHalfWidth + 0.05), 0.3, 0);
+    solid(bw * 2, 0.16, deckHalf * 2, PAL.concrete, lx, -0.03, 0);
+    for (let k = -3; k <= 3; k++) flat(bw * 2, 0.035, PAL.concreteDark, lx, k * ((deckHalf * 2) / 6.5), 0.052);
+    flat(0.03, deckHalf * 2, PAL.concreteDark, lx, 0, 0.053);
+    for (const sx of [-1, 1]) {
+      const px = lx + sx * (bw + 0.07);
+      solid(0.14, 0.14, deckHalf * 2, PAL.concreteLight, px, 0.12, 0);
+      for (let k = -3; k <= 3; k++) solid(0.18, 0.2, 0.16, PAL.concreteDark, px, 0.15, k * ((deckHalf * 2) / 6.2));
+      // Girder edge (visible above the water) and wing walls into the banks.
+      solid(0.12, 0.22, deckHalf * 2, PAL.concreteDark, lx + sx * (bw - 0.1), -0.2, 0);
+      for (const sz of [-1, 1]) solid(0.22, 0.42, 0.7, PAL.concreteDark, px + sx * 0.12, -0.08, sz * (deckHalf - 0.15));
+    }
+    for (const sz of [-1, 1]) solid(bw * 1.4, 0.3, 0.26, PAL.concreteDark, lx, (TERRAIN.bedY - 0.11) / 2 - 0.05, sz * 0.55);
   }
 
   const staticMesh = new THREE.Mesh(merge(staticParts), material);
@@ -176,24 +95,29 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
   const treeGeo = conifer();
   const rockGeo = rock();
   const treePts: { x: number; z: number; s: number }[] = [];
-  const rockPts: { x: number; z: number; s: number; r: number }[] = [];
+  const rockPts: { x: number; z: number; s: number; r: number; y: number }[] = [];
   const outside = (x: number, z: number) => Math.abs(x) > ARENA.halfWidth + 0.8 || Math.abs(z) > ARENA.halfLength + 0.8;
   for (let i = 0; i < 900 && treePts.length < 220; i++) {
     const x = (rand() - 0.5) * 36;
     const z = (rand() - 0.5) * 52;
-    if (!outside(x, z) || Math.abs(z) < ARENA.riverHalfDepth + 0.6) continue;
+    if (!outside(x, z) || Math.abs(z) < TERRAIN.bankOut + 0.3) continue;
     // Denser, larger forest further from the arena edge (frames the battlefield like a diorama).
     const far = Math.max(Math.abs(x) - ARENA.halfWidth, Math.abs(z) - ARENA.halfLength);
     if (far < 1.6 && rand() < 0.45) continue;
     treePts.push({ x, z, s: 0.75 + rand() * 0.55 + Math.min(0.5, far * 0.08) });
   }
-  // Clustered rocks: river banks inside margins and edges.
-  for (let i = 0; i < 44; i++) {
-    const onBank = i < 18;
-    const x = onBank ? -8.5 + rand() * 17 : (rand() < 0.5 ? -1 : 1) * (ARENA.halfWidth + 0.6 + rand() * 4);
-    const z = onBank ? (rand() < 0.5 ? -1 : 1) * (ARENA.riverHalfDepth + 0.35) : (rand() - 0.5) * 34;
-    if (onBank && ARENA.laneX.some((lx) => Math.abs(x - lx) < ARENA.bridgeHalfWidth + 0.6)) continue;
-    rockPts.push({ x, z, s: onBank ? 0.35 + rand() * 0.25 : 0.6 + rand() * 0.8, r: rand() * 6 });
+  // Granite: chunky clusters along the river banks (never on bridge approaches) + a few at the edges.
+  for (let i = 0; i < 140 && rockPts.length < 64; i++) {
+    const onBank = i < 110;
+    const s = rand() < 0.5 ? -1 : 1;
+    const x = onBank ? (rand() - 0.5) * 2 * (ARENA.halfWidth + 3) : s * (ARENA.halfWidth + 0.8 + rand() * 4);
+    const zb = 1.18 + rand() * 0.38;
+    const z = onBank ? (rand() < 0.5 ? -1 : 1) * zb : (rand() - 0.5) * 34;
+    if (onBank && ARENA.laneX.some((lx) => Math.abs(x - lx) < ARENA.bridgeHalfWidth + 0.7)) continue;
+    const sz = onBank ? 0.22 + rand() * 0.32 : 0.5 + rand() * 0.7;
+    rockPts.push({ x, z, s: sz, r: rand() * 6, y: onBank ? groundHeight(z) - sz * 0.15 : 0.05 });
+    // Cluster: a smaller companion next to bank rocks.
+    if (onBank && rand() < 0.6) rockPts.push({ x: x + (rand() - 0.5) * 0.7, z: z + (rand() - 0.5) * 0.25, s: sz * 0.55, r: rand() * 6, y: groundHeight(z) - sz * 0.1 });
   }
   const trees = new THREE.InstancedMesh(treeGeo, material, treePts.length);
   const rocks = new THREE.InstancedMesh(rockGeo, material, rockPts.length);
@@ -206,7 +130,7 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
   });
   rockPts.forEach((r, i) => {
     q.setFromEuler(new THREE.Euler(0, r.r, 0));
-    mtx.compose(new THREE.Vector3(r.x, 0.05, r.z), q, new THREE.Vector3(r.s, r.s, r.s));
+    mtx.compose(new THREE.Vector3(r.x, r.y, r.z), q, new THREE.Vector3(r.s, r.s, r.s));
     rocks.setMatrixAt(i, mtx);
   });
   trees.castShadow = true;
@@ -220,9 +144,10 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
     water,
     waterTex,
     dispose() {
-      grassTex.dispose();
+      groundTex.dispose();
       waterTex.dispose();
       groundMat.dispose();
+      outerMat.dispose();
       (water.material as THREE.Material).dispose();
     },
   };

@@ -80,3 +80,9 @@
 - Shipped as pilot via the manifest; greybox remains the fallback (`?greybox`).
 - Known issues: single mesh (no turret/barrel split, barrel slightly yawed in source), dark and busy camo reads poorly at phone scale, barrel thin from above. Needs an art call before more units follow the same route.
 - 2026-12-04 v2: split into hull > turret > barrel (turret pivot at ring), AI barrel replaced by a straight, ~20% thicker barrel with a darker swatch; camo blurred, contrast −20%, 22% pull to AD olive, +45% brightness. 4.2k tris, 0.47 MB. Barrel recoil now scaled to world units. Turret yaw still not driven.
+
+## 2026-12-04 — Terrain slice (AD steps 1–2: ground + river/bridges)
+- Owner: playfield looked "cute" and did not follow the AD. Replaced checker grass + flat decals with one painted ground canvas (terrain.ts): broad sage/olive variation, dry patches, worn dirt tracks with shoulders and light ruts curving into trampled HQ/outpost aprons, soft contact shading, forest-floor framing outside the playable bounds.
+- River is now a shallow channel (presentation only) with damp eased banks, muted teal water with edge band, granite clusters along the banks. Bridges rebuilt in concrete: deck panels, low parapets with posts, girders, piers, wing walls — same two footprints.
+- No gameplay/collision changes. Scene tris ~75k → ~93k (ground grid), draw calls unchanged ±2.
+- Not done yet: AD step 3 (HQ/outpost real models + damage states) and step 4 (trees/props).
