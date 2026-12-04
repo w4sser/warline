@@ -7,7 +7,7 @@ Status: pipeline live. Strv 121 pilot shipped 2026-12-04 (4.5k tris, 512 JPEG al
   `{"units": {"strv121": {"path": "models/strv121/strv121.glb", "yawDeg": 0, "scale": 1, "material": "lambert", "status": "pilot"}}}`
 - glTF Y-up, unit forward = **+Z**, origin anywhere (re-centred to ground centre automatically).
 - Any authoring scale: the model's Z length is fitted to the greybox match-LOD length, so on-screen size, team ring, targeting and collision stay identical. `scale` fine-tunes after fitting.
-- Optional nodes (name prefix, case-insensitive): `turret` (yaw pivot, not yet driven), `barrel` (recoil along local −Z), `rotor` (spins; hides the greybox rotor disc).
+- Optional nodes (name prefix, case-insensitive): `turret` (yaw pivot: tracks the last target for 2.5 s after a shot at 4.5 rad/s, then returns forward), `barrel` (recoil along local −Z), `rotor` (spins; hides the greybox rotor disc).
 - Materials converted to matte `MeshLambertMaterial` by default (`"material": "keep"` to opt out). One material/atlas per unit preferred.
 - A missing or broken file logs a warning and keeps the greybox. `?greybox` disables all GLBs. `window.__warline.assets()` reports loaded (triangles, meshes) and failed assets.
 - Wrecks still use the greybox silhouette (darkened) — to revisit after the pilot.

@@ -66,7 +66,9 @@ interface UnitVisual {
   px: number;
   pz: number;
   /** Imported GLB presentation (greybox body is hidden but kept for wrecks/fallback). */
-  model: { meshes: THREE.Mesh[]; flash: Map<THREE.Material, THREE.Material>; barrel?: THREE.Object3D; barrelZ: number; barrelKick: number; rotor?: THREE.Object3D } | null;
+  model: { meshes: THREE.Mesh[]; flash: Map<THREE.Material, THREE.Material>; barrel?: THREE.Object3D; barrelZ: number; barrelKick: number; rotor?: THREE.Object3D; turret?: THREE.Object3D; turretBase: number; innerYaw: number } | null;
+  /** Last time this unit fired, for turret tracking. */
+  aimAt: number;
 }
 
 interface Wreck {
@@ -365,6 +367,7 @@ export class GameView {
     if (e.shotTick && e.shotTick !== u.data.shotTick && e.aimX !== undefined && e.aimZ !== undefined) {
       const heavy = e.cardId === "antiarmor" || e.cardId === "strv121" || e.cardId === "strf9040";
       u.recoilAt = now;
+      u.aimAt = now;
       this.spawnShot(u.rx, (UNIT_MODELS[e.cardId]?.altitude ?? 0) + 0.6, u.rz, e.aimX, e.aimZ!, heavy ? 0.12 : 0.06, heavy ? 0xffd27a : 0xfff1b0);
     }
     u.data = { ...e };
@@ -572,7 +575,7 @@ export class GameView {
     u.body.material = this.hiddenMaterial;
     u.body.add(inst.model);
     if (inst.rotor && u.rotor) u.rotor.visible = false;
-    u.model = { meshes: inst.meshes, flash: a.flash, barrel: inst.barrel, barrelZ: inst.barrel?.position.z ?? 0, barrelKick, rotor: inst.rotor };
+    u.model = { meshes: inst.meshes, flash: a.flash, barrel: inst.barrel, barrelZ: inst.barrel?.position.z ?? 0, barrelKick, rotor: inst.rotor, turret: inst.turret, turretBase: inst.turret?.rotation.y ?? 0, innerYaw: inst.model.children[0]?.rotation.y ?? 0 };
   }
 
   private createUnit(e: RenderEntity, now: number): UnitVisual {
@@ -623,7 +626,7 @@ export class GameView {
     }
     this.scene.add(root);
     root.position.set(e.x, spec?.altitude ?? 0, e.z);
-    const u: UnitVisual = { data: { ...e }, samples: [{ t: now, x: e.x, z: e.z, h: e.heading }], root, body, rotor, ring, marker, zone, route: null, altitude: spec?.altitude ?? 0, footprint, bornAt: now, rx: e.x, rz: e.z, hitAt: 0, recoilAt: 0, lastDust: 0, lastSmoke: 0, px: e.x, pz: e.z, model: null };
+    const u: UnitVisual = { data: { ...e }, samples: [{ t: now, x: e.x, z: e.z, h: e.heading }], root, body, rotor, ring, marker, zone, route: null, altitude: spec?.altitude ?? 0, footprint, bornAt: now, rx: e.x, rz: e.z, hitAt: 0, recoilAt: 0, lastDust: 0, lastSmoke: 0, px: e.x, pz: e.z, model: null, aimAt: -1e9 };
     this.attachModel(u);
     if (zone) {
       // Zone lives in world space independent of the unit transform.
@@ -857,6 +860,18 @@ export class GameView {
       }
       if (u.rotor) u.rotor.rotation.y = now / 45;
       if (u.model?.rotor) u.model.rotor.rotation.y = now / 45;
+      if (u.model?.turret && u.body) {
+        // Presentation only: track the last target while engaged, then return to forward.
+        let want = 0;
+        if (now - u.aimAt < 2500 && u.data.aimX !== undefined && u.data.aimZ !== undefined) {
+          want = Math.atan2(u.data.aimX - u.rx, u.data.aimZ - u.rz) - u.body.rotation.y - u.model.innerYaw;
+        }
+        const t = u.model.turret;
+        let d = u.model.turretBase + want - t.rotation.y;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        const maxStep = 4.5 * dt;
+        t.rotation.y += Math.max(-maxStep, Math.min(maxStep, d));
+      }
       // Ownership chevron at the left end of the health bar, facing the camera (shape + colour cue).
       const lift = u.footprint + 0.55 + y * 0.35;
       const barW = 1.5;
