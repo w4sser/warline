@@ -46,6 +46,34 @@ describe("Strb 90", () => {
   });
 });
 
+describe("Strb 90 amphibious landing + RBS 17", () => {
+  it("lands one rifle section on the enemy bank once, shortly after deploy", () => {
+    const m = started();
+    const b = spawnForScenario(m, 0, "strb90", 2, 0);
+    const rifles = () => [...m.entities.values()].filter((e) => e.cardId === "rifle" && e.owner === 0);
+    run(m, 0.5);
+    expect(rifles().length).toBe(0);
+    run(m, 1.5);
+    expect(rifles().length).toBe(1);
+    const r = rifles()[0]!;
+    expect(Math.sign(r.z)).toBe(1); // slot 0 attacks toward +z
+    expect(Math.abs(r.z)).toBeGreaterThan(ARENA.riverHalfDepth);
+    run(m, 5);
+    expect(rifles().length).toBe(1);
+    void b;
+  });
+  it("hits a vehicle beyond gun range with the missile", () => {
+    const m = started();
+    const b = spawnForScenario(m, 0, "strb90", 0, 0);
+    const jeep = spawnForScenario(m, 1, "jeep", 0, 5.8);
+    jeep.speed = 0;
+    jeep.weapon = null;
+    run(m, 1);
+    expect(jeep.hp).toBeLessThan(jeep.maxHp);
+    void b;
+  });
+});
+
 describe("RBS 70", () => {
   it("brings down a Hind and ignores ground units", () => {
     const m = started();

@@ -343,18 +343,20 @@ export const CODEX: Record<string, CodexEntry> = {
       { label: "Top speed", value: "about 40 knots" },
       { label: "Length", value: "15.9 m (90 H)" },
       { label: "Carries", value: "half a platoon of amphibious infantry" },
+      { label: "Missile", value: "RBS 17 (Swedish Hellfire), used by the amphibious troops" },
     ],
-    tip: "River only. It patrols bank to bank and rakes anything near the water — bridges become dangerous to cross. Anti-armor and helicopters sink it.",
+    tip: "River only. Shortly after it hits the water it lands a rifle section on the enemy bank, behind the bridges. Its RBS 17 missile hits vehicles and bunkers far up the bank. Anti-armor and helicopters sink it.",
     pairsWith: [
       { cardId: "rifle", why: "Covers infantry crossing the bridge under its guns." },
       { cardId: "rbs70", why: "Keeps the gunship that hunts boats off it." },
       { cardId: "barrage", why: "Pin the bank, let the boat clean up." },
     ],
-    strongVs: ["rifle", "jeep", "mg58"],
+    strongVs: ["rifle", "jeep", "bunker"],
     weakVs: ["hind", "antiarmor", "barrage"],
     sources: [
       { title: "Wikipedia: CB90-class fast assault craft", url: "https://en.wikipedia.org/wiki/CB90-class_fast_assault_craft" },
       { title: "Hans Högman: Swedish combat boats", url: "https://www.hhogman.se/combat-boats-1-swe.htm" },
+      { title: "Naval News: RBS 17 today, boat-mounted RBS 18 planned for CB 90", url: "https://www.navalnews.com/naval-news/2024/06/sweden-to-get-new-rbs-18-coastal-defence-missile-for-cb-90-combat-boats/" },
     ],
   },
   rbs70: {

@@ -155,3 +155,8 @@
 - Owner: "unika spelare, med namn om det går". Client sends an anonymous random per-device `playerId` (localStorage) with join; match summaries now carry each human player's `playerId` + display name (bots flagged). No accounts, emails or IPs. Only matches from this version on have it.
 - Draken card portrait replaced with the owner's archipelago image.
 - Favicon, apple-touch-icon and web manifest (standalone, portrait) from the owner's tank/commander image, so "Add to Home Screen" gives a proper icon and full-screen app.
+
+## 2026-12-04 — Strb 90 rework, matchups on cards (bal-0.10.0)
+- Owner picked options 1 + 2: Strb 90 lands one Rifle Section on the enemy bank 1.2 s after deploy (once; uncounted drop like Hkp 4 cargo), and fires an RBS 17 missile (6.5 m range, 4.5 s cooldown; light 150 / armor 180 / structure 160) at vehicles and bunkers alongside its gun. Codex notes RBS 17 is used by the amphibious troops today; a boat-mounted RBS 18 is planned (Naval News 2024).
+- Card detail (deck builder) shows Strong vs / Weak vs from the codex. "Temporary generated art" note removed (owner).
+- Unlock popup now shows the real card portrait.

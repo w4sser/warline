@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.9.1";
+export const BALANCE_VERSION = "bal-0.10.0";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -175,6 +175,12 @@ export const UNIT_RADIUS: Record<string, number> = {
 /** River craft: move only inside the river channel and patrol it bank to bank. */
 export const NAVAL: ReadonlySet<string> = new Set(["strb90"]);
 /** Transport helicopter: flies from its own baseline to the drop point, unloads, flies home. */
+/** Owner 2026-12-04: Strb 90 lands an amphibious rifle section on the enemy bank shortly after deploy. */
+export const AMPHIBIOUS = { strb90: { cargo: ["rifle"], unloadAfterTicks: t(1.2) } } as Record<string, { cargo: string[]; unloadAfterTicks: number }>;
+/** Owner 2026-12-04: Strb 90 also carries RBS 17 (Hellfire): slow, long-range shots at vehicles and buildings near the river. */
+export const NAVAL_MISSILE = {
+  strb90: { damage: { light: 150, armor: 180, structure: 160 }, intervalTicks: t(4.5), range: 6.5 } as Weapon,
+} as Record<string, Weapon>;
 export const TRANSPORT = { hkp4: { cargo: ["rifle", "rifle"], unloadTicks: t(0.8) } } as Record<string, { cargo: string[]; unloadTicks: number }>;
 /**
  * Ksp 58 team: after standing still in contact for setupTicks it is dug in (weapon below, can't move);

@@ -13,7 +13,6 @@ const PORTRAITS = new Set(["strv121", "strf9040", "rifle", "bunker", "gepard", "
 export function portraitUrl(cardId: string, size: 256 | 512 = 256): string | null {
   return PORTRAITS.has(cardId) ? `${import.meta.env.BASE_URL}cards/portraits/${cardId}/base-${size}.webp` : null;
 }
-export const PORTRAIT_STATUS = "Temporary generated candidate art — not verified, not a model render.";
 
 /** Role glyph (handoff kit roles/*.svg), keyed by authored unit class / card. */
 export function roleIcon(c: CardDef): string {

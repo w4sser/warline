@@ -3,13 +3,13 @@
  * both slot-first and library-first flows, search/filter/sort library, coverage warnings, autosave.
  */
 import { useMemo, useState } from "react";
-import { CARDS, CARD_BALANCE, getCard, type CardDef } from "@warline/content";
+import { CARDS, CARD_BALANCE, CODEX, getCard, type CardDef } from "@warline/content";
 import { UNLOCK_TRACK, isUnlocked, useProfile } from "../../profile.ts";
 import { DECK_IDS, DECK_NAMES, DECK_TEMPLATES, averageSupply, coverage, filterCards, formatAverage, type CategoryFilter, type DeckId, type SortMode } from "../../decks/deckModel.ts";
 import type { Decks } from "../../decks/useDecks.ts";
 import { BottomSheet, Button, Icon, Notice, Toast } from "../kit/components.tsx";
 import { GameCard } from "../card/GameCard.tsx";
-import { CATEGORY_LABEL, PORTRAIT_STATUS, cardStats, portraitUrl, roleIcon, targetLayers } from "../card/presentation.ts";
+import { CATEGORY_LABEL, cardStats, portraitUrl, roleIcon, targetLayers } from "../card/presentation.ts";
 
 type Pick = { kind: "none" } | { kind: "slot"; slot: number } | { kind: "card"; cardId: string };
 const CAT_ORDER: CategoryFilter[] = ["all", "offensive", "defensive", "boost", "strike"];
@@ -289,9 +289,24 @@ function CardDetail({ cardId, inDeck, locked, unlockAt }: { cardId: string; inDe
         </dl>
       </div>
       <p className="cd-role">{c.role}</p>
+      {CODEX[cardId] && (
+        <div className="matchups" data-testid="card-matchups">
+          <div>
+            <span className="lbl good">Strong vs</span>
+            {CODEX[cardId]!.strongVs.map((x) => (
+              <span key={x} className="chip">{getCard(x)?.name ?? x}</span>
+            ))}
+          </div>
+          <div>
+            <span className="lbl bad">Weak vs</span>
+            {CODEX[cardId]!.weakVs.map((x) => (
+              <span key={x} className="chip">{getCard(x)?.name ?? x}</span>
+            ))}
+          </div>
+        </div>
+      )}
       {locked && <Notice>Unlocks at {unlockAt} progress points (win +2, loss or draw +1).</Notice>}
       {!portraitUrl(cardId) && <p className="ui-muted cd-art">No portrait yet — showing the role silhouette.</p>}
-      {portraitUrl(cardId) && <p className="ui-muted cd-art">{PORTRAIT_STATUS}</p>}
     </div>
   );
 }

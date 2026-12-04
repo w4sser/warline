@@ -450,7 +450,9 @@ export class GameView {
     const prevState = u.data.state;
     if (e.hp < u.data.hp) u.hitAt = now;
     if (e.shotTick && e.shotTick !== u.data.shotTick && e.aimX !== undefined && e.aimZ !== undefined) {
-      const heavy = e.cardId === "antiarmor" || e.cardId === "strv121" || e.cardId === "strf9040" || e.cardId === "tiger2";
+      // Strb 90: a shot beyond gun range is its RBS 17 missile.
+      const missile = e.cardId === "strb90" && Math.hypot(e.aimX - e.x, e.aimZ! - e.z) > 4.2;
+      const heavy = missile || e.cardId === "antiarmor" || e.cardId === "strv121" || e.cardId === "strf9040" || e.cardId === "tiger2";
       u.recoilAt = now;
       u.aimAt = now;
       this.spawnShot(u.rx, (UNIT_MODELS[e.cardId]?.altitude ?? 0) + 0.6, u.rz, e.aimX, e.aimZ!, heavy ? 0.12 : 0.06, heavy ? 0xffd27a : 0xfff1b0);

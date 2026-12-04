@@ -83,6 +83,8 @@ export interface Entity extends Combatant {
   /** Transport helicopter: tick at which unloading completes; true once cargo is out. */
   unloadAt?: number;
   dropped?: boolean;
+  /** Strb 90 RBS 17 missile cooldown (ticks). */
+  missileCooldown?: number;
 }
 
 export interface Structure extends Combatant {

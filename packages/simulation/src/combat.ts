@@ -17,6 +17,8 @@ import {
   MG_TEAM,
   NAVAL,
   TRANSPORT,
+  AMPHIBIOUS,
+  NAVAL_MISSILE,
   UNIT_DAMAGE_SCALE,
   WEAPONS,
   ARENA,
@@ -336,6 +338,14 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number>; drop
       continue;
     }
     const naval = NAVAL.has(e.cardId);
+    // Amphibious craft: land the embarked section on the enemy bank shortly after deploy (once).
+    const amph = AMPHIBIOUS[e.cardId];
+    if (amph && !e.dropped && m.tick - e.spawnTick >= amph.unloadAfterTicks) {
+      e.dropped = true;
+      const f = forwardSign(e.owner);
+      const bankZ = q(f * (ARENA.riverHalfDepth + 0.7));
+      amph.cargo.forEach((cardId, i) => drops.push({ owner: e.owner, cardId, x: q(Math.max(-ARENA.halfWidth + 0.8, Math.min(ARENA.halfWidth - 0.8, e.x + (i - (amph.cargo.length - 1) / 2) * 1.2 * f))), z: bankZ }));
+    }
     const isMg = e.cardId === "mg58";
     if (isMg) e.weapon = (e.setup ?? 0) >= MG_TEAM.setupTicks ? MG_TEAM.deployed : (WEAPONS.mg58 ?? null);
     const w = e.weapon;
@@ -446,6 +456,23 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number>; drop
   for (const e of ordered) {
     if (e.hp <= 0 || !e.weapon) continue;
     if (e.kind === "emplacement" || isMobile(e)) fire(e, e.owner, e.x, e.z);
+    // Secondary missile (Strb 90 RBS 17): own cooldown, vehicles and buildings only.
+    const mw = NAVAL_MISSILE[e.cardId];
+    if (mw) {
+      if ((e.missileCooldown ?? 0) > 0) e.missileCooldown = e.missileCooldown! - 1;
+      else {
+        const t = selectTarget(m, e.owner, mw, e.x, e.z, mw.range);
+        if (t && (mw.damage[t.cls] ?? 0) > 0) {
+          const base = mw.damage[t.cls]!;
+          const amount = (t.ref.kind === "entity" ? base * UNIT_DAMAGE_SCALE : base) * (suppressed.has(e.id) ? COVERING_FIRE.suppressedDamageMultiplier : 1);
+          hits.push({ ref: t.ref, amount, src: { owner: e.owner, cardId: e.cardId } });
+          e.missileCooldown = mw.intervalTicks;
+          e.shotTick = m.tick;
+          e.aimX = t.x;
+          e.aimZ = t.z;
+        }
+      }
+    }
   }
   for (const s of m.structures) {
     if (s.hp <= 0 || !s.weapon) continue;
