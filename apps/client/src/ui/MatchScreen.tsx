@@ -152,9 +152,9 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
   const enemySlot = slot === 0 ? 1 : 0;
   const forwardLanes = [0, 1].map((l) => (st?.structures?.get(`s${enemySlot}-op${l}`)?.hp ?? 1) <= 0);
 
-  function zoneMode(cardId: string | null): "own" | "enemy" | "any" | null {
+  function zoneMode(cardId: string | null): "own" | "enemy" | "any" | "river" | null {
     const p = cardId ? getCard(cardId)?.placement : null;
-    return p === "ownGround" || p === "ownArea" ? "own" : p === "enemyGround" ? "enemy" : p === "anyAir" || p === "anyArea" ? "any" : null;
+    return p === "ownGround" || p === "ownArea" ? "own" : p === "enemyGround" ? "enemy" : p === "anyAir" || p === "anyArea" || p === "anyGround" ? "any" : p === "river" ? "river" : null;
   }
   useEffect(() => {
     const active = drag?.moved ? drag.cardId : selected;

@@ -9,7 +9,7 @@ export type CategoryLabel = "Offensive" | "Defensive" | "Boosts" | "Strikes";
 export const CATEGORY_LABEL: Record<CardDef["category"], CategoryLabel> = { offensive: "Offensive", defensive: "Defensive", boost: "Boosts", strike: "Strikes" };
 
 /** Portraits available as local runtime files (see public/cards/portraits/manifest.json). */
-const PORTRAITS = new Set(["strv121", "strf9040", "rifle", "bunker", "gepard", "hind", "draken", "jeep"]);
+const PORTRAITS = new Set(["strv121", "strf9040", "rifle", "bunker", "gepard", "hind", "draken", "jeep", "tiger2"]);
 export function portraitUrl(cardId: string, size: 256 | 512 = 256): string | null {
   return PORTRAITS.has(cardId) ? `${import.meta.env.BASE_URL}cards/portraits/${cardId}/base-${size}.webp` : null;
 }

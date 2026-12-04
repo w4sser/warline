@@ -1,16 +1,87 @@
 {
   "schemaVersion": 1,
-  "purpose": "Runtime card portrait inventory (art only — no gameplay data). Source: Game UI & Art Handoff v1.0, portraits/manifest.json.",
+  "purpose": "Runtime card portrait inventory (art only \u2014 no gameplay data). Source: Game UI & Art Handoff v1.0, portraits/manifest.json.",
   "status": "All entries are generated, unverified candidates used as temporary local UI art. Not historically verified, not engine/model renders. Replace with approved canonical model renders.",
   "portraits": {
-    "strv121": { "source": "handoff portraits/source/strv121_atlas_crop.png (627x627)", "sizes": [256, 512], "status": "generated-unverified-candidate" },
-    "strf9040": { "source": "handoff portraits/source/strf9040.png (1086x1448)", "sizes": [256, 512], "status": "generated-unverified-candidate" },
-    "rifle": { "source": "handoff portraits/source/rifle-section_atlas_crop.png (627x627)", "sizes": [256, 512], "status": "generated-unverified-candidate", "note": "Generic infantry; content identity is United Kingdom / WWI — review uniforms/era." },
-    "bunker": { "source": "handoff portraits/source/bunker_atlas_crop.png (627x627)", "sizes": [256, 512], "status": "generated-unverified-candidate" },
-    "gepard": { "source": "handoff portraits/source/gepard.png", "sizes": [256, 512], "status": "generated-unverified-candidate" },
-    "hind": { "source": "handoff portraits/source/mi24-hind.png", "sizes": [256, 512], "status": "generated-unverified-candidate" },
-    "draken": { "source": "handoff portraits/source/j35b-draken_atlas_crop.png (627x627)", "sizes": [256, 512], "status": "generated-unverified-candidate" },
-    "jeep": { "source": "handoff portraits/source/willys-jeep.png", "sizes": [256, 512], "status": "generated-unverified-candidate" }
+    "strv121": {
+      "source": "handoff portraits/source/strv121_atlas_crop.png (627x627)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "strf9040": {
+      "source": "handoff portraits/source/strf9040.png (1086x1448)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "rifle": {
+      "source": "handoff portraits/source/rifle-section_atlas_crop.png (627x627)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate",
+      "note": "Generic infantry; content identity is United Kingdom / WWI \u2014 review uniforms/era."
+    },
+    "bunker": {
+      "source": "handoff portraits/source/bunker_atlas_crop.png (627x627)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "gepard": {
+      "source": "handoff portraits/source/gepard.png",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "hind": {
+      "source": "handoff portraits/source/mi24-hind.png",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "draken": {
+      "source": "handoff portraits/source/j35b-draken_atlas_crop.png (627x627)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "jeep": {
+      "source": "handoff portraits/source/willys-jeep.png",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "tiger2": {
+      "source": "owner-supplied generated image 2026-12-04 (1024x1024)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    }
   },
-  "missing": ["antiarmor", "mines", "viggen", "coverfire", "barrage"]
+  "missing": [
+    "antiarmor",
+    "mines",
+    "viggen",
+    "coverfire",
+    "barrage"
+  ]
 }

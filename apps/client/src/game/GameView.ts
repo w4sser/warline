@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { ARENA, CARD_BALANCE, getCard } from "@warline/content";
 import { buildArena, type ArenaHandles } from "./arena.ts";
-import { UNIT_MODELS, chevron, conifer, rock, rotorDisc, teamRing } from "./models.ts";
+import { UNIT_MODELS, chevron, conifer, rock, rotorDisc, sandbagRing, teamRing } from "./models.ts";
 import { instantiate, loadUnitAssets, unitAsset } from "./assets.ts";
 import { TEAM_COLOR } from "./palette.ts";
 import { FrameStats } from "./perf.ts";
@@ -69,6 +69,7 @@ interface UnitVisual {
   model: { meshes: THREE.Mesh[]; flash: Map<THREE.Material, THREE.Material>; barrel?: THREE.Object3D; barrelZ: number; barrelKick: number; rotor?: THREE.Object3D; turret?: THREE.Object3D; turretBase: number; innerYaw: number } | null;
   /** Last time this unit fired, for turret tracking. */
   aimAt: number;
+  hoverY?: number;
 }
 
 interface Wreck {
@@ -195,7 +196,7 @@ export class GameView {
     ball: new THREE.IcosahedronGeometry(1, 1),
   };
   private zoneGroup = new THREE.Group();
-  private zones: { own: THREE.Mesh; enemy: THREE.Mesh; fwd: [THREE.Mesh, THREE.Mesh]; forbid: [THREE.Mesh, THREE.Mesh]; forbidBack: [THREE.Mesh, THREE.Mesh] } | null = null;
+  private zones: { river: THREE.Mesh[]; own: THREE.Mesh; enemy: THREE.Mesh; fwd: [THREE.Mesh, THREE.Mesh]; forbid: [THREE.Mesh, THREE.Mesh]; forbidBack: [THREE.Mesh, THREE.Mesh] } | null = null;
   private structureState = new Map<string, { shotTick: number; dead: boolean }>();
   private raf = 0;
   private running = false;
@@ -574,7 +575,7 @@ export class GameView {
   }
 
   /** Deployment-area overlay while placing a card (own band, enemy band, forward lanes). */
-  showDeployZones(mode: "own" | "enemy" | "any" | null, forwardLanes: readonly boolean[] = [false, false]) {
+  showDeployZones(mode: "own" | "enemy" | "any" | "river" | null, forwardLanes: readonly boolean[] = [false, false]) {
     if (!this.zones) {
       const mk = (w: number, d: number, x: number, z: number, color = 0xffffff, opacity = 0.13) => {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
@@ -586,7 +587,13 @@ export class GameView {
       const D = ARENA.deploy;
       const band = D.maxAbsZ - D.minAbsZ;
       // Built for slot 0 orientation; flipped by group rotation for slot 1.
+      // River craft: the channel between and beyond the bridges.
+      const rz = ARENA.riverHalfDepth - 0.3;
+      const bx = ARENA.laneX[1] - ARENA.bridgeHalfWidth - 0.4;
+      const ox = ARENA.laneX[1] + ARENA.bridgeHalfWidth + 0.4;
+      const ex = ARENA.halfWidth - 0.8;
       this.zones = {
+        river: [mk(bx * 2, rz * 2, 0, 0, 0x7fd0ff, 0.28), mk(ex - ox, rz * 2, -(ox + ex) / 2, 0, 0x7fd0ff, 0.28), mk(ex - ox, rz * 2, (ox + ex) / 2, 0, 0x7fd0ff, 0.28)],
         own: mk(D.maxAbsX * 2, band, 0, -(D.minAbsZ + band / 2)),
         enemy: mk(D.maxAbsX * 2, D.maxAbsZ - ARENA.riverHalfDepth, 0, (ARENA.riverHalfDepth + D.maxAbsZ) / 2),
         fwd: [
@@ -608,6 +615,10 @@ export class GameView {
     }
     this.zoneGroup.rotation.y = this.localSlot === 0 ? 0 : Math.PI;
     const z = this.zones;
+    for (const r of z.river) {
+      r.visible = mode === "river";
+      r.position.y = 0.05 - 0.22; // over the recessed water surface
+    }
     z.own.visible = mode === "own" || mode === "any";
     z.enemy.visible = mode === "enemy" || mode === "any";
     // Forward lanes are given in canonical lane indices; the group rotation flips x for slot 1,
@@ -655,6 +666,14 @@ export class GameView {
       rotor.userData.ownGeometry = true;
       rotor.position.set(0, spec.rotor.y * k, spec.rotor.z * k);
       body.add(rotor);
+      if (spec.rotor2) {
+        const r2 = new THREE.Mesh(rotorDisc(spec.rotor2.radius * k, 3), this.material);
+        r2.castShadow = true;
+        r2.userData.ownGeometry = true;
+        r2.position.set(0, spec.rotor2.y * k, spec.rotor2.z * k);
+        r2.name = "rotor2";
+        body.add(r2);
+      }
     }
     const footprint = spec?.footprint ?? 1;
     const ring = new THREE.Mesh(teamRing(0xffffff, footprint), new THREE.MeshBasicMaterial({ color: this.teamColor(e.owner), transparent: true, opacity: 0.6, depthWrite: false }));
@@ -867,6 +886,12 @@ export class GameView {
       const h = this.interpolate(u, renderT);
       const card = getCard(u.data.cardId);
       let y = u.altitude;
+      // Transport helicopter: settles low over the drop point while unloading.
+      if (u.data.cardId === "hkp4") {
+        const want = u.data.state === "holding" ? 0.7 : u.altitude;
+        u.hoverY = (u.hoverY ?? u.altitude) + (want - (u.hoverY ?? u.altitude)) * Math.min(1, dt * 2.5);
+        y = u.hoverY;
+      }
       if (card?.kind === "helicopter") y += Math.sin(now / 420 + u.data.id) * 0.08;
       u.root.position.set(u.rx, 0, u.rz);
       if (u.body) {
@@ -909,14 +934,32 @@ export class GameView {
         u.pz = u.rz;
         if (card?.kind === "ground" && card.unitClass !== "infantry" && moved > 0.004 && now - u.lastDust > 140) {
           u.lastDust = now;
-          this.pfx.dust(u.rx - Math.sin(h) * u.footprint * 0.8, u.rz - Math.cos(h) * u.footprint * 0.8, 0.45);
+          // River craft leave white wake instead of dust.
+          if (u.data.cardId === "strb90") this.pfx.smoke(u.rx - Math.sin(h) * 1.1, -0.1, u.rz - Math.cos(h) * 1.1, 0.55, 0xe8f0ee, 700, 0.05);
+          else this.pfx.dust(u.rx - Math.sin(h) * u.footprint * 0.8, u.rz - Math.cos(h) * u.footprint * 0.8, 0.45);
+        }
+        // Dug-in machine-gun team: sandbag ring.
+        if (u.data.cardId === "mg58") {
+          let bags = u.body.getObjectByName("bags");
+          if (!bags && u.data.state === "deployed") {
+            bags = new THREE.Mesh(sandbagRing(), this.material);
+            bags.name = "bags";
+            bags.userData.ownGeometry = true;
+            bags.castShadow = true;
+            u.body.add(bags);
+          }
+          if (bags) bags.visible = u.data.state === "deployed";
         }
         if ((card?.kind === "ground" || card?.kind === "helicopter") && card.unitClass !== "infantry" && u.data.maxHp > 1 && u.data.hp / u.data.maxHp < 0.35 && now - u.lastSmoke > 380) {
           u.lastSmoke = now;
           this.pfx.smoke(u.rx, y + 0.7, u.rz, 0.5, 0x3e3c39, 1100, 0.8);
         }
       }
-      if (u.rotor) u.rotor.rotation.y = now / 45;
+      if (u.rotor) {
+        u.rotor.rotation.y = now / 45;
+        const r2 = u.body?.getObjectByName("rotor2");
+        if (r2) r2.rotation.y = -now / 45; // tandem rotors counter-rotate
+      }
       if (u.model?.rotor) u.model.rotor.rotation.y = now / 45;
       if (u.model?.turret && u.body) {
         // Presentation only: track the last target while engaged, then return to forward.

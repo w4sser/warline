@@ -14,7 +14,11 @@
 import {
   AGGRO_EXTRA,
   BUILDING_TARGETERS,
+  MG_TEAM,
+  NAVAL,
+  TRANSPORT,
   UNIT_DAMAGE_SCALE,
+  WEAPONS,
   ARENA,
   COVERING_FIRE,
   MINES,
@@ -208,9 +212,28 @@ interface Hit {
   amount: number;
 }
 
+/** Cargo unloaded by a transport this tick (spawned by the match after combat). */
+export interface Drop {
+  owner: Slot;
+  cardId: string;
+  x: number;
+  z: number;
+}
+
+const RIVER_LANE = () => ARENA.riverHalfDepth - 0.35;
+/** River craft patrol: run to the far end of the channel, then turn around. */
+function patrolWaypoints(e: Entity): { x: number; z: number }[] {
+  const end = ARENA.halfWidth - 0.9;
+  const f = forwardSign(e.owner);
+  // Mirror-invariant: decide in the owner's frame (x·f), so mirrored boats pick mirrored ends.
+  const toX = e.x * f > 0 ? -end * f : end * f;
+  return [{ x: q(toX), z: q(Math.max(-RIVER_LANE(), Math.min(RIVER_LANE(), e.z))) }];
+}
+
 /** One combat/movement tick for all mobile units, emplacements, structures and mines. */
-export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number> } {
+export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number>; drops: Drop[] } {
   const hits: Hit[] = [];
+  const drops: Drop[] = [];
   const ordered = [...m.entities.values()].sort((a, b) => a.id - b.id);
 
   // Covering Fire (owner decision 2026-12-02): own half = shield own units, enemy half = suppress
@@ -282,6 +305,38 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number> } {
   const next = new Map<number, { x: number; z: number; heading: number }>();
   for (const e of ordered) {
     if (!isMobile(e) || e.hp <= 0) continue;
+    // Transport helicopter: fly to the drop point, hover while unloading, fly home, leave.
+    const tr = TRANSPORT[e.cardId];
+    if (tr) {
+      const home = e.route ? { x: e.route.fromX, z: e.route.fromZ } : { x: e.x, z: e.z };
+      const goal = e.state === "exit" ? home : (e.target ?? home);
+      let tx = e.x;
+      let tz = e.z;
+      let th = e.heading;
+      if (e.state !== "exit" && e.unloadAt !== undefined) {
+        if (m.tick >= e.unloadAt && !e.dropped) {
+          e.dropped = true;
+          const f = forwardSign(e.owner);
+          tr.cargo.forEach((cardId, i) => drops.push({ owner: e.owner, cardId, x: q(e.x + (i - (tr.cargo.length - 1) / 2) * 1.2 * f), z: e.z }));
+          e.state = "exit";
+        }
+      } else {
+        const s = stepToward(e.x, e.z, goal.x, goal.z, e.speed * DT);
+        tx = s.x;
+        tz = s.z;
+        if (s.heading !== null) th = s.heading;
+        if (tx === goal.x && tz === goal.z) {
+          if (e.state === "exit") e.expiresTick = m.tick;
+          else e.unloadAt = m.tick + tr.unloadTicks;
+        }
+      }
+      if (e.state !== "exit") e.state = e.unloadAt !== undefined ? "holding" : "moving";
+      next.set(e.id, { x: q(tx), z: q(tz), heading: th });
+      continue;
+    }
+    const naval = NAVAL.has(e.cardId);
+    const isMg = e.cardId === "mg58";
+    if (isMg) e.weapon = (e.setup ?? 0) >= MG_TEAM.setupTicks ? MG_TEAM.deployed : (WEAPONS.mg58 ?? null);
     const w = e.weapon;
     const speed = e.speed;
     let nx = e.x;
@@ -290,18 +345,34 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number> } {
     let engaged = false;
     if (w) {
       const t = acquire(m, e, e.owner, e.x, e.z, w.range + AGGRO_EXTRA, true);
-      if (t && (e.kind === "helicopter" || sameRiverSide(e.z, t.z))) {
+      // River craft only fight what is already in reach (they never leave the water to chase).
+      if (t && naval && t.dist > w.range) {
+        /* keep patrolling */
+      } else if (t && (e.kind === "helicopter" || naval || sameRiverSide(e.z, t.z))) {
         engaged = true;
         heading = Math.atan2(t.x - e.x, t.z - e.z);
-        if (t.dist > w.range) {
+        // A dug-in (or digging/packing) machine-gun team cannot move.
+        if (t.dist > w.range && !(isMg && (e.setup ?? 0) > 0)) {
           const s = stepToward(e.x, e.z, t.x, t.z, speed * DT);
           nx = s.x;
           nz = s.z;
         }
       } else if (t) e.aim = null;
     }
+    if (isMg) {
+      const inContact = engaged && nx === e.x && nz === e.z && e.aim !== null;
+      const s0 = e.setup ?? 0;
+      if (inContact) e.setup = Math.min(MG_TEAM.setupTicks, s0 + 1);
+      else if (s0 > 0) e.setup = Math.max(0, s0 - MG_TEAM.setupTicks / MG_TEAM.packTicks);
+      // Still dug in or packing up: hold position.
+      if (!inContact && (e.setup ?? 0) > 0) {
+        e.state = (e.setup ?? 0) >= MG_TEAM.setupTicks ? "deployed" : "holding";
+        next.set(e.id, { x: e.x, z: e.z, heading });
+        continue;
+      }
+    }
     if (!engaged) {
-      if (e.waypoints.length === 0) e.waypoints = laneWaypoints(m, e);
+      if (e.waypoints.length === 0) e.waypoints = naval ? patrolWaypoints(e) : laneWaypoints(m, e);
       let budget = speed * DT;
       // A waypoint counts as reached within an arrival radius: separation can keep several units
       // from ever sitting exactly on a shared point (critic round 3: permanent deadlock).
@@ -330,7 +401,7 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number> } {
         e.waypoints.shift();
       }
     }
-    e.state = engaged ? "engaging" : e.waypoints.length ? "moving" : "holding";
+    e.state = isMg && (e.setup ?? 0) >= MG_TEAM.setupTicks ? "deployed" : engaged ? "engaging" : e.waypoints.length ? "moving" : "holding";
     const slid = slide(e, e.x, e.z, nx, nz);
     next.set(e.id, { x: q(slid.x), z: q(slid.z), heading });
   }
@@ -409,7 +480,7 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number> } {
     }
   }
 
-  return { hits, shielded };
+  return { hits, shielded, drops };
 }
 
 /**
@@ -423,10 +494,11 @@ function separate(m: Match, ordered: Entity[]) {
   const disp = new Map<number, { x: number; z: number }>(movers.map((e) => [e.id, { x: 0, z: 0 }]));
   for (let i = 0; i < movers.length; i++) {
     const a = movers[i]!;
-    const aAir = a.kind === "helicopter";
+    const layerOf = (u: Entity) => (u.kind === "helicopter" ? 2 : NAVAL.has(u.cardId) ? 1 : 0);
+    const aLayer = layerOf(a);
     for (let j = i + 1; j < movers.length; j++) {
       const b = movers[j]!;
-      if (aAir !== (b.kind === "helicopter")) continue; // ground and air layers don't collide
+      if (aLayer !== layerOf(b)) continue; // ground, water and air layers don't collide
       let dx = b.x - a.x;
       let dz = b.z - a.z;
       let d = Math.hypot(dx, dz);
@@ -461,6 +533,12 @@ function separate(m: Match, ordered: Entity[]) {
   }
   for (const a of movers) {
     if (a.kind === "helicopter") continue;
+    if (NAVAL.has(a.cardId)) {
+      // River craft stay in the channel.
+      a.z = q(Math.max(-RIVER_LANE(), Math.min(RIVER_LANE(), a.z)));
+      a.x = q(Math.max(-ARENA.halfWidth + 0.6, Math.min(ARENA.halfWidth - 0.6, a.x)));
+      continue;
+    }
     const f = forwardSign(a.owner);
     // Emplacements: push out, nearest first in the unit's own frame (order-independent for mirrors).
     const near = statics.filter((s) => Math.hypot(a.x - s.x, a.z - s.z) < a.radius + s.radius);

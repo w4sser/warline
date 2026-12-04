@@ -27,7 +27,7 @@ export interface PlayerState {
   outpostsDestroyed: number;
 }
 
-export type EntityState = "moving" | "holding" | "engaging" | "warning" | "pass" | "exit" | "active";
+export type EntityState = "moving" | "holding" | "engaging" | "warning" | "pass" | "exit" | "active" | "deployed";
 
 /** Reference to an attackable thing: an entity id or a structure id. */
 export type TargetRef = { kind: "entity"; id: number } | { kind: "structure"; id: string };
@@ -76,6 +76,11 @@ export interface Entity extends Combatant {
   progress?: number;
   releaseAt?: number;
   attackSpent?: boolean;
+  /** Ksp 58 team: ticks spent digging in (≥ MG_TEAM.setupTicks = dug in). */
+  setup?: number;
+  /** Transport helicopter: tick at which unloading completes; true once cargo is out. */
+  unloadAt?: number;
+  dropped?: boolean;
 }
 
 export interface Structure extends Combatant {

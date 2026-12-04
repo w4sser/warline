@@ -1,4 +1,4 @@
-import {
+import { TRANSPORT,
   ARENA,
   BARRAGE,
   CARD_BALANCE,
@@ -344,7 +344,15 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
     case "ground":
     case "helicopter":
       e.state = "moving";
-      e.waypoints = laneWaypoints(m, e);
+      if (TRANSPORT[cardId]) {
+        // Air-landed: start at the owner's baseline behind the drop point, fly straight in.
+        const homeZ = q(-f * (ARENA.halfLength - 0.4));
+        e.target = { x: e.x, z: e.z };
+        e.route = { fromX: e.x, fromZ: homeZ, toX: e.x, toZ: e.z };
+        e.z = homeZ;
+        e.heading = f > 0 ? 0 : Math.PI;
+        e.waypoints = [];
+      } else e.waypoints = laneWaypoints(m, e);
       break;
     case "emplacement":
     case "mine":
@@ -368,7 +376,9 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
 }
 
 function updateEntities(m: Match): void {
-  const { hits, shielded } = combatTick(m);
+  const { hits, shielded, drops } = combatTick(m);
+  // Transport cargo lands after the combat decisions of this tick (acts from the next tick).
+  for (const d of drops) spawnEntity(m, d.owner, d.cardId, d.x, d.z);
   sortieTick(m, hits);
   barrageTick(m, hits);
   // Simultaneous damage resolution (Covering Fire shield reduces damage taken; mines included).

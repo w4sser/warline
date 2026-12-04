@@ -114,3 +114,12 @@
 - Next ideas from the same input, parked: terrain feature (hill) and unit-garrisons-tower combo.
 - 2026-12-04: Strf 9040, Gepard and Mi-24 Hind GLBs from owner (AI). Blender: remesh + decimate (2.3–2.6k tris), baked 512 albedo; turret nodes split and barrels rebuilt (40 mm; Gepard twin 35 mm); Hind AI rotor removed and a spinning 5-blade rotor node rebuilt. Manifest `brightness` lifts dark AI albedos at load; Gepard/Strf scaled up slightly (barrels inflate the length fit).
 - 2026-12-04: Tiger II GLB from owner (AI). Blender cleanup like the other vehicles (2.75k tris, turret + rebuilt 8.8 cm barrel); owner asked for the beige of the greybox → albedo desaturated and pulled toward Dunkelgelb, plus manifest brightness 1.45.
+
+## 2026-12-04 — Four new cards (owner pick from RA2 archetypes → real units)
+- **Strb 90** (`strb90`, 3 Supply): placement rule `river` (channel only, clear of bridges). Patrols bank to bank, fights only what is already in reach (never leaves the water), separate collision layer, clamped to the channel. HMG profile vs infantry/light. Targetable as a light vehicle.
+- **RBS 70** (`rbs70`, 3): infantry missile team, air-only weapon (300, 1.6 s, 6.5 m): helicopters and in-flight sorties; ignores ground.
+- **Hkp 4** (`hkp4`, 6): placement rule `anyGround` (any dry ground, clear of structures — incl. the enemy half). Starts at the owner's baseline, flies straight to the point, hovers 0.8 s and unloads two Rifle Sections, flies home and leaves. Unarmed; can be shot down by Gepard/RBS 70/Draken/towers on the way.
+- **Ksp 58 team** (`mg58`, 3): digs in after 1.2 s stationary in contact → weapon doubles (48/28/4/24, range 4.8) and it cannot move; packs up over 0.8 s with nothing to shoot. A first, simple "garrison"-style mechanic.
+- Sourced codex entries; greybox models (boat at the waterline with wake, tandem-rotor Hkp 4 that settles low while unloading, MG team with sandbag ring when dug in, RBS 70 tripod team). New deploy-zone mode for the river.
+- Tests: placement rules, boat patrol/clamp/fire, RBS 70 vs Hind, Hkp 4 drop + leave, Gepard shoots Hkp 4 down, MG digs in. BALANCE_VERSION bal-0.9.0. Bots don't use the new cards; all four granted to every profile for testing. Lab (starter decks) unchanged: 20/20, 0 replay mismatches.
+- Tiger II portrait added (owner image).

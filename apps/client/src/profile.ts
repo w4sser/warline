@@ -22,7 +22,7 @@ export interface Profile {
 
 export const STARTER_CARDS = ["strv121", "rifle", "antiarmor", "jeep", "bunker", "mines", "gepard", "coverfire"];
 /** Owner test cards granted to every profile (incl. existing saves) until they get a place on the track. */
-export const GRANTED_CARDS = ["tiger2"];
+export const GRANTED_CARDS = ["tiger2", "strb90", "rbs70", "hkp4", "mg58"];
 /** Unlock track: points needed → card. */
 export const UNLOCK_TRACK: { at: number; cardId: string }[] = [
   { at: 2, cardId: "strf9040" },

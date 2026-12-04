@@ -332,6 +332,107 @@ export const CODEX: Record<string, CodexEntry> = {
       { title: "The Tank Museum: King Tiger V2", url: "https://tankmuseum.org/article/king-tiger-v2" },
     ],
   },
+  strb90: {
+    realName: "Stridsbåt 90 H (CB90)",
+    type: "Fast assault craft",
+    origin: "Sweden (Dockstavarvet)",
+    inService: "1991 –",
+    history:
+      "Combat Boat 90 was developed for the Swedish Navy by Dockstavarvet to carry and land the Amphibious Corps in the archipelago. \"90\" is the year of acceptance and \"H\" (halv) the half platoon of amphibious infantry it carries. Waterjets let it stop from top speed in about two and a half boat lengths; it has been exported to several navies.",
+    facts: [
+      { label: "Top speed", value: "about 40 knots" },
+      { label: "Length", value: "15.9 m (90 H)" },
+      { label: "Carries", value: "half a platoon of amphibious infantry" },
+    ],
+    tip: "River only. It patrols bank to bank and rakes anything near the water — bridges become dangerous to cross. Anti-armor and helicopters sink it.",
+    pairsWith: [
+      { cardId: "rifle", why: "Covers infantry crossing the bridge under its guns." },
+      { cardId: "rbs70", why: "Keeps the gunship that hunts boats off it." },
+      { cardId: "barrage", why: "Pin the bank, let the boat clean up." },
+    ],
+    strongVs: ["rifle", "jeep", "mg58"],
+    weakVs: ["hind", "antiarmor", "barrage"],
+    sources: [
+      { title: "Wikipedia: CB90-class fast assault craft", url: "https://en.wikipedia.org/wiki/CB90-class_fast_assault_craft" },
+      { title: "Hans Högman: Swedish combat boats", url: "https://www.hhogman.se/combat-boats-1-swe.htm" },
+    ],
+  },
+  rbs70: {
+    realName: "Robotsystem 70 (RBS 70)",
+    type: "Man-portable air-defence system",
+    origin: "Sweden (Bofors)",
+    inService: "1977 –",
+    history:
+      "Bofors began developing RBS 70 in 1969 to give the Swedish air defence a low-cost, easy-to-use short-range missile. Instead of homing on heat, the missile rides a laser beam aimed by the operator, which makes it very hard to jam. It entered service in 1977 and has been upgraded through several missile generations.",
+    facts: [
+      { label: "Guidance", value: "Laser beam riding" },
+      { label: "In service", value: "since 1977" },
+      { label: "Launcher", value: "Tripod-mounted" },
+    ],
+    tip: "Air only: it ignores ground units completely, but a helicopter or a strike pass over it is in serious trouble. Keep it behind a screen.",
+    pairsWith: [
+      { cardId: "rifle", why: "Infantry keeps ground units off the missile team." },
+      { cardId: "bunker", why: "Holds the ground while the team watches the sky." },
+      { cardId: "strb90", why: "Protects the boat from gunships." },
+    ],
+    strongVs: ["hind", "hkp4", "viggen", "draken"],
+    weakVs: ["rifle", "strf9040", "barrage"],
+    sources: [
+      { title: "Wikipedia: RBS 70", url: "https://en.wikipedia.org/wiki/RBS_70" },
+      { title: "Army Technology: RBS 70", url: "https://www.army-technology.com/projects/rbs70/" },
+    ],
+  },
+  hkp4: {
+    realName: "Helikopter 4 (Boeing Vertol 107-II)",
+    type: "Tandem-rotor transport helicopter",
+    origin: "USA (Boeing Vertol), licence-built in Japan (Kawasaki)",
+    inService: "Sweden 1963 – 2011",
+    history:
+      "Sweden bought Vertol 107 tandem-rotor helicopters from 1963 for both the Air Force (Hkp 4A) and the Navy (Hkp 4B/C), later adding Kawasaki-built examples. They flew search and rescue, anti-submarine and transport missions for 48 years until the last military flight on 1 March 2011.",
+    facts: [
+      { label: "Rotors", value: "Two (tandem)" },
+      { label: "Swedish service", value: "1963 – 2011" },
+      { label: "Last flight", value: "1 March 2011" },
+    ],
+    tip: "Drop two rifle sections anywhere — behind a tower, next to an artillery team. It is defenceless on the way in: one Gepard or RBS 70 on its route and the troops never land.",
+    pairsWith: [
+      { cardId: "barrage", why: "Soften the landing zone before the troops arrive." },
+      { cardId: "tiger2", why: "Opens a second front while the enemy deals with the tank." },
+      { cardId: "draken", why: "Clears enemy air so the transport gets through." },
+    ],
+    strongVs: ["Undefended back lines"],
+    weakVs: ["gepard", "rbs70", "draken"],
+    sources: [
+      { title: "Hans Högman: Helicopters in the Swedish Armed Forces", url: "https://hhogman.se/helicopters-1-swe.htm" },
+      { title: "Nordic Rotors: Final landing for the military Vertol 107", url: "https://nordicrotors.com/news/final-landing-for-the-military-vertol-107" },
+      { title: "VFS Quarterly Review: HKP 4", url: "https://legacy.vtol.org/qr/October-2023/" },
+    ],
+  },
+  mg58: {
+    realName: "Kulspruta 58 (Ksp 58) machine-gun team",
+    type: "General-purpose machine gun team",
+    origin: "Belgium (FN MAG), licence-built in Sweden",
+    inService: "Sweden 1958 –",
+    history:
+      "The Ksp 58 is the Swedish version of the Belgian FN MAG, adopted in 1958 and made under licence by Carl Gustafs stads gevärsfaktori. It was first chambered for 6.5×55 mm; from the 1970s the Ksp 58 B used 7.62×51 mm NATO. It is still in Swedish service.",
+    facts: [
+      { label: "Calibre", value: "7.62×51 mm (Ksp 58 B)" },
+      { label: "Adopted", value: "1958" },
+      { label: "Based on", value: "FN MAG" },
+    ],
+    tip: "When it stops in contact it digs in: double firepower and longer reach, but it can't move until it has packed up. Put it where the enemy has to come to it.",
+    pairsWith: [
+      { cardId: "bunker", why: "Two dug-in positions cover a bridgehead." },
+      { cardId: "antiarmor", why: "The gun holds infantry, the team stops armor." },
+      { cardId: "coverfire", why: "Shields it while it digs in." },
+    ],
+    strongVs: ["rifle", "jeep", "hkp4"],
+    weakVs: ["barrage", "strv121", "tiger2"],
+    sources: [
+      { title: "Wikipedia: Ksp 58", url: "https://en.wikipedia.org/wiki/Ksp_58" },
+      { title: "Hans Högman: Swedish machine guns", url: "https://hhogman.se/machine-guns-swe.htm" },
+    ],
+  },
   jeep: {
     realName: "Willys MB \"Jeep\"",
     type: "Light utility vehicle",

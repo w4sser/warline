@@ -222,6 +222,77 @@ export function infantryGroup(kind: "rifle" | "antiarmor"): THREE.BufferGeometry
   return g;
 }
 
+/** Low sandbag ring for a dug-in team (unit-local, pre-scale space). */
+export function sandbagRing(): THREE.BufferGeometry {
+  const parts: Part[] = [];
+  for (let i = 0; i < 9; i++) {
+    const a = -1.1 + (i / 8) * 2.2; // front arc
+    parts.push(box(0.42, 0.2, 0.22, 0x9a8a62, Math.sin(a) * 0.95, 0.1, Math.cos(a) * 0.95, a));
+  }
+  const g = merge(parts);
+  g.scale(1.55, 1.55, 1.55);
+  return g;
+}
+
+/** Ksp 58 team: three soldiers, one MG on a bipod in front. */
+export function mgTeam(): THREE.BufferGeometry {
+  const pos: [number, number][] = [[-0.35, -0.2], [0.35, -0.25], [0, 0.35]];
+  const parts = pos.flatMap(([x, z]) => soldier(x, z, PAL.splinterGreen));
+  parts.push(box(0.09, 0.09, 1.0, PAL.camoBlack, 0, 0.62, 0.75), box(0.22, 0.18, 0.3, PAL.oliveDark, 0, 0.6, 0.35));
+  const g = merge(parts);
+  g.scale(1.55, 1.55, 1.55);
+  return g;
+}
+
+/** RBS 70 team: operator at a tripod launcher plus a loader with a spare missile. */
+export function rbs70Team(): THREE.BufferGeometry {
+  const parts = [...soldier(-0.35, -0.1, PAL.splinterGreen), ...soldier(0.4, -0.3, PAL.splinterGreen)];
+  parts.push(
+    cyl(0.03, 0.03, 0.7, PAL.metal, 4, 0.05, 0.3, 0.25, 0.35),
+    cyl(0.03, 0.03, 0.7, PAL.metal, 4, -0.15, 0.3, 0.1, -0.35),
+    cyl(0.11, 0.11, 1.25, PAL.oliveDark, 8, 0, 0.78, 0.35, Math.PI / 2 - 0.45), // launch tube, raised
+    box(0.22, 0.18, 0.22, PAL.camoBlack, 0, 0.72, 0.05), // sight
+    cyl(0.09, 0.09, 1.0, PAL.oliveDark, 6, 0.55, 0.25, -0.1, Math.PI / 2), // spare round
+  );
+  const g = merge(parts);
+  g.scale(1.55, 1.55, 1.55);
+  return g;
+}
+
+/** Stridsbåt 90: low aluminium hull, bow ramp, wheelhouse, gun mounts. Sits at the waterline. */
+export function boatStrb90(): THREE.BufferGeometry {
+  const hull = 0x5d6650;
+  const P = PAL;
+  return merge([
+    box(1.25, 0.32, 3.4, hull, 0, 0.12, -0.1),
+    wedge(1.25, 0.32, 0.1, 0.6, hull, 0, -0.04, 1.75),
+    box(1.0, 0.08, 0.5, 0x4b5341, 0, 0.32, 1.35), // bow ramp
+    box(0.95, 0.42, 0.9, 0x6b7560, 0, 0.5, 0.45), // wheelhouse
+    box(0.9, 0.1, 0.25, P.glass, 0, 0.62, 0.92),
+    box(1.0, 0.32, 1.3, 0x626b56, 0, 0.42, -0.6), // troop compartment
+    cyl(0.04, 0.04, 0.55, P.metal, 5, -0.3, 0.82, 0.6, Math.PI / 2), // twin HMG
+    cyl(0.04, 0.04, 0.55, P.metal, 5, -0.18, 0.82, 0.6, Math.PI / 2),
+    cyl(0.04, 0.04, 0.5, P.metal, 5, 0.35, 0.7, -1.2, Math.PI / 2), // aft MG
+    box(0.06, 0.4, 0.06, P.metal, 0.3, 0.9, 0.3), // mast
+  ]);
+}
+
+/** Hkp 4 (Vertol 107): long fuselage, raised rear pylon, two rotor heads. */
+export function helicopterHkp4(): THREE.BufferGeometry {
+  const g1 = 0x55603e;
+  const P = PAL;
+  return merge([
+    box(0.95, 0.85, 3.6, g1, 0, 0.1, 0),
+    sphere(0.48, g1, 0, 0.05, 1.85, 1, 0.9, 0.7), // nose
+    box(0.8, 0.22, 0.4, P.glass, 0, 0.35, 1.9),
+    box(0.6, 0.55, 0.9, g1, 0, 0.75, -1.45), // aft pylon
+    box(0.45, 0.3, 0.6, g1, 0, 0.62, 1.4), // forward pylon
+    box(1.15, 0.35, 1.2, 0x4a5436, 0, -0.25, -0.4), // sponsons
+    cyl(0.08, 0.08, 0.25, P.metal, 6, 0, 0.88, 1.4),
+    cyl(0.08, 0.08, 0.25, P.metal, 6, 0, 1.1, -1.45),
+  ]);
+}
+
 export function helicopterHind(): THREE.BufferGeometry {
   const P = PAL;
   return merge([
@@ -440,6 +511,8 @@ export interface ModelSpec {
   /** Team ring radius / blob shadow radius. */
   footprint: number;
   rotor?: { radius: number; y: number; z: number };
+  /** Second rotor (tandem helicopters). */
+  rotor2?: { radius: number; y: number; z: number };
   /** Match-LOD scale so on-screen sizes hit the V01 pixel targets (tank 32–45 px at 390 px width). */
   scale?: number;
 }
@@ -447,6 +520,10 @@ export interface ModelSpec {
 export const UNIT_MODELS: Record<string, ModelSpec> = {
   strv121: { geometry: tankStrv121, altitude: 0, footprint: 0.9, scale: 0.68 },
   tiger2: { geometry: tankTiger2, altitude: 0, footprint: 1.35, scale: 0.92 },
+  strb90: { geometry: boatStrb90, altitude: -0.2, footprint: 1.0, scale: 0.68 },
+  rbs70: { geometry: rbs70Team, altitude: 0, footprint: 0.68, scale: 0.82 },
+  mg58: { geometry: mgTeam, altitude: 0, footprint: 0.68, scale: 0.82 },
+  hkp4: { geometry: helicopterHkp4, altitude: 2.4, footprint: 1.0, scale: 0.68, rotor: { radius: 1.75, y: 1.05, z: 1.4 }, rotor2: { radius: 1.75, y: 1.3, z: -1.45 } },
   strf9040: { geometry: ifvStrf9040, altitude: 0, footprint: 0.82, scale: 0.68 },
   gepard: { geometry: aaGepard, altitude: 0, footprint: 0.85, scale: 0.68 },
   jeep: { geometry: jeepWillys, altitude: 0, footprint: 0.62, scale: 0.75 },

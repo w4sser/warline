@@ -57,6 +57,19 @@ function checkRule(slot: Slot, rule: PlacementRule, x: number, z: number, forwar
       if (Math.abs(x) > d.maxAbsX || -own > d.maxAbsZ) return { ok: false, reason: "deploy_zone" };
       return { ok: true };
     }
+    case "river": {
+      // River craft: inside the channel, clear of the two bridges.
+      if (Math.abs(z) > ARENA.riverHalfDepth - 0.3 || Math.abs(x) > ARENA.halfWidth - 0.8) return { ok: false, reason: "deploy_zone" };
+      if (ARENA.laneX.some((lx) => Math.abs(x - lx) < ARENA.bridgeHalfWidth + 0.4)) return { ok: false, reason: "deploy_zone" };
+      return { ok: true };
+    }
+    case "anyGround": {
+      // Air-landed drop point: any dry ground on the map, clear of structures.
+      if (Math.abs(x) > d.maxAbsX || Math.abs(z) > d.maxAbsZ) return { ok: false, reason: "deploy_zone" };
+      if (Math.abs(z) < ARENA.riverHalfDepth + 0.6) return { ok: false, reason: "river" };
+      if (hitsStructure(x, z)) return { ok: false, reason: "structure" };
+      return { ok: true };
+    }
     case "anyArea":
     case "anyAir": {
       if (Math.abs(x) > d.maxAbsX || Math.abs(z) > d.maxAbsZ) return { ok: false, reason: "deploy_zone" };

@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.8.0";
+export const BALANCE_VERSION = "bal-0.9.0";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -53,6 +53,11 @@ export const CARD_BALANCE: Record<string, CardBalance> = {
   jeep: { supply: 2, hp: 420, speed: 2.2 },
   /** Owner request 2026-12-04 (Lord's design input): high-cost super-unit that raises the stakes. */
   tiger2: { supply: 8, hp: 3800, speed: 0.55 },
+  /** Owner request 2026-12-04 (RA2 archetypes → real units). Hypotheses for playtesting. */
+  strb90: { supply: 3, hp: 700, speed: 1.6 },
+  rbs70: { supply: 3, hp: 320, speed: 1.0 },
+  hkp4: { supply: 6, hp: 650, speed: 2.4 },
+  mg58: { supply: 3, hp: 380, speed: 0.9 },
 };
 
 /** Fixed-wing sortie lifecycle timings (ticks). Warning window hypothesis: 1.5–2.5 s. */
@@ -141,6 +146,12 @@ export const WEAPONS: Record<string, Weapon> = {
   hind: { damage: { infantry: 45, light: 50, armor: 25, structure: 40 }, intervalTicks: t(0.7), range: 4.0 },
   // Tiger II: super-heavy. Hits everything on the ground hard but slowly; it is the threat, not a sniper.
   tiger2: { damage: { infantry: 45, light: 260, armor: 300, structure: 380 }, intervalTicks: t(2.6), range: 4.6 },
+  // Strb 90: heavy machine guns sweeping the banks; no reach to towers from the river anyway.
+  strb90: { damage: { infantry: 40, light: 34, armor: 6 }, intervalTicks: t(0.5), range: 4.0 },
+  // RBS 70: one missile at a time, long reach, air only (helicopters and in-flight sorties).
+  rbs70: { damage: { air: 300 }, intervalTicks: t(1.6), range: 6.5 },
+  // Ksp 58 team, on the move (see MG_TEAM for the dug-in profile).
+  mg58: { damage: { infantry: 24, light: 14, armor: 2, structure: 12 }, intervalTicks: t(0.5), range: 3.6 },
   // Bunker: short-range ground-only fire.
   bunker: { damage: { infantry: 38, light: 34, armor: 8 }, intervalTicks: t(0.8), range: 4.3 },
 };
@@ -161,6 +172,19 @@ export const UNIT_RADIUS: Record<string, number> = {
   helicopter: 0.8,
   emplacement: 0.8,
 };
+/** River craft: move only inside the river channel and patrol it bank to bank. */
+export const NAVAL: ReadonlySet<string> = new Set(["strb90"]);
+/** Transport helicopter: flies from its own baseline to the drop point, unloads, flies home. */
+export const TRANSPORT = { hkp4: { cargo: ["rifle", "rifle"], unloadTicks: t(0.8) } } as Record<string, { cargo: string[]; unloadTicks: number }>;
+/**
+ * Ksp 58 team: after standing still in contact for setupTicks it is dug in (weapon below, can't move);
+ * with nothing to shoot it packs up over packTicks before moving again.
+ */
+export const MG_TEAM = {
+  setupTicks: t(1.2),
+  packTicks: t(0.8),
+  deployed: { damage: { infantry: 48, light: 28, armor: 4, structure: 24 }, intervalTicks: t(0.5), range: 4.8 } as Weapon,
+} as const;
 /** Per-card collision radius overrides (m): the Tiger II is roughly twice a normal tank's size. */
 export const CARD_RADIUS: Record<string, number> = { tiger2: 1.05 };
 

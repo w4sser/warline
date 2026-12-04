@@ -23,7 +23,7 @@ export type CardKind = "ground" | "emplacement" | "mine" | "helicopter" | "sorti
  * - anyAir: any in-bounds point (interception sorties)
  * - anyArea: any in-bounds ground area on either half (Covering Fire: own half = defensive, enemy half = offensive)
  */
-export type PlacementRule = "ownGround" | "ownArea" | "enemyGround" | "anyAir" | "anyArea";
+export type PlacementRule = "ownGround" | "ownArea" | "enemyGround" | "anyAir" | "anyArea" | "river" | "anyGround";
 
 /** Target layers (bit mask). */
 export const Layer = {
@@ -64,6 +64,10 @@ export const CARDS: readonly CardDef[] = [
   { id: "barrage", name: "Artillery Barrage", category: "strike", kind: "effect", placement: "anyArea", unitClass: "effect", layer: 0, role: "Telegraphed area shelling: punishes clustered or stationary groups", nation: null, era: null },
   { id: "coverfire", name: "Covering Fire", category: "boost", kind: "effect", placement: "anyArea", unitClass: "effect", layer: 0, role: "Protect your units: shield own troops (own half) or suppress enemies (enemy half)", nation: null, era: null },
   { id: "tiger2", name: "Tiger II", category: "offensive", kind: "ground", placement: "ownGround", unitClass: "tank", layer: Layer.Ground, role: "Super-heavy: very slow, huge armor; must be answered", nation: "Germany", era: "WWII" },
+  { id: "strb90", name: "Strb 90", category: "offensive", kind: "ground", placement: "river", unitClass: "light_vehicle", layer: Layer.Ground, role: "River only: patrols the river and sweeps both banks", nation: "Sweden", era: "Post-Cold War" },
+  { id: "rbs70", name: "RBS 70", category: "defensive", kind: "ground", placement: "ownGround", unitClass: "infantry", layer: Layer.Ground, role: "Missile team: shoots down helicopters and aircraft, nothing else", nation: "Sweden", era: "Cold War" },
+  { id: "hkp4", name: "Hkp 4", category: "offensive", kind: "helicopter", placement: "anyGround", unitClass: "helicopter", layer: Layer.LowAir, role: "Flies two rifle sections to any point — if it survives the trip", nation: "Sweden", era: "Cold War" },
+  { id: "mg58", name: "Ksp 58 Team", category: "defensive", kind: "ground", placement: "ownGround", unitClass: "infantry", layer: Layer.Ground, role: "Machine-gun team: digs in when it stops — double firepower, can't move", nation: "Sweden", era: "Cold War" },
   { id: "jeep", name: "Willys Jeep", category: "offensive", kind: "ground", placement: "ownGround", unitClass: "light_vehicle", layer: Layer.Ground, role: "Fast inexpensive lane pressure", nation: "USA", era: "WWII" },
 ];
 
