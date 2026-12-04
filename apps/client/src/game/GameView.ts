@@ -332,12 +332,12 @@ export class GameView {
     void loadUnitAssets((id) => {
       // Structures fit to their gameplay footprint (slightly larger than the collision square).
       if (id.startsWith("structure:")) return 2 * (id.includes("hq") ? ARENA.hq.halfSize : ARENA.outpost.halfSize) * 1.08;
-      if (id === "prop:tree" || id === "prop:rock") {
-        const g = id === "prop:tree" ? conifer() : rock();
+      if (id === "prop:tree" || id === "prop:spruce" || id === "prop:rock") {
+        const g = id === "prop:rock" ? rock() : conifer();
         g.computeBoundingBox();
         const len = g.boundingBox ? g.boundingBox.max.z - g.boundingBox.min.z : 1;
         g.dispose();
-        return id === "prop:tree" ? len * 1.15 : len;
+        return id === "prop:rock" ? len : len * 1.1;
       }
       const g = this.geometryFor(id);
       g.computeBoundingBox();

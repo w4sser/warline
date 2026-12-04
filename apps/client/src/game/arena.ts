@@ -164,6 +164,13 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
         broad.material = f.material;
         propGeos.push(f.geometry);
       }
+      const spruce = get("prop:spruce");
+      const fs = spruce && flattenAsset(spruce);
+      if (fs) {
+        trees.geometry = fs.geometry;
+        trees.material = fs.material;
+        propGeos.push(fs.geometry);
+      }
       const rock = get("prop:rock");
       const fr = rock && flattenAsset(rock);
       if (fr) {
