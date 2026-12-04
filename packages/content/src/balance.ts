@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.9.0";
+export const BALANCE_VERSION = "bal-0.9.1";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -52,7 +52,7 @@ export const CARD_BALANCE: Record<string, CardBalance> = {
   coverfire: { supply: 2, hp: 1, speed: 0, lifetimeTicks: 4 * TICK_RATE, radius: 2.4 },
   jeep: { supply: 2, hp: 420, speed: 2.2 },
   /** Owner request 2026-12-04 (Lord's design input): high-cost super-unit that raises the stakes. */
-  tiger2: { supply: 8, hp: 3800, speed: 0.55 },
+  tiger2: { supply: 8, hp: 3000, speed: 0.5 }, // nerfed 2026-12-04 (owner: "helt op"): was 3800 / 0.55
   /** Owner request 2026-12-04 (RA2 archetypes → real units). Hypotheses for playtesting. */
   strb90: { supply: 3, hp: 700, speed: 1.6 },
   rbs70: { supply: 3, hp: 320, speed: 1.0 },
@@ -145,9 +145,9 @@ export const WEAPONS: Record<string, Weapon> = {
   // Hind: anti-infantry / light gunship; cannot be hit by ground-only weapons.
   hind: { damage: { infantry: 45, light: 50, armor: 25, structure: 40 }, intervalTicks: t(0.7), range: 4.0 },
   // Tiger II: super-heavy. Hits everything on the ground hard but slowly; it is the threat, not a sniper.
-  tiger2: { damage: { infantry: 45, light: 260, armor: 300, structure: 380 }, intervalTicks: t(2.6), range: 4.6 },
+  tiger2: { damage: { infantry: 40, light: 200, armor: 220, structure: 300 }, intervalTicks: t(3.0), range: 4.4 }, // was 45/260/300/380, 2.6 s, 4.6 m
   // Strb 90: heavy machine guns sweeping the banks; no reach to towers from the river anyway.
-  strb90: { damage: { infantry: 40, light: 34, armor: 6 }, intervalTicks: t(0.5), range: 4.0 },
+  strb90: { damage: { infantry: 40, light: 34, armor: 6, structure: 10 }, intervalTicks: t(0.5), range: 4.0 }, // structure 10 added 2026-12-04 (could not scratch bunkers)
   // RBS 70: one missile at a time, long reach, air only (helicopters and in-flight sorties).
   rbs70: { damage: { air: 300 }, intervalTicks: t(1.6), range: 6.5 },
   // Ksp 58 team, on the move (see MG_TEAM for the dug-in profile).

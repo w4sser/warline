@@ -25,7 +25,7 @@ import { TRANSPORT,
 import { shuffled } from "./rng.ts";
 import { combatTick, laneWaypoints, q } from "./combat.ts";
 import { barrageTick, initSortie, sortieDone, sortieTick } from "./sortie.ts";
-import type {
+import type { MatchStats,
   Command,
   CommandAck,
   CommandOutcome,
@@ -67,6 +67,8 @@ export interface Match {
   events: SimEvent[];
   acks: CommandAck[];
   replay: ReplayRecord;
+  /** Balance statistics (not part of checksum/replay). */
+  stats: MatchStats;
 }
 
 export function createMatch(config: MatchConfig): Match {
@@ -116,6 +118,7 @@ export function createMatch(config: MatchConfig): Match {
     pending: [],
     events: [],
     acks: [],
+    stats: { deployed: [{}, {}], unitDamage: [{}, {}], structureDamage: [{}, {}], kills: [{}, {}] },
     replay: {
       header: {
         simulationVersion: SIMULATION_VERSION,
@@ -303,7 +306,8 @@ export function spawnForScenario(m: Match, owner: Slot, cardId: string, x: numbe
   return spawnEntity(m, owner, cardId, x, z);
 }
 
-function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number): Entity {
+function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number, counted = true): Entity {
+  if (counted) m.stats.deployed[owner][cardId] = (m.stats.deployed[owner][cardId] ?? 0) + 1;
   const card = getCard(cardId)!;
   const bal = CARD_BALANCE[cardId]!;
   const f = forwardSign(owner);
@@ -378,18 +382,32 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
 function updateEntities(m: Match): void {
   const { hits, shielded, drops } = combatTick(m);
   // Transport cargo lands after the combat decisions of this tick (acts from the next tick).
-  for (const d of drops) spawnEntity(m, d.owner, d.cardId, d.x, d.z);
+  for (const d of drops) spawnEntity(m, d.owner, d.cardId, d.x, d.z, false);
   sortieTick(m, hits);
   barrageTick(m, hits);
   // Simultaneous damage resolution (Covering Fire shield reduces damage taken; mines included).
+  const add = (rec: Record<string, number>, k: string, v: number) => (rec[k] = (rec[k] ?? 0) + v);
   for (const h of hits) {
     if (h.ref.kind === "entity") {
       const e = m.entities.get(h.ref.id);
-      if (e) e.hp -= shielded.has(e.id) ? h.amount * COVERING_FIRE.damageTakenMultiplier : h.amount;
+      if (e) {
+        // Same damage rule as before (hp may go below 0); stats count only effective damage.
+        const raw = shielded.has(e.id) ? h.amount * COVERING_FIRE.damageTakenMultiplier : h.amount;
+        const eff = Math.max(0, Math.min(e.hp, raw));
+        e.hp -= raw;
+        if (h.src && eff > 0) {
+          e.lastHitBy = h.src;
+          add(m.stats.unitDamage[h.src.owner], h.src.cardId, eff);
+        }
+      }
     } else {
       const id = h.ref.id;
       const s = m.structures.find((x) => x.id === id);
-      if (s && s.hp > 0) s.hp = Math.max(0, s.hp - h.amount);
+      if (s && s.hp > 0) {
+        const dmg = Math.min(s.hp, h.amount);
+        s.hp = Math.max(0, s.hp - h.amount);
+        if (h.src) add(m.stats.structureDamage[h.src.owner], h.src.cardId, dmg);
+      }
     }
   }
   // Structure destruction accounting (once per structure).
@@ -408,7 +426,10 @@ function updateEntities(m: Match): void {
       if (e.kind === "sortie" && SORTIES[e.cardId]?.role === "strike" && !e.attackSpent)
         m.events.push({ id: `miss:${e.id}`, type: "sortie_missed", entityId: e.id, owner: e.owner, cardId: e.cardId, reason: "cancelled", tick: m.tick });
       if (e.kind === "mine") m.events.push({ id: `exp:${e.id}`, type: "expired", entityId: e.id, tick: m.tick });
-      else m.events.push({ id: `des:${e.id}`, type: "destroyed", entityId: e.id, owner: e.owner, cardId: e.cardId, x: e.x, z: e.z, tick: m.tick });
+      else {
+        m.events.push({ id: `des:${e.id}`, type: "destroyed", entityId: e.id, owner: e.owner, cardId: e.cardId, x: e.x, z: e.z, tick: m.tick });
+        if (e.lastHitBy && e.lastHitBy.owner !== e.owner) add(m.stats.kills[e.lastHitBy.owner], e.lastHitBy.cardId, 1);
+      }
       continue;
     }
     if (e.kind === "sortie") {

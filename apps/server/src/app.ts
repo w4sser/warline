@@ -5,6 +5,7 @@ import { CONTENT_VERSION } from "@warline/content";
 import { SIMULATION_VERSION } from "@warline/simulation";
 import { WarlineRoom, type RoomHooks } from "./room.ts";
 import { globalRoomMetrics } from "./metrics.ts";
+import { aggregate, recentMatches } from "./stats.ts";
 
 export interface StartOptions {
   port: number;
@@ -21,6 +22,12 @@ export async function startServer(opts: StartOptions) {
   const app = transport.getExpressApp();
   app.get("/health", (_req, res) => {
     res.json({ ok: true, protocolVersion: PROTOCOL_VERSION, contentVersion: CONTENT_VERSION, simulationVersion: SIMULATION_VERSION });
+  });
+  // Anonymous balance statistics (no names, ids or room codes). ?content=<version>&mode=bot|pvp
+  app.get("/stats", (req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    const q = req.query as Record<string, string | undefined>;
+    res.json({ ...aggregate({ content: q.content ?? CONTENT_VERSION, mode: q.mode }), recent: recentMatches(Number(q.recent ?? 10)) });
   });
   // Room ids are private join codes: metrics are anonymous and only exposed when explicitly enabled.
   if (opts.exposeMetrics ?? process.env.WARLINE_METRICS === "1") {

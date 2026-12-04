@@ -13,13 +13,14 @@
 import { ARENA, BARRAGE, SORTIES, TOWER_CHIP_MULTIPLIER, TICK_RATE, forwardSign, type Slot, type TargetClass } from "@warline/content";
 import { q } from "./combat.ts";
 import type { Match } from "./match.ts";
-import type { Entity, TargetRef } from "./types.ts";
+import type { Entity, HitSource, TargetRef } from "./types.ts";
 
 const DT = 1 / TICK_RATE;
 
 export interface QueuedHit {
   ref: TargetRef;
   amount: number;
+  src?: HitSource;
 }
 
 export function initSortie(m: Match, e: Entity, x: number, z: number): void {
@@ -151,7 +152,7 @@ export function sortieTick(m: Match, hits: QueuedHit[]): void {
           if (Math.hypot(g.x - pt.x, g.z - pt.z) > st.radius + g.radius) continue;
           const dmg = st.damage[classOf(g) as "infantry" | "light" | "armor"] ?? 0;
           if (dmg > 0) {
-            hits.push({ ref: { kind: "entity", id: g.id }, amount: dmg });
+            hits.push({ ref: { kind: "entity", id: g.id }, amount: dmg, src: { owner: e.owner, cardId: e.cardId } });
             n++;
           }
         }
@@ -183,7 +184,7 @@ export function sortieTick(m: Match, hits: QueuedHit[]): void {
       if (Math.hypot(t.x - pt.x, t.z - pt.z) > def.radius + t.radius) continue;
       const dmg = def.damage![classOf(t) as "infantry" | "light" | "armor" | "structure"] ?? 0;
       if (dmg > 0) {
-        hits.push({ ref: { kind: "entity", id: t.id }, amount: dmg });
+        hits.push({ ref: { kind: "entity", id: t.id }, amount: dmg, src: { owner: e.owner, cardId: e.cardId } });
         n++;
       }
     }
@@ -193,7 +194,7 @@ export function sortieTick(m: Match, hits: QueuedHit[]): void {
       const dx = Math.max(0, Math.abs(pt.x - s.x) - s.halfSize);
       const dz = Math.max(0, Math.abs(pt.z - s.z) - s.halfSize);
       if (Math.hypot(dx, dz) > def.radius) continue;
-      hits.push({ ref: { kind: "structure", id: s.id }, amount: (def.damage!.structure ?? 0) * TOWER_CHIP_MULTIPLIER });
+      hits.push({ ref: { kind: "structure", id: s.id }, amount: (def.damage!.structure ?? 0) * TOWER_CHIP_MULTIPLIER, src: { owner: e.owner, cardId: e.cardId } });
       n++;
     }
     e.shotTick = m.tick;
@@ -233,7 +234,7 @@ export function barrageTick(m: Match, hits: QueuedHit[]): void {
       if (Math.hypot(t.x - pt.x, t.z - pt.z) > r + t.radius) continue;
       const dmg = BARRAGE.damage[classOf(t) as "infantry" | "light" | "armor" | "structure"] ?? 0;
       if (dmg > 0) {
-        hits.push({ ref: { kind: "entity", id: t.id }, amount: dmg });
+        hits.push({ ref: { kind: "entity", id: t.id }, amount: dmg, src: { owner: e.owner, cardId: e.cardId } });
         n++;
       }
     }
@@ -242,7 +243,7 @@ export function barrageTick(m: Match, hits: QueuedHit[]): void {
       const dx = Math.max(0, Math.abs(pt.x - s.x) - s.halfSize);
       const dz = Math.max(0, Math.abs(pt.z - s.z) - s.halfSize);
       if (Math.hypot(dx, dz) > r) continue;
-      hits.push({ ref: { kind: "structure", id: s.id }, amount: BARRAGE.damage.structure * TOWER_CHIP_MULTIPLIER });
+      hits.push({ ref: { kind: "structure", id: s.id }, amount: BARRAGE.damage.structure * TOWER_CHIP_MULTIPLIER, src: { owner: e.owner, cardId: e.cardId } });
       n++;
     }
     m.events.push({ id: `imp:${e.id}:${index}`, type: "barrage_impact", entityId: e.id, owner: e.owner, x: pt.x, z: pt.z, index, targets: n, tick: m.tick });

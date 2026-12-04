@@ -129,3 +129,10 @@
 - Fix: the build emits `version.json`; on mismatch the client polls it (5–10 s, up to ~5 min) and hard-reloads as soon as the matching client is live, with a friendly banner meanwhile.
 - Known limit: a server deploy still ends matches in progress.
 - 2026-12-04: second GLB batch from owner: Draken, Willys Jeep, bunker, two soldiers (WWI-style khaki with Brodie helmet → Rifle Section, matching its UK/SMLE codex; modern camo → anti-armor, RBS 70, Ksp 58 teams), spruce, pine. Soldiers decimated to 420 tris and composed into section models with simple weapons; bunker as heightfield (door to the rear); spruce/pine as low proxies replacing the procedural conifers and the broadleaf variant. Soldiers stay in the AI's T-pose (no rig) — flagged.
+
+## 2026-12-04 — Owner playtest feedback + match statistics
+- **Tiger II "helt op"** → nerfed: HP 3800→3000, speed 0.55→0.5, damage 45/260/300/380→40/200/220/300, interval 2.6→3.0 s, range 4.6→4.4.
+- **Strb 90 could not scratch bunkers** (structure damage 0) → structure 10 (chips, doesn't win the trade). Card icon was a car → new `roles/naval` boat icon; RBS 70 now shows the air-defense icon.
+- **Match statistics for balancing:** the simulation now attributes every hit (card or tower) and keeps per-slot deploys, unit damage, structure damage and kills (not in checksum/replay). The server records one anonymous summary per finished match (mode/bot level, decks, winner/reason, duration, per-card stats; no names/ids/room codes): in memory (last 2000), a `[matchstats]` log line, optional JSONL file via WARLINE_STATS_FILE. `GET /stats` returns per-card aggregates for the current content version (win rate when deployed, damage per deploy, tower damage per deploy, kills) + recent matches.
+- Limit: Render's disk/memory reset on deploy → stats survive only in logs until a database is added.
+- BALANCE_VERSION bal-0.9.1.

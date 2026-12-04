@@ -20,6 +20,8 @@ export function roleIcon(c: CardDef): string {
   if (c.id === "antiarmor") return "roles/anti-armor";
   if (c.id === "barrage") return "roles/artillery";
   if (c.id === "coverfire") return "roles/boost";
+  if (c.id === "strb90") return "roles/naval";
+  if (c.id === "rbs70") return "roles/air-defense";
   switch (c.unitClass) {
     case "tank": return "roles/armor";
     case "ifv": return "roles/ifv";

@@ -76,6 +76,8 @@ export interface Entity extends Combatant {
   progress?: number;
   releaseAt?: number;
   attackSpent?: boolean;
+  /** Last attacker (statistics only). */
+  lastHitBy?: HitSource;
   /** Ksp 58 team: ticks spent digging in (≥ MG_TEAM.setupTicks = dug in). */
   setup?: number;
   /** Transport helicopter: tick at which unloading completes; true once cargo is out. */
@@ -94,6 +96,21 @@ export interface Structure extends Combatant {
   z: number;
   hp: number;
   maxHp: number;
+}
+
+/** Who dealt a hit (balance statistics only — never affects the simulation). */
+export interface HitSource {
+  owner: Slot;
+  /** Card id, or "tower_outpost" / "tower_hq" for structures. */
+  cardId: string;
+}
+
+/** Per-match balance statistics, per slot and card. Not part of the checksum or replay. */
+export interface MatchStats {
+  deployed: [Record<string, number>, Record<string, number>];
+  unitDamage: [Record<string, number>, Record<string, number>];
+  structureDamage: [Record<string, number>, Record<string, number>];
+  kills: [Record<string, number>, Record<string, number>];
 }
 
 export interface MatchResult {

@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { recordMatch } from "./stats.ts";
 import { Room, ServerError, type Client } from "@colyseus/core";
 import { CONTENT_VERSION, MATCH_RULES, STARTER_DECKS, TICK_MS, TICK_RATE, type Slot } from "@warline/content";
 import {
@@ -394,6 +395,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     m.acks = [];
     if (m.result && !this.teardownScheduled) {
       this.teardownScheduled = true;
+      recordMatch(m, this.bot ? "bot" : "pvp", this.bot ? this.botLevel : undefined);
       const linger = this.hooks.resultLingerSeconds ?? 60;
       // Release timers/room shortly after the immutable result; clients keep the result screen.
       this.teardownTimer = this.clock.setTimeout(() => void this.disconnect(), linger * 1000);

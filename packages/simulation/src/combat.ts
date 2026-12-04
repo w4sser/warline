@@ -30,7 +30,7 @@ import {
   type Weapon,
 } from "@warline/content";
 import type { Match } from "./match.ts";
-import type { Combatant, Entity, Structure, TargetRef } from "./types.ts";
+import type { Combatant, Entity, HitSource, Structure, TargetRef } from "./types.ts";
 
 const DT = 1 / TICK_RATE;
 const GRID = 1 << 20;
@@ -210,6 +210,7 @@ function stepToward(x: number, z: number, tx: number, tz: number, budget: number
 interface Hit {
   ref: TargetRef;
   amount: number;
+  src?: HitSource;
 }
 
 /** Cargo unloaded by a transport this tick (spawned by the match after combat). */
@@ -435,7 +436,8 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number>; drop
     const isSuppressed = typeof cid === "number" && suppressed.has(cid);
     // Unit-vs-unit fights are scaled up (short CR-style duels); structure damage is unchanged.
     const scaled = typeof cid === "number" && t.ref.kind === "entity" ? base * UNIT_DAMAGE_SCALE : base;
-    hits.push({ ref: t.ref, amount: isSuppressed ? scaled * COVERING_FIRE.suppressedDamageMultiplier : scaled });
+    const srcCard = typeof cid === "number" ? (c as Entity).cardId : `tower_${(c as unknown as { kind: string }).kind}`;
+    hits.push({ ref: t.ref, amount: isSuppressed ? scaled * COVERING_FIRE.suppressedDamageMultiplier : scaled, src: { owner, cardId: srcCard } });
     c.cooldown = c.weapon.intervalTicks;
     c.shotTick = m.tick;
     c.aimX = t.x;
@@ -473,7 +475,7 @@ export function combatTick(m: Match): { hits: Hit[]; shielded: Set<number>; drop
     }
     if (victim) {
       minedThisTick.add(victim.id);
-      hits.push({ ref: { kind: "entity", id: victim.id }, amount: MINES.damage });
+      hits.push({ ref: { kind: "entity", id: victim.id }, amount: MINES.damage, src: { owner: mine.owner, cardId: "mines" } });
       pending.set(victim.id, (pending.get(victim.id) ?? 0) + MINES.damage);
       mine.hp = 0;
       m.events.push({ id: `mine:${mine.id}`, type: "mine_triggered", entityId: mine.id, victimId: victim.id, x: mine.x, z: mine.z, tick: m.tick });
