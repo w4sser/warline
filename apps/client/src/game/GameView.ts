@@ -1028,7 +1028,7 @@ export class GameView {
       if (age > 6500) this.removeWreck(w);
     }
     for (const [id, r] of this.lastRemoved) if (now - r.t > 1500) this.lastRemoved.delete(id);
-    if (this.arena) this.arena.waterTex.offset.x = (now / 1000) * 0.06;
+    if (this.arena) this.arena.updateWater(now / 1000);
     this.pfx.update(now, dt);
     if (this.preview.visible) this.previewRing.rotation.y = now / 800;
     void this.estServerTick;

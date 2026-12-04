@@ -3,15 +3,16 @@ import * as THREE from "three";
 import { ARENA, structureDefs } from "@warline/content";
 import { PAL, TEAM_COLOR } from "./palette.ts";
 import { colorize, conifer, hq, merge, outpost, rock } from "./models.ts";
+import { createWater } from "./water.ts";
 import { flattenAsset, instantiate, type UnitAsset } from "./assets.ts";
-import { FOREST_FLOOR, TERRAIN, groundGeometry, groundHeight, outerGeometry, paintTerrain, waterTexture } from "./terrain.ts";
+import { FOREST_FLOOR, TERRAIN, groundGeometry, groundHeight, outerGeometry, paintTerrain } from "./terrain.ts";
 
 export interface ArenaHandles {
   group: THREE.Group;
   structures: Map<string, THREE.Mesh>;
   water: THREE.Mesh;
-  /** Scrolled each frame for flowing water (presentation only). */
-  waterTex: THREE.Texture;
+  /** Advance the water shader (presentation only). */
+  updateWater(timeSec: number): void;
   /** Swap procedural props for imported GLB props once loaded (presentation only). */
   applyProps(get: (key: string) => UnitAsset | undefined): void;
   dispose(): void;
@@ -50,9 +51,9 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
   };
 
   // River: one muted teal strip in the channel, simple scrolling UV.
-  const waterTex = waterTexture();
-  waterTex.repeat.set(60 / 9, 1);
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(80, 2.6).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: waterTex }));
+  const waterFx = createWater(2.6);
+  waterFx.material.map!.repeat.set(80 / 9, 1);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(80, 2.6).rotateX(-Math.PI / 2), waterFx.material);
   water.position.y = TERRAIN.waterY;
   water.receiveShadow = true;
   group.add(water);
@@ -154,7 +155,7 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
     group,
     structures,
     water,
-    waterTex,
+    updateWater: (t) => waterFx.update(t),
     applyProps(get) {
       const tree = get("prop:tree");
       const f = tree && flattenAsset(tree);
@@ -190,10 +191,9 @@ export function buildArena(material: THREE.Material, localSlot: 0 | 1): ArenaHan
     dispose() {
       for (const g of propGeos) g.dispose();
       groundTex.dispose();
-      waterTex.dispose();
+      waterFx.dispose();
       groundMat.dispose();
       outerMat.dispose();
-      (water.material as THREE.Material).dispose();
     },
   };
 }

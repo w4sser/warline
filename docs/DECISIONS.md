@@ -100,3 +100,8 @@
 - 2026-12-04: HQ model from owner (375k tris AI) → clean proxy with baked albedo, turret + barrel nodes, 52 KB. HQ has no damaged/razed models yet: damaged = intact + smoke; destroyed reuses the outpost foundation scaled to the HQ footprint.
 - 2026-12-04: HQ damaged + destroyed delivered. Damaged = AI albedo baked onto the intact HQ proxy (46 KB); destroyed = 1.6k-tri heightfield (209 KB). HQ now has the same three states as outposts.
 - 2026-12-04: props from owner (AI bridge, rock cluster, broadleaf tree). Bridge = game-proportioned proxy (3.0 m walkable deck, top at y 0.05) with AI albedo baked across, placed on both footprints (procedural bridges hidden when loaded). Rock = 196-tri heightfield, instanced on banks/edges. Tree = 170-tri proxy, used on alternate spots next to the procedural conifers (AD asks for conifers; broadleaf is a variant, flagged for owner). All three < 45 KB.
+
+## 2026-12-04 — Water shader + weathered battlefield (owner: "less cute")
+- Water: Lambert patched via onBeforeCompile (keeps lighting/shadows): depth tint, two scrolling fbm layers, broken bank foam, sparse emissive glints. No reflection/refraction passes (AD).
+- Ground: more muted base, more trampled wear in the middle third, tank-track pairs across the grass, muddy bridge approaches, 15 irregular shell craters + scorch (flat decals, no cover implication), final 18 % desaturation grade.
+- Bench: ~125k tris, ~103 draw calls (AD hypothesis ~100) — merge structure meshes if real devices need headroom.

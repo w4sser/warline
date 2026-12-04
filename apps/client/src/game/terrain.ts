@@ -118,13 +118,16 @@ export function paintTerrain(): THREE.CanvasTexture {
   };
 
   // 1) Grass field: broad sage/olive with a few large lighter and darker patches.
-  g.fillStyle = "#7c9254";
+  g.fillStyle = "#76894f";
   g.fillRect(0, 0, W, H);
-  noise(6, 7, 0.55, "#9daa70", "#647a43");
-  noise(18, 22, 0.32, "#93a466", "#6c8248");
-  noise(70, 84, 0.12, "#a3ad78", "#5f7440");
-  // Dry, yellowed patches (sparse, broad).
-  for (let i = 0; i < 26; i++) blob((rand() - 0.5) * 2 * HALF_X, (rand() - 0.5) * 2 * HALF_Z, 1.2 + rand() * 2.6, "#a8a470", 0.22 + rand() * 0.2);
+  noise(6, 7, 0.55, "#949c66", "#5c6f3d");
+  noise(18, 22, 0.34, "#8b9660", "#64773f");
+  noise(70, 84, 0.14, "#9ba070", "#566a39");
+  // Dry, trampled patches: broad yellow-brown wear, denser toward the contested middle.
+  for (let i = 0; i < 46; i++) {
+    const z = (rand() - 0.5) * 2 * (rand() < 0.6 ? 9 : HALF_Z);
+    blob((rand() - 0.5) * 2 * HALF_X, z, 1.0 + rand() * 2.4, rand() < 0.5 ? "#a39a68" : "#8f8458", 0.2 + rand() * 0.22);
+  }
   // Sparse darker tufts for scale (not photo-noise).
   for (let i = 0; i < 900; i++) {
     const x = (rand() - 0.5) * 2 * HALF_X;
@@ -237,6 +240,56 @@ export function paintTerrain(): THREE.CanvasTexture {
   // Fine grit over dirt only would need masking; a light global grain is enough at phone scale.
   noise(160, 192, 0.05, "#ffffff", "#000000", "soft-light");
 
+  // 3b) Battle wear (flat decals only — never reads as cover): tank tracks across the grass,
+  // muddy bridge approaches, scorch and shell craters, densest in the contested middle third.
+  const trackPair = (pts: P[], alpha: number) => {
+    brush(offset(pts, 0.55), 0.12, "#5b5236", alpha, 0.4, 0.07);
+    brush(offset(pts, -0.55), 0.12, "#5b5236", alpha, 0.4, 0.07);
+  };
+  for (let i = 0; i < 9; i++) {
+    const s = rand() < 0.5 ? -1 : 1;
+    const lx = ARENA.laneX[rand() < 0.5 ? 0 : 1];
+    const z0 = s * (3 + rand() * 6);
+    const dx = (rand() < 0.5 ? -1 : 1) * (2 + rand() * 3.5);
+    trackPair(bez([lx, z0], [lx + dx * 0.3, z0 + s * 1.5], [lx + dx * 0.8, z0 + s * 2.2], [lx + dx, z0 + s * (2.5 + rand() * 2)], 24), 0.22 + rand() * 0.12);
+  }
+  for (const s of [-1, 1])
+    for (const lx of ARENA.laneX) {
+      blob(lx, s * (TERRAIN.bankOut + 0.9), 2.0, "#6d5f44", 0.55);
+      blob(lx + (rand() - 0.5), s * (TERRAIN.bankOut + 1.6), 1.4, "#5d5139", 0.35);
+    }
+  const crater = (x: number, z: number, r: number) => {
+    // Irregular scorch: a few offset soft blotches instead of one perfect halo.
+    for (let k = 0; k < 3; k++) blob(x + (rand() - 0.5) * r, z + (rand() - 0.5) * r, r * (1.2 + rand() * 0.9), "rgba(52,46,34,1)", 0.12 + rand() * 0.08);
+    g.save();
+    g.translate(px(x), pz(z));
+    g.scale(1, 0.92 + rand() * 0.16);
+    const rim = g.createRadialGradient(0, 0, r * 0.35 * PPM, 0, 0, r * 1.15 * PPM);
+    const dk = 0.55 + rand() * 0.35;
+    rim.addColorStop(0, `rgba(62,54,40,${dk})`);
+    rim.addColorStop(0.55, `rgba(96,84,62,${dk * 0.85})`);
+    rim.addColorStop(0.8, "rgba(146,132,100,0.6)"); // thrown-up lip catches light
+    rim.addColorStop(1, "rgba(150,136,104,0)");
+    g.fillStyle = rim;
+    g.beginPath();
+    g.arc(0, 0, r * 1.15 * PPM, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+    for (let k = 0; k < 4; k++) {
+      const a = rand() * Math.PI * 2;
+      const d = r * (1.1 + rand() * 0.8);
+      blob(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.1 + rand() * 0.14, "rgba(84,72,52,1)", 0.3);
+    }
+  };
+  for (let i = 0; i < 15; i++) {
+    const mid = rand() < 0.6;
+    const x = (rand() - 0.5) * 2 * (ARENA.halfWidth + 1);
+    const z = (rand() < 0.5 ? -1 : 1) * (mid ? 2.2 + rand() * 6.5 : 2.2 + rand() * 13);
+    if (Math.abs(Math.abs(z) - ARENA.hq.z) < 2.2 && Math.abs(x) < 2.5) continue; // keep HQ aprons readable
+    crater(x, z, 0.22 + rand() * 0.42);
+  }
+  for (let i = 0; i < 10; i++) blob((rand() - 0.5) * 2 * ARENA.halfWidth, (rand() < 0.5 ? -1 : 1) * (2.5 + rand() * 9), 0.8 + rand() * 1.2, "rgba(40,36,28,1)", 0.18);
+
   // 4) River banks: damp dark soil sliding into the water, grass darkened above the bank.
   for (const s of [-1, 1]) {
     const zTop = s * (TERRAIN.bankOut + 0.6);
@@ -258,6 +311,13 @@ export function paintTerrain(): THREE.CanvasTexture {
     const z = s * (TERRAIN.bankOut + (rand() - 0.3) * 0.5);
     blob(x, z, 0.3 + rand() * 0.5, rand() < 0.5 ? "#6f8549" : "#7a6c50", 0.45);
   }
+  // Final grade: pull saturation down a touch so the field reads weathered, not toy-like.
+  g.save();
+  g.globalCompositeOperation = "saturation";
+  g.globalAlpha = 0.18;
+  g.fillStyle = "#808080";
+  g.fillRect(0, 0, W, H);
+  g.restore();
   // River bed (seen through shallow water near the edges).
   g.fillStyle = "#3e4a44";
   g.fillRect(0, pz(-1.12), W, pz(1.12) - pz(-1.12));
