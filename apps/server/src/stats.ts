@@ -6,7 +6,8 @@
  * When SUPABASE_URL + SUPABASE_SERVICE_KEY are set, each summary is also inserted into the
  * Supabase table `matches` (see docs/ops/SUPABASE.md) and the newest MAX rows are loaded on boot,
  * so stats survive deploys. Plain fetch to PostgREST: no extra dependency.
- * No player names, ids or room codes are stored.
+ * Players: the self-chosen display name and an anonymous random per-device id (owner request
+ * 2026-12-04: unique players with names). No accounts, emails, IPs or room codes.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -23,6 +24,10 @@ export interface MatchSummary {
   winner: 0 | 1 | null;
   reason: string;
   players: {
+    /** Anonymous per-device id (absent for bots / old clients). */
+    playerId?: string;
+    name?: string;
+    bot?: boolean;
     deck: string[];
     deployed: Record<string, number>;
     unitDamage: Record<string, number>;
@@ -81,7 +86,7 @@ export async function loadPersistedStats() {
 
 const round = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v)]));
 
-export function recordMatch(m: Match, mode: "bot" | "pvp", botLevel?: string): MatchSummary | null {
+export function recordMatch(m: Match, mode: "bot" | "pvp", botLevel?: string, who: ({ id?: string; name: string; bot: boolean } | undefined)[] = []): MatchSummary | null {
   if (!m.result) return null;
   const s: MatchSummary = {
     v: 1,
@@ -93,6 +98,8 @@ export function recordMatch(m: Match, mode: "bot" | "pvp", botLevel?: string): M
     winner: m.result.winner,
     reason: m.result.reason,
     players: ([0, 1] as const).map((slot) => ({
+      ...(who[slot]?.id ? { playerId: who[slot]!.id } : {}),
+      ...(who[slot] ? { name: who[slot]!.name.slice(0, 24), bot: who[slot]!.bot } : {}),
       deck: m.config.decks[slot].slice(),
       deployed: { ...m.stats.deployed[slot] },
       unitDamage: round(m.stats.unitDamage[slot]),

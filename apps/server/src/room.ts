@@ -34,6 +34,8 @@ interface Seat {
   slot: Slot;
   sessionId: string | null;
   name: string;
+  /** Anonymous per-device id from the client (telemetry only). */
+  playerId?: string;
   deck: string[];
   isBot: boolean;
   connected: boolean;
@@ -139,7 +141,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
   override onJoin(client: Client, _options: unknown, auth: JoinOptions) {
     const slot: Slot = this.seats[0] === null ? 0 : 1;
     const deck = auth.deck ?? (slot === 0 ? [...STARTER_DECKS.combinedArms] : [...STARTER_DECKS.counterTempo]);
-    this.seats[slot] = { slot, sessionId: client.sessionId, name: auth.name ?? `Commander ${slot + 1}`, deck, isBot: false, connected: true, tokens: COMMAND_BURST, recentAcks: [] };
+    this.seats[slot] = { slot, sessionId: client.sessionId, name: auth.name ?? `Commander ${slot + 1}`, playerId: auth.playerId, deck, isBot: false, connected: true, tokens: COMMAND_BURST, recentAcks: [] };
     this.sessionSlot.set(client.sessionId, slot);
     this.syncPlayer(slot);
 
@@ -395,7 +397,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     m.acks = [];
     if (m.result && !this.teardownScheduled) {
       this.teardownScheduled = true;
-      recordMatch(m, this.bot ? "bot" : "pvp", this.bot ? this.botLevel : undefined);
+      recordMatch(m, this.bot ? "bot" : "pvp", this.bot ? this.botLevel : undefined, this.seats.map((s) => (s ? { id: s.playerId, name: s.name, bot: s.isBot } : undefined)));
       const linger = this.hooks.resultLingerSeconds ?? 60;
       // Release timers/room shortly after the immutable result; clients keep the result screen.
       this.teardownTimer = this.clock.setTimeout(() => void this.disconnect(), linger * 1000);

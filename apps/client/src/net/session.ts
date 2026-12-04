@@ -29,6 +29,21 @@ async function waitForClient(serverVersion: string): Promise<boolean> {
 import { PROTOCOL_VERSION, ROOM_NAME, type AckMsg, type HelloMsg, type PrivateMsg, type SimEvent } from "@warline/protocol";
 import { serverUrl } from "../config.ts";
 
+/** Anonymous random id per device, so telemetry can count unique players. No account behind it. */
+function playerId(): string {
+  const KEY = "warline.playerId";
+  try {
+    let id = localStorage.getItem(KEY);
+    if (!id || !/^[A-Za-z0-9_-]{8,40}$/.test(id)) {
+      id = (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "");
+      localStorage.setItem(KEY, id);
+    }
+    return id;
+  } catch {
+    return "anon-nostorage";
+  }
+}
+
 export type SessionStatus = "idle" | "connecting" | "connected" | "reconnecting" | "closed" | "error";
 
 export interface EntityLike {
@@ -118,11 +133,11 @@ export class NetSession {
   }
 
   async createRoom(mode: "private" | "bot", deck?: string[], name?: string, botLevel?: "easy" | "normal" | "hard") {
-    return this.connect(() => this.client.create(ROOM_NAME, { protocolVersion: PROTOCOL_VERSION, mode, ...(deck ? { deck } : {}), ...(name ? { name } : {}), ...(mode === "bot" && botLevel ? { botLevel } : {}) }));
+    return this.connect(() => this.client.create(ROOM_NAME, { protocolVersion: PROTOCOL_VERSION, playerId: playerId(), mode, ...(deck ? { deck } : {}), ...(name ? { name } : {}), ...(mode === "bot" && botLevel ? { botLevel } : {}) }));
   }
 
   async joinRoom(roomId: string, deck?: string[], name?: string) {
-    return this.connect(() => this.client.joinById(roomId.toUpperCase().replace(/[^A-Z0-9]/g, ""), { protocolVersion: PROTOCOL_VERSION, mode: "private", ...(deck ? { deck } : {}), ...(name ? { name } : {}) }));
+    return this.connect(() => this.client.joinById(roomId.toUpperCase().replace(/[^A-Z0-9]/g, ""), { protocolVersion: PROTOCOL_VERSION, playerId: playerId(), mode: "private", ...(deck ? { deck } : {}), ...(name ? { name } : {}) }));
   }
 
   /** Restore a seat after a page reload within the grace period. */

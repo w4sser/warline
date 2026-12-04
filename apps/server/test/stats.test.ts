@@ -19,13 +19,17 @@ describe("match statistics", () => {
       step(m);
     }
     expect(m.result).not.toBeNull();
-    const s = recordMatch(m, "bot", "normal")!;
+    const s = recordMatch(m, "bot", "normal", [{ id: "dev-abc12345", name: "Robert", bot: false }, { name: "Training Bot", bot: true }])!;
+    expect(s.players[0]!.playerId).toBe("dev-abc12345");
+    expect(s.players[0]!.name).toBe("Robert");
+    expect(s.players[1]!.bot).toBe(true);
+    expect(s.players[1]!.playerId).toBeUndefined();
     expect(s.players[0]!.deck.length).toBe(8);
     const deployedTotal = Object.values(s.players[0]!.deployed).reduce((a, b) => a + b, 0) + Object.values(s.players[1]!.deployed).reduce((a, b) => a + b, 0);
     expect(deployedTotal).toBeGreaterThan(5);
     const dmg = [...Object.values(s.players[0]!.unitDamage), ...Object.values(s.players[1]!.unitDamage)].reduce((a, b) => a + b, 0);
     expect(dmg).toBeGreaterThan(0);
-    expect(JSON.stringify(s)).not.toMatch(/name|session|room/i);
+    expect(JSON.stringify(s)).not.toMatch(/session|room/i);
     const agg = aggregate({ mode: "bot" });
     expect(agg.matches).toBeGreaterThanOrEqual(1);
     expect(agg.cards.length).toBeGreaterThan(0);

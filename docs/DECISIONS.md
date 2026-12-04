@@ -150,3 +150,8 @@
 ## 2026-12-04 — Telemetry dashboard
 - Supabase fix: new projects don't grant table rights to `service_role`, so inserts/loads got 403. Granted SELECT/INSERT on `matches` (+ sequence); SQL in docs/ops/SUPABASE.md updated.
 - Dashboard "WARLINE telemetri" (Claude Data artifact) reads `matches` live through the owner's Supabase connector: matches per day/version, seat balance, match outcomes, per-card win rate / deck rate / damage per deploy / kills per version. Cards with <10 matches are greyed out; win rate >60 % red, <40 % yellow.
+
+## 2026-12-04 — Unique players, Draken art, home-screen icon
+- Owner: "unika spelare, med namn om det går". Client sends an anonymous random per-device `playerId` (localStorage) with join; match summaries now carry each human player's `playerId` + display name (bots flagged). No accounts, emails or IPs. Only matches from this version on have it.
+- Draken card portrait replaced with the owner's archipelago image.
+- Favicon, apple-touch-icon and web manifest (standalone, portrait) from the owner's tank/commander image, so "Add to Home Screen" gives a proper icon and full-screen app.

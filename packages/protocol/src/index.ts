@@ -16,6 +16,8 @@ export const JoinOptionsSchema = z
     protocolVersion: z.literal(PROTOCOL_VERSION),
     mode: z.enum(["private", "bot"]),
     name: z.string().trim().min(1).max(24).optional(),
+    /** Anonymous random per-device id (telemetry: unique players). Not an account. */
+    playerId: z.string().regex(/^[A-Za-z0-9_-]{8,40}$/).optional(),
     deck: z.array(z.string().max(32)).length(8).refine(validateDeck, "invalid deck").optional(),
     /** Training bot strength (bot mode only). FTUE starts easy. */
     botLevel: z.enum(["easy", "normal", "hard"]).optional(),
