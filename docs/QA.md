@@ -76,3 +76,7 @@ Commands: `npm run lint` (tsc -b), `npx vitest run` (unit 82 incl. 7 deck-model 
 - typecheck ✓, unit/net 111/111 ✓, e2e 17/18 in parallel; multiplayer two-client test passes alone (known parallel-load flake).
 - Captures: docs/captures/v01_bench_390x844.png, docs/captures/fx_bench_390x844.png.
 - To verify on device: https://w4sser.github.io/warline/?bench=v01&perf (report fps).
+
+## 2026-12-04 — Stress bench after GLB units
+- SwiftShader (not device perf): 41 units, 3.6 fps, 235 draw calls, 134k tris. Draw calls exceed the AD hypothesis (~100): each GLB unit is 2–3 meshes (+ shadow pass). Needs a real-device check (`?bench=stress&perf`); mitigation if needed: per-card instancing of hulls, merged static turret for distant/idle units, or shadows off for units at quality level 1.
+- Stress test threshold relaxed to 60 frames / 90 s (software rendering only).

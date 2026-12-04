@@ -13,7 +13,7 @@ test("V01 bench capture at 390x844", async ({ page }) => {
 /** Stress bench: 41 units moving, sortie pass. SwiftShader numbers are NOT device performance. */
 test("stress bench profile", async ({ page }) => {
   await page.goto("/?bench=stress&perf");
-  await page.waitForFunction(() => (window as unknown as { __warline?: { stats(): { frames: number } } }).__warline?.stats().frames! > 120, undefined, { timeout: 30_000 });
+  await page.waitForFunction(() => (window as unknown as { __warline?: { stats(): { frames: number } } }).__warline?.stats().frames! > 60, undefined, { timeout: 90_000 });
   const stats = await page.evaluate(() => (window as unknown as { __warline: { stats(): unknown } }).__warline.stats());
   await page.screenshot({ path: "docs/captures/stress_bench_390x844.png" });
   console.log("[stress bench]", JSON.stringify(stats));
