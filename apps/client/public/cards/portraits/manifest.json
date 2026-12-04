@@ -75,6 +75,78 @@
         512
       ],
       "status": "generated-unverified-candidate"
+    },
+    "antiarmor": {
+      "source": "owner-supplied generated contact sheet 2026-12-04 (cell crop, ~333 px square upscaled)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "mines": {
+      "source": "owner-supplied generated contact sheet 2026-12-04 (cell crop, ~333 px square upscaled)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "viggen": {
+      "source": "owner-supplied generated contact sheet 2026-12-04 (cell crop, ~333 px square upscaled)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "barrage": {
+      "source": "owner-supplied generated contact sheet 2026-12-04 (cell crop, ~333 px square upscaled)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "coverfire": {
+      "source": "owner-supplied generated contact sheet 2026-12-04 (cell crop, ~333 px square upscaled)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "strb90": {
+      "source": "owner-supplied generated contact sheet 2026-12-04 (cell crop, ~333 px square upscaled)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "rbs70": {
+      "source": "owner-supplied generated contact sheet 2026-12-04 (cell crop, ~333 px square upscaled)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "hkp4": {
+      "source": "owner-supplied generated contact sheet 2026-12-04 (cell crop, ~333 px square upscaled)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
+    },
+    "mg58": {
+      "source": "owner-supplied generated contact sheet 2026-12-04 (cell crop, ~333 px square upscaled)",
+      "sizes": [
+        256,
+        512
+      ],
+      "status": "generated-unverified-candidate"
     }
   },
   "missing": [
