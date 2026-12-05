@@ -5,6 +5,7 @@ import { Collection } from "./Collection.tsx";
 import { useProfile, setUnlockAll } from "../profile.ts";
 import { useDecks } from "../decks/useDecks.ts";
 import { AppShell, Unavailable, type Tab } from "./screens/AppShell.tsx";
+import { RankingScreen } from "./screens/RankingScreen.tsx";
 import { BattleHome } from "./screens/BattleHome.tsx";
 import { DecksScreen } from "./screens/DecksScreen.tsx";
 import { BottomSheet, Button, Icon, LoadingState, Notice } from "./kit/components.tsx";
@@ -58,7 +59,7 @@ export function App() {
       {tab === "decks" && <DecksScreen decks={decks} />}
       {tab === "collection" && <Collection embedded />}
       {tab === "shop" && <Unavailable icon="nav/shop" title="Shop" text="There is nothing to buy. All gameplay cards are earned by playing." />}
-      {tab === "operations" && <Unavailable icon="nav/operations" title="Operations" text="Missions and events will live here once they exist." />}
+      {tab === "ranking" && <RankingScreen />}
       <BottomSheet open={settings} title="Settings" onClose={() => setSettings(false)} testId="settings-sheet">
         <label className="ui-label" htmlFor="cmd-name">
           Commander name

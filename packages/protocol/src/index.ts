@@ -61,7 +61,15 @@ export const ServerMsg = {
   events: "events",
   pong: "pong",
   error: "error",
+  /** Elo change after a rated PvP match (sent to each player privately). */
+  rating: "rating",
 } as const;
+
+export interface RatingMsg {
+  before: number;
+  after: number;
+  delta: number;
+}
 
 /** Commands issued against a view older than this many ticks are rejected as stale. */
 export const STALE_COMMAND_TICKS = 40;

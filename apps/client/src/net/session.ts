@@ -26,23 +26,10 @@ async function waitForClient(serverVersion: string): Promise<boolean> {
   }
   return false;
 }
-import { PROTOCOL_VERSION, ROOM_NAME, type AckMsg, type HelloMsg, type PrivateMsg, type SimEvent } from "@warline/protocol";
+import { PROTOCOL_VERSION, ROOM_NAME, type AckMsg, type HelloMsg, type PrivateMsg, type RatingMsg, type SimEvent } from "@warline/protocol";
 import { serverUrl } from "../config.ts";
+import { playerId } from "./identity.ts";
 
-/** Anonymous random id per device, so telemetry can count unique players. No account behind it. */
-function playerId(): string {
-  const KEY = "warline.playerId";
-  try {
-    let id = localStorage.getItem(KEY);
-    if (!id || !/^[A-Za-z0-9_-]{8,40}$/.test(id)) {
-      id = (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "");
-      localStorage.setItem(KEY, id);
-    }
-    return id;
-  } catch {
-    return "anon-nostorage";
-  }
-}
 
 export type SessionStatus = "idle" | "connecting" | "connected" | "reconnecting" | "closed" | "error";
 
@@ -105,6 +92,8 @@ export class NetSession {
   lastReject: { reason: string; at: number } | null = null;
   /** Set when the server runs different rules/content than this client bundle. */
   versionMismatch: string | null = null;
+  /** Elo change after a rated PvP match (null until the server sends one). */
+  rating: RatingMsg | null = null;
   serverTick = 0;
   pending = new Map<string, { cardId: string; x: number; z: number; at: number }>();
   /** Bumped on every change for React subscriptions. */
@@ -208,6 +197,10 @@ export class NetSession {
       this.rttMs = performance.now() - m.t;
       this.bump();
     });
+    room.onMessage("rating", (m: RatingMsg) => {
+      this.rating = m;
+      this.bump();
+    });
     room.onMessage("error", () => {});
     room.onDrop(() => {
       this.status = "reconnecting";
@@ -306,6 +299,7 @@ export class NetSession {
   }
 
   rematch() {
+    this.rating = null;
     if (this.canSend) this.room!.send("rematch");
   }
 

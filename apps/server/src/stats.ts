@@ -9,6 +9,7 @@
  * Players: the self-chosen display name and an anonymous random per-device id (owner request
  * 2026-12-04: unique players with names). No accounts, emails, IPs or room codes.
  */
+import { SB_URL, sbHeaders, supabaseEnabled } from "./supabase.ts";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { CONTENT_VERSION } from "@warline/content";
@@ -49,11 +50,7 @@ if (file && existsSync(file)) {
   }
 }
 
-const SB_URL = process.env.SUPABASE_URL?.replace(/\/(rest\/v1\/?)?$/, "").replace(/\/$/, "");
-const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
-// New-style secret keys (sb_secret_…) go in `apikey` only; legacy service_role JWTs also as Bearer.
-const sbHeaders = (): Record<string, string> => ({ apikey: SB_KEY!, ...(SB_KEY?.startsWith("eyJ") ? { Authorization: `Bearer ${SB_KEY}` } : {}), "Content-Type": "application/json" });
-export const statsBackend = SB_URL && SB_KEY ? "supabase" : file ? "file" : "memory";
+export const statsBackend = supabaseEnabled ? "supabase" : file ? "file" : "memory";
 
 async function sbInsert(s: MatchSummary) {
   try {

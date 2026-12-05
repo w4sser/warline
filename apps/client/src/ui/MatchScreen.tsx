@@ -308,6 +308,15 @@ export function MatchScreen({ session, onExit, showPerf }: { session: NetSession
           <div className={`result ${result}`}>{result === "win" ? "VICTORY" : result === "loss" ? "DEFEAT" : "DRAW"}</div>
           <div className="note">{reasonText[st?.resultReason ?? ""] ?? ""}</div>
           <div className="note" style={{ fontSize: 10 }}>Result {st?.resultId}</div>
+          {session.rating && (
+            <div className="rating" data-testid="rating-change">
+              Rating {session.rating.after}{" "}
+              <span className={session.rating.delta >= 0 ? "up" : "down"}>
+                ({session.rating.delta >= 0 ? "+" : ""}
+                {session.rating.delta})
+              </span>
+            </div>
+          )}
           {unlocked.length > 0 && (
             <div className="unlock" data-testid="unlock">
               <span className="lbl">NEW CARD UNLOCKED</span>

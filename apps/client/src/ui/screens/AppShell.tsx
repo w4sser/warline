@@ -1,13 +1,13 @@
 import { useRef, type ReactNode } from "react";
 import { Icon, IconButton } from "../kit/components.tsx";
 
-export type Tab = "shop" | "decks" | "battle" | "collection" | "operations";
+export type Tab = "shop" | "decks" | "battle" | "collection" | "ranking";
 export const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "shop", label: "Shop", icon: "nav/shop" },
   { id: "decks", label: "Decks", icon: "nav/decks" },
   { id: "battle", label: "Battle", icon: "nav/battle" },
   { id: "collection", label: "Collection", icon: "nav/collection" },
-  { id: "operations", label: "Operations", icon: "nav/operations" },
+  { id: "ranking", label: "Ranking", icon: "nav/ranking" },
 ];
 
 /** Persistent menu shell: top bar, scrollable content, five-tab bottom navigation. */

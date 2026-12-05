@@ -33,3 +33,16 @@ The service_role key stays on the server only — never in the client or the rep
 
 ## Data
 Anonymous summaries only (decks, winner, reason, duration, per-card deploys/damage/kills). No names, ids or room codes.
+
+## Ratings (Elo scoreboard, 2026-12-05)
+```sql
+create table public.ratings (
+  player_id text primary key, name text not null, rating integer not null default 1000,
+  games integer not null default 0, wins integer not null default 0, losses integer not null default 0, draws integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+create index ratings_rating_idx on public.ratings (rating desc);
+alter table public.ratings enable row level security;
+grant select, insert, update on table public.ratings to service_role;
+```
+Read by the server only (`GET /leaderboard?me=<deviceId>`); device ids are never returned.

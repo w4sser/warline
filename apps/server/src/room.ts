@@ -1,3 +1,4 @@
+import { applyResult } from "./ratings.ts";
 import { randomInt } from "node:crypto";
 import { recordMatch } from "./stats.ts";
 import { Room, ServerError, type Client } from "@colyseus/core";
@@ -398,6 +399,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     if (m.result && !this.teardownScheduled) {
       this.teardownScheduled = true;
       recordMatch(m, this.bot ? "bot" : "pvp", this.bot ? this.botLevel : undefined, this.seats.map((s) => (s ? { id: s.playerId, name: s.name, bot: s.isBot } : undefined)));
+      void this.rate(m);
       const linger = this.hooks.resultLingerSeconds ?? 60;
       // Release timers/room shortly after the immutable result; clients keep the result screen.
       this.teardownTimer = this.clock.setTimeout(() => void this.disconnect(), linger * 1000);
@@ -406,6 +408,19 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     if (events.length) this.broadcast(ServerMsg.events, { events });
     m.events = [];
     for (const s of [0, 1] as Slot[]) this.sendPrivate(s, false);
+  }
+
+  /** PvP between two different devices: update Elo and tell each player their change. */
+  private async rate(m: Match) {
+    const [a, b] = this.seats;
+    if (this.bot || !a || !b || a.isBot || b.isBot || !a.playerId || !b.playerId || !m.result) return;
+    try {
+      const res = await applyResult({ id: a.playerId, name: a.name }, { id: b.playerId, name: b.name }, m.result.winner ?? null);
+      if (!res) return;
+      res.forEach((r, slot) => this.clientForSlot(slot as Slot)?.send(ServerMsg.rating, { before: r.before, after: r.after, delta: r.delta }));
+    } catch (err) {
+      console.warn("[ratings] update failed", err);
+    }
   }
 
   private sendPrivate(slot: Slot, force: boolean) {

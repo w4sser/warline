@@ -165,3 +165,9 @@
 - Owner: "Stridsbåt och Tiger II är helt overpowered". Data: 11 matches in Supabase (8 with Tiger II, 5 with Strb 90; small sample, same top player always seat 0).
   - Tiger II ≈ 3,000 damage per deploy, a third of it into towers: hp 3000 → 2400, structure damage 300 → 200, reload 3.0 → 3.3 s.
   - Strb 90 ≈ 1,900 damage per deploy at 3 supply (best value in the game, mostly unanswered on the river): supply 3 → 4, hp 700 → 560, gun 40/34 → 28/26 (infantry/light), RBS 17 every 6 s at 120/150/130 (was 4.5 s, 150/180/160). Landing unchanged.
+
+## 2026-12-05 — Elo ranking + in-game scoreboard
+- Owner: "Fixa allt detta och bygg en scoreboard i spelet". Elo per anonymous device id: start 1000, K 40 for the first 10 games then 24; only finished PvP between two different devices counts (forfeits included), bot battles never. Stored in Supabase `ratings` (memory fallback in dev/tests).
+- Server sends each player their change after the match (`rating` message, shown on the result screen as "Rating 1020 (+20)"). `GET /leaderboard?me=` returns the top 50 + your rank; device ids are never sent out (the id is the device's only credential).
+- The placeholder "Operations" tab became "Ranking" (scoreboard).
+- Known limits: clearing the browser or a new phone starts over at 1000; new ids can be made at will. Fine among friends; real accounts needed before an open ladder.

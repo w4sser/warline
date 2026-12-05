@@ -9,12 +9,12 @@ test.beforeEach(async ({ page }) => {
 
 test("five tabs in order, Battle default; honest placeholders; tab scroll kept", async ({ page }) => {
   const labels = await page.locator(".ui-nav button").allInnerTexts();
-  expect(labels.map((l) => l.trim().toUpperCase())).toEqual(["SHOP", "DECKS", "BATTLE", "COLLECTION", "OPERATIONS"]);
+  expect(labels.map((l) => l.trim().toUpperCase())).toEqual(["SHOP", "DECKS", "BATTLE", "COLLECTION", "RANKING"]);
   await expect(page.getByTestId("tab-battle")).toHaveAttribute("aria-current", "page");
   await page.getByTestId("tab-shop").click();
   await expect(page.getByTestId("unavailable")).toContainText("Not available in this build");
-  await page.getByTestId("tab-operations").click();
-  await expect(page.getByTestId("unavailable")).toContainText("Not available in this build");
+  await page.getByTestId("tab-ranking").click();
+  await expect(page.getByTestId("ranking")).toContainText("Scoreboard");
   await page.getByTestId("tab-decks").click();
   await page.locator(".ui-content").evaluate((e) => (e.scrollTop = 300));
   await page.getByTestId("tab-battle").click();
@@ -125,4 +125,11 @@ test("touch targets ≥ 44 px for nav and primary controls", async ({ page }) =>
     expect(w).toBeGreaterThanOrEqual(44);
     expect(h).toBeGreaterThanOrEqual(44);
   }
+});
+
+test("scoreboard tab loads the real server ladder and shows the unranked state for a new device", async ({ page }) => {
+  await page.getByTestId("tab-ranking").click();
+  await expect(page.getByTestId("rank-me")).toContainText(/Unranked|Your rating/);
+  await expect(page.getByTestId("ranking")).not.toContainText("Could not load");
+  await page.screenshot({ path: "docs/captures/ranking_390x844.png" });
 });
