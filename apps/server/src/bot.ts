@@ -9,7 +9,7 @@
  * inert cards when Supply is capped. Difficulty = reaction delay and decision noise, never stats
  * or income.
  */
-import { SORTIES, ARENA, CARD_BALANCE, WEAPONS, checkPlacement, forwardSign, getCard, targetClassOf, type Slot, type TargetClass } from "@warline/content";
+import { SORTIES, ARENA, structureDefs, CARD_BALANCE, WEAPONS, checkPlacement, forwardSign, getCard, targetClassOf, type Slot, type TargetClass } from "@warline/content";
 import type { PrivateView, PublicView } from "@warline/simulation";
 import type { DeployCardMsg } from "@warline/protocol";
 
@@ -77,6 +77,24 @@ export class BotCommander {
     if (!checkPlacement(this.slot, cardId, x, z, fwd).ok) return null;
     if ((CARD_BALANCE[cardId]?.supply ?? 99) > priv.supply) return null;
     return { commandId: `bot-${this.slot}-${++this.seq}`, cardId, x, z };
+  }
+
+  /** Where a strike does something: the most valuable enemy group on their half, else a standing enemy outpost. */
+  private strikeTarget(pub: PublicView): { x: number; z: number } | null {
+    const foes = pub.entities.filter((e) => e.owner !== this.slot && this.isUnit(e.cardId) && this.ownDepth(e.z) < -ARENA.riverHalfDepth - 0.5);
+    let best: { x: number; z: number; v: number } | null = null;
+    for (const f of foes) {
+      const v = foes.filter((o) => Math.hypot(o.x - f.x, o.z - f.z) <= 2.0).reduce((a, o) => a + (CARD_BALANCE[o.cardId]?.supply ?? 1) * (o.hp / o.maxHp), 0);
+      if (!best || v > best.v) best = { x: f.x, z: f.z, v };
+    }
+    if (best) return best;
+    const defs = structureDefs();
+    const ops = pub.structures.filter((st) => st.owner !== this.slot && st.kind === "outpost" && st.hp > 0).sort((a, b) => a.hp - b.hp);
+    for (const op of ops) {
+      const d = defs.find((x) => x.id === op.id);
+      if (d) return { x: d.x, z: d.z };
+    }
+    return null;
   }
 
   /** Own-frame helpers: depth > 0 is our half. */
@@ -242,10 +260,18 @@ export class BotCommander {
     }
 
     // 3. Supply capped: cycle the least useful card so the hand never jams.
+    //    Strikes are never dumped on empty ground (owner 2026-12-05: Viggen bombed nothing outside a tower):
+    //    they go at any enemy group, else at a standing enemy outpost, else they wait.
     if (priv.supply >= priv.supplyCap) {
-      const order = ["viggen", "draken", "coverfire", "mines", "bunker", "rifle", "jeep"];
+      const order = ["coverfire", "mines", "rifle", "jeep", "bunker", "draken", "viggen", "barrage"];
       for (const c of order) {
         if (!hand.includes(c)) continue;
+        if (SORTIES[c]?.role === "strike" || c === "barrage") {
+          const t = this.strikeTarget(pub);
+          const cmd = t && this.cmd(c, t.x, t.z, priv);
+          if (cmd) return cmd;
+          continue;
+        }
         const card = getCard(c)!;
         const lane: 0 | 1 = this.ownLane(this.rand() < 0.5 ? 0 : 1);
         const z = card.placement === "enemyGround" ? -this.toWorldZ(6) : this.toWorldZ(7);

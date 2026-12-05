@@ -172,3 +172,6 @@
 - The placeholder "Operations" tab became "Ranking" (scoreboard).
 - Known limits: clearing the browser or a new phone starts over at 1000; new ids can be made at will. Fine among friends; real accounts needed before an open ladder.
 - 2026-12-05 later: owner wants Elo vs bots too. Bots are fixed-rating opponents (Easy 700, Normal 900, Hard 1100) that never move; bot games use half the K-factor so PvP still weighs most. The result screen shows the change after bot battles as well.
+
+## 2026-12-05 — Bot no longer bombs empty ground
+- Owner: bots often dropped Viggen right outside a tower with nothing there. Cause: with supply capped the bot "cycled" its least useful card, Viggen first, onto a fixed spot. Now strikes (Viggen, Barrage) only go at the most valuable enemy group on the enemy half, else at the weakest standing enemy outpost, else they wait; cheap cards are cycled first.

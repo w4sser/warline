@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARENA, STARTER_DECKS } from "@warline/content";
+import { ARENA, MATCH_RULES, STARTER_DECKS } from "@warline/content";
 import { createMatch, privateView, publicView, setReady, spawnForScenario, step, submitCommand } from "@warline/simulation";
 import { BotCommander } from "../src/bot.ts";
 
@@ -103,4 +103,26 @@ describe("bot commander (legal information only)", () => {
     }
     expect(m.result?.winner ?? null).toBeNull();
   });
+});
+
+describe("bot strikes (owner 2026-12-05: Viggen bombed empty ground)", () => {
+  it("with supply capped and no enemy units, Viggen goes at an enemy outpost or waits — never empty ground", () => {
+    const m = started();
+    m.players[1].hand = ["viggen", "draken", "barrage", "gepard"];
+    m.players[1].supply = MATCH_RULES.supplyCap;
+    const cmd = new BotCommander(1, 1, 0).decide(publicView(m), privateView(m, 1));
+    expect(cmd, "capped bot still acts").toBeTruthy();
+    if (cmd && (cmd.cardId === "viggen" || cmd.cardId === "barrage")) {
+      const nearOutpost = ARENA.laneX.some((lx) => Math.hypot(cmd.x - lx, cmd.z - -ARENA.outpost.z) < 1.5);
+      expect(nearOutpost, `${cmd.cardId} at ${cmd.x},${cmd.z}`).toBe(true);
+    }
+  });
+  it("strike target: the enemy group when there is one, else the weakest standing enemy outpost", () => {
+    const m = started();
+    const bot = new BotCommander(1, 1, 0) as unknown as { strikeTarget(p: ReturnType<typeof publicView>): { x: number; z: number } | null };
+    expect(bot.strikeTarget(publicView(m))).toMatchObject({ z: -ARENA.outpost.z });
+    spawnForScenario(m, 0, "rifle", 4, -6);
+    expect(bot.strikeTarget(publicView(m))).toMatchObject({ x: 4, z: -6 });
+  });
+
 });
