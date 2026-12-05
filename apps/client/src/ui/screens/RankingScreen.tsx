@@ -44,7 +44,7 @@ export function RankingScreen() {
     <div className="ui-page rank" data-testid="ranking">
       <div>
         <h1 className="ui-h">Scoreboard</h1>
-        <p className="ui-sub">Elo · PvP only</p>
+        <p className="ui-sub">Elo · PvP and bots</p>
       </div>
       {loading && !board && <LoadingState label="Loading scoreboard…" />}
       {error && (
@@ -72,13 +72,13 @@ export function RankingScreen() {
             ) : (
               <>
                 <span className="ui-label">Unranked</span>
-                <span className="ui-muted">Win or lose a PvP battle to get on the board. Everyone starts at 1000.</span>
+                <span className="ui-muted">Finish any battle to get on the board. Everyone starts at 1000.</span>
               </>
             )}
           </div>
           {board.top.length === 0 ? (
             <EmptyState icon="nav/ranking" title="No ranked battles yet">
-              The first PvP battle puts both players on the board.
+              The first finished battle puts you on the board.
             </EmptyState>
           ) : (
             <ol className="rank-list" data-testid="rank-list">
@@ -94,7 +94,7 @@ export function RankingScreen() {
               ))}
             </ol>
           )}
-          <p className="ui-muted">Your rating is stored for this device. Only finished PvP battles count; bot battles never change it.</p>
+          <p className="ui-muted">Your rating is stored for this device. PvP counts fully; bots are fixed opponents (Easy 700, Normal 900, Hard 1100) and move your rating half as much.</p>
         </>
       )}
     </div>

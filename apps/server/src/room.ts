@@ -1,4 +1,4 @@
-import { applyResult } from "./ratings.ts";
+import { applyBotResult, applyResult } from "./ratings.ts";
 import { randomInt } from "node:crypto";
 import { recordMatch } from "./stats.ts";
 import { Room, ServerError, type Client } from "@colyseus/core";
@@ -410,10 +410,23 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     for (const s of [0, 1] as Slot[]) this.sendPrivate(s, false);
   }
 
-  /** PvP between two different devices: update Elo and tell each player their change. */
+  /** Update Elo and tell each human their change: PvP between two devices, or vs a fixed-rating bot. */
   private async rate(m: Match) {
     const [a, b] = this.seats;
-    if (this.bot || !a || !b || a.isBot || b.isBot || !a.playerId || !b.playerId || !m.result) return;
+    if (!a || !b || !m.result) return;
+    if (this.bot) {
+      const human = a.isBot ? b : a;
+      if (!human.playerId || human.isBot) return;
+      try {
+        const w = m.result.winner;
+        const r = await applyBotResult({ id: human.playerId, name: human.name }, this.botLevel, w === null ? null : w === human.slot);
+        this.clientForSlot(human.slot)?.send(ServerMsg.rating, { before: r.before, after: r.after, delta: r.delta });
+      } catch (err) {
+        console.warn("[ratings] bot update failed", err);
+      }
+      return;
+    }
+    if (a.isBot || b.isBot || !a.playerId || !b.playerId) return;
     try {
       const res = await applyResult({ id: a.playerId, name: a.name }, { id: b.playerId, name: b.name }, m.result.winner ?? null);
       if (!res) return;

@@ -6,6 +6,10 @@
 import { sbHeaders, sbRest, supabaseEnabled } from "./supabase.ts";
 
 export const START_RATING = 1000;
+/** Owner 2026-12-05: bot battles are rated too. Each bot level is a fixed-rating opponent that never moves. */
+export const BOT_RATING: Record<"easy" | "normal" | "hard", number> = { easy: 700, normal: 900, hard: 1100 };
+/** Bot games move a rating half as much as PvP, so the ladder still mostly reflects real opponents. */
+export const BOT_K_SCALE = 0.5;
 /** Larger K while a player is new so the ladder settles fast. */
 export const kFactor = (games: number) => (games < 10 ? 40 : 24);
 
@@ -87,6 +91,22 @@ export async function applyResult(
 }
 
 /** Public row: the player id is the only "credential" a device has, so it is never sent out. */
+/** A finished battle against a bot (fixed rating). `won`: true win, false loss, null draw. */
+export async function applyBotResult(p: { id: string; name: string }, level: keyof typeof BOT_RATING, won: boolean | null): Promise<RatingChange> {
+  const rows = await load([p.id]);
+  const r = { ...(rows.get(p.id) ?? fresh(p.id, p.name)), name: p.name.slice(0, 24) };
+  const score = won === true ? 1 : won === false ? 0 : 0.5;
+  const before = r.rating;
+  const ea = 1 / (1 + 10 ** ((BOT_RATING[level] - before) / 400));
+  r.rating = Math.round(before + kFactor(r.games) * BOT_K_SCALE * (score - ea));
+  r.games++;
+  if (won === true) r.wins++;
+  else if (won === false) r.losses++;
+  else r.draws++;
+  await save([r]);
+  return { playerId: p.id, before, after: r.rating, delta: r.rating - before };
+}
+
 export interface LeaderboardEntry {
   rank: number;
   isMe: boolean;

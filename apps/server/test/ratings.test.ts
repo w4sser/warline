@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { __resetRatings, applyResult, elo, leaderboard, ratingOf } from "../src/ratings.ts";
+import { __resetRatings, applyBotResult, applyResult, elo, leaderboard, ratingOf } from "../src/ratings.ts";
 import { bootServer, createPlayer, joinPlayer, waitFor } from "./helpers.ts";
 
 beforeEach(() => __resetRatings());
@@ -35,8 +35,24 @@ describe("Elo", () => {
   });
 });
 
+describe("bot battles", () => {
+  it("beating a bot moves half as much as PvP and the bot level sets the stake", async () => {
+    const win = await applyBotResult({ id: "dev-botfan01", name: "R" }, "normal", true);
+    expect(win.before).toBe(1000);
+    expect(win.delta).toBe(Math.round(40 * 0.5 * (1 - 1 / (1 + 10 ** ((900 - 1000) / 400)))));
+    __resetRatings();
+    const easy = await applyBotResult({ id: "dev-botfan01", name: "R" }, "easy", true);
+    __resetRatings();
+    const hard = await applyBotResult({ id: "dev-botfan01", name: "R" }, "hard", true);
+    expect(hard.delta).toBeGreaterThan(easy.delta);
+    __resetRatings();
+    const loss = await applyBotResult({ id: "dev-botfan01", name: "R" }, "easy", false);
+    expect(loss.delta).toBeLessThan(-10);
+  });
+});
+
 describe("rated PvP over the network", () => {
-  it("a forfeit win sends each player their Elo change; bot matches are unrated", async () => {
+  it("a forfeit win sends each player their Elo change", async () => {
     const { server, url } = await bootServer({ seed: 8, reconnectSeconds: 1 });
     cleanups.push(() => server.gracefullyShutdown(false));
     const a = await createPlayer(url, "private", { playerId: "dev-player-a1", name: "A" });
