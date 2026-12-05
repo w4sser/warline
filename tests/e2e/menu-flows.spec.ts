@@ -91,6 +91,14 @@ test("battle home: locked deck shows a reason + action, not a dead button", asyn
   await expect(page.getByTestId("deck-invalid")).toBeVisible();
   await page.getByTestId("deck-invalid").getByRole("button").click();
   await expect(page.getByTestId("decks")).toBeVisible();
+  // Fairness (owner 2026-12-05): the same deck is fine for PvP.
+  await page.getByTestId("tab-battle").click();
+  await page.getByTestId("mode").click();
+  await page.getByTestId("mode-private").click();
+  await page.getByTestId("tempo-fast_units").click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("deck-invalid")).toHaveCount(0);
+  await expect(page.getByTestId("mode")).toContainText("Fast units");
 });
 
 test("private battle: unknown room code shows a real error with retry; sheet traps focus and Escape closes", async ({ page }) => {

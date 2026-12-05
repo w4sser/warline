@@ -2,7 +2,7 @@ import { applyBotResult, applyResult } from "./ratings.ts";
 import { randomInt } from "node:crypto";
 import { recordMatch } from "./stats.ts";
 import { Room, ServerError, type Client } from "@colyseus/core";
-import { CONTENT_VERSION, MATCH_RULES, STARTER_DECKS, TICK_MS, TICK_RATE, type Slot } from "@warline/content";
+import { CONTENT_VERSION, MATCH_RULES, STARTER_DECKS, TICK_MS, TICK_RATE, type Slot, type TempoPreset } from "@warline/content";
 import {
   SIMULATION_VERSION,
   createMatch,
@@ -74,6 +74,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
   match: Match | null = null;
   bot: BotCommander | null = null;
   botLevel: BotLevel = "normal";
+  tempo: TempoPreset = "standard";
   accumulator = 0;
   reconnectSeconds: number = MATCH_RULES.reconnectGraceSeconds;
   timing: { regulationTicks?: number; overtimeTicks?: number } | undefined;
@@ -93,6 +94,8 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
     this.mode = (options as { mode?: unknown } | undefined)?.mode === "bot" ? "bot" : "private";
     const lvl = (options as { botLevel?: unknown } | undefined)?.botLevel;
     if (lvl === "easy" || lvl === "normal" || lvl === "hard") this.botLevel = lvl;
+    const tp = (options as { tempo?: unknown } | undefined)?.tempo;
+    if (tp === "fast_units" || tp === "fast_supply") this.tempo = tp;
     const h = this.hooks;
     this.seed = Number.isInteger(h.seed) ? (h.seed as number) : (Math.random() * 2 ** 31) | 0;
     if (typeof h.reconnectSeconds === "number" && h.reconnectSeconds > 0) this.reconnectSeconds = h.reconnectSeconds;
@@ -164,6 +167,7 @@ export class WarlineRoom extends Room<{ state: MatchStateSchema }> {
       seed: this.seed,
       decks: [this.seats[0]!.deck, this.seats[1]!.deck],
       ...(this.timing ? { timing: this.timing } : {}),
+      tempo: this.tempo,
     });
     for (const st of this.match.structures) {
       this.state.structures.set(st.id, new StructureSchema({ id: st.id, owner: st.owner, kind: st.kind, hp: st.hp, maxHp: st.maxHp, shotTick: 0, aimX: 0, aimZ: 0 }));

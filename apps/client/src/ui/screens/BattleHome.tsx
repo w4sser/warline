@@ -3,7 +3,7 @@
  * real NetSession; connection and errors shown here are the actual network state.
  */
 import { useState } from "react";
-import { getCard } from "@warline/content";
+import { TEMPO_PRESETS, getCard, type TempoPreset } from "@warline/content";
 import type { NetSession } from "../../net/session.ts";
 import { autoBotLevel, isUnlocked, useProfile, type BotLevel } from "../../profile.ts";
 import { DECK_NAMES, averageSupply, formatAverage, type BattleMode } from "../../decks/deckModel.ts";
@@ -42,11 +42,28 @@ export function BattleHome({ session, decks, name, onOpenDecks }: { session: Net
   const [code, setCode] = useState(() => new URLSearchParams(location.search).get("join") ?? "");
   const [lastAction, setLastAction] = useState<null | (() => void)>(null);
 
+  const [tempo, setTempoState] = useState<TempoPreset>(() => {
+    try {
+      const t = localStorage.getItem("warline.tempo");
+      return t === "fast_units" || t === "fast_supply" ? t : "standard";
+    } catch {
+      return "standard";
+    }
+  });
+  const setTempo = (t: TempoPreset) => {
+    setTempoState(t);
+    try {
+      localStorage.setItem("warline.tempo", t);
+    } catch {
+      /* storage unavailable: keep for this session */
+    }
+  };
   const mode = privOpen ? "private" : decks.store.lastMode;
   const level: BotLevel = botChoice === "auto" ? autoBotLevel(profile) : botChoice;
   const deck = decks.active;
   const lockedCards = deck.filter((c) => !isUnlocked(profile, c));
-  const deckOk = lockedCards.length === 0;
+  // Owner 2026-12-05 (fairness): every card is available in PvP; unlocks gate bot battles only.
+  const deckOk = mode !== "bot" || lockedCards.length === 0;
   const busy = session.status === "connecting";
   const err = session.status === "error" ? describeError(session.error) : null;
 
@@ -62,8 +79,8 @@ export function BattleHome({ session, decks, name, onOpenDecks }: { session: Net
     setLastAction(() => fn);
     fn();
   };
-  const startBot = () => run(() => void session.createRoom("bot", [...deck], name || undefined, level).catch(() => {}));
-  const create = () => run(() => void session.createRoom("private", [...deck], name || undefined).catch(() => {}));
+  const startBot = () => run(() => void session.createRoom("bot", [...deck], name || undefined, level, tempo).catch(() => {}));
+  const create = () => run(() => void session.createRoom("private", [...deck], name || undefined, undefined, tempo).catch(() => {}));
   const join = () => run(() => void session.joinRoom(code, [...deck], name || undefined).catch(() => {}));
 
   const onBattle = () => {
@@ -71,7 +88,7 @@ export function BattleHome({ session, decks, name, onOpenDecks }: { session: Net
     if (mode === "bot") startBot();
     else setPrivOpen(true);
   };
-  const modeLabel = mode === "bot" ? `Vs Bot · ${cap(level)}${botChoice === "auto" ? " (auto)" : ""}` : "Private Battle";
+  const modeLabel = (mode === "bot" ? `Vs Bot · ${cap(level)}${botChoice === "auto" ? " (auto)" : ""}` : "Private Battle") + (tempo !== "standard" ? ` · ${TEMPO_PRESETS[tempo].label}` : "");
   const hero = portraitUrl("strv121", 512);
 
   return (
@@ -116,7 +133,7 @@ export function BattleHome({ session, decks, name, onOpenDecks }: { session: Net
 
       {!deckOk && (
         <Notice kind="err" testId="deck-invalid">
-          <b>{DECK_NAMES[decks.activeId]}</b> contains cards you haven't unlocked yet ({lockedCards.map((c) => getCard(c)?.name).join(", ")}).{" "}
+          <b>{DECK_NAMES[decks.activeId]}</b> has cards you haven't unlocked for bot battles yet ({lockedCards.map((c) => getCard(c)?.name).join(", ")}). Every card is open in PvP.{" "}
           <button type="button" className="linkbtn" onClick={onOpenDecks}>
             Choose a deck in Decks
           </button>
@@ -164,6 +181,17 @@ export function BattleHome({ session, decks, name, onOpenDecks }: { session: Net
               <span className="d">Play a friend: create a room or join with a code.</span>
             </span>
           </button>
+          <div className="tempo-pick" data-testid="tempo">
+            <span className="ui-label">Tempo test</span>
+            <div className="ui-tabs" role="group" aria-label="Tempo">
+              {(Object.keys(TEMPO_PRESETS) as TempoPreset[]).map((t) => (
+                <button key={t} type="button" className="ui-tab" aria-pressed={tempo === t} onClick={() => setTempo(t)} data-testid={`tempo-${t}`}>
+                  {TEMPO_PRESETS[t].label}
+                </button>
+              ))}
+            </div>
+            <span className="ui-muted">Applies to battles you start (bot or a room you create).</span>
+          </div>
           <button type="button" className="ui-option" disabled aria-disabled="true">
             <Icon name="icons/info" />
             <span className="grow">

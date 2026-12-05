@@ -7,12 +7,25 @@ export const BALANCE_VERSION = "bal-0.11.0";
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
 
+/**
+ * Tempo test presets (owner 2026-12-05: "Clash Royale känns snabbare"). Chosen per match by the
+ * player who starts it and recorded in telemetry, so the variants can be compared.
+ */
+export type TempoPreset = "standard" | "fast_units" | "fast_supply";
+export const TEMPO_PRESETS: Record<TempoPreset, { label: string; speedScale: number; regenTicks?: { normal: number; fast: number; overtime: number } }> = {
+  standard: { label: "Standard", speedScale: 1 },
+  /** Units move 25 % faster: fights start sooner, same economy. */
+  fast_units: { label: "Fast units", speedScale: 1.25 },
+  /** 1 Supply per 1.8 s (was 2.3 s), 0.9 s in the last minute, 0.45 s in overtime. */
+  fast_supply: { label: "Fast supply", speedScale: 1, regenTicks: { normal: 36, fast: 18, overtime: 9 } },
+};
+
 export const MATCH_RULES = {
   supplyCap: 10,
   supplyStart: 5,
-  /** 1 Supply every 2.8 s -> 56 ticks at 20 Hz. */
+  /** 1 Supply every 2.3 s -> 46 ticks at 20 Hz. */
   regenIntervalTicks: 46,
-  /** 1 Supply every 1.4 s in the last minute and overtime. */
+  /** 1 Supply every 1.15 s in the last minute. */
   regenIntervalFastTicks: 23,
   /** Owner decision 2026-12-02: double Supply in sudden-death overtime (twice the last-minute rate). */
   regenIntervalOvertimeTicks: 12,

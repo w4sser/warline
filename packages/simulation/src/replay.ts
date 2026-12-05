@@ -6,7 +6,7 @@ import type { ReplayRecord } from "./types.ts";
  * before step T+1 (ready/forfeit, which are applied between steps by the room).
  */
 export function runReplay(rec: ReplayRecord, untilTick: number): { match: Match; mismatches: { tick: number; expected: number; actual: number }[] } {
-  const m = createMatch({ matchId: rec.header.matchId, seed: rec.header.seed, decks: rec.header.decks, ...(rec.header.timing ? { timing: rec.header.timing } : {}) });
+  const m = createMatch({ matchId: rec.header.matchId, seed: rec.header.seed, decks: rec.header.decks, ...(rec.header.timing ? { timing: rec.header.timing } : {}), ...(rec.header.tempo ? { tempo: rec.header.tempo } : {}) });
   const expected = new Map(rec.checksums.map((c) => [c.tick, c.value]));
   const mismatches: { tick: number; expected: number; actual: number }[] = [];
   let i = 0;

@@ -139,3 +139,4 @@
 .overlay .rating { font-family: var(--ui-display, inherit); font-size: 18px; font-weight: 800; letter-spacing: 0.04em; }
 .overlay .rating .up { color: #8fd18a; }
 .overlay .rating .down { color: #e38b7a; }
+.tempo-pick { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 2px; }

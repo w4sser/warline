@@ -24,6 +24,10 @@ export interface MatchSummary {
   durationS: number;
   winner: 0 | 1 | null;
   reason: string;
+  /** Tempo test preset (absent = standard, older summaries). */
+  tempo?: string;
+  /** Seconds from battle start to the first damage dealt. */
+  firstContactS?: number | null;
   players: {
     /** Anonymous per-device id (absent for bots / old clients). */
     playerId?: string;
@@ -34,6 +38,8 @@ export interface MatchSummary {
     unitDamage: Record<string, number>;
     structureDamage: Record<string, number>;
     kills: Record<string, number>;
+    /** Seconds from battle start to each counted deploy (tempo telemetry). */
+    deployTimesS?: number[];
     outpostsLost: number;
     hqLost: boolean;
   }[];
@@ -94,6 +100,8 @@ export function recordMatch(m: Match, mode: "bot" | "pvp", botLevel?: string, wh
     durationS: Math.round(m.result.tick / 20),
     winner: m.result.winner,
     reason: m.result.reason,
+    tempo: m.config.tempo ?? "standard",
+    firstContactS: m.stats.firstHitTick === null ? null : Math.round(((m.stats.firstHitTick - m.stats.regulationStartTick) / 20) * 10) / 10,
     players: ([0, 1] as const).map((slot) => ({
       ...(who[slot]?.id ? { playerId: who[slot]!.id } : {}),
       ...(who[slot] ? { name: who[slot]!.name.slice(0, 24), bot: who[slot]!.bot } : {}),
@@ -102,6 +110,7 @@ export function recordMatch(m: Match, mode: "bot" | "pvp", botLevel?: string, wh
       unitDamage: round(m.stats.unitDamage[slot]),
       structureDamage: round(m.stats.structureDamage[slot]),
       kills: { ...m.stats.kills[slot] },
+      deployTimesS: m.stats.deployTicks[slot].map((t) => Math.round(((t - m.stats.regulationStartTick) / 20) * 10) / 10),
       outpostsLost: m.structures.filter((x) => x.owner === slot && x.kind === "outpost" && x.hp <= 0).length,
       hqLost: m.structures.some((x) => x.owner === slot && x.kind === "hq" && x.hp <= 0),
     })),

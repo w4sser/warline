@@ -21,6 +21,8 @@ export const JoinOptionsSchema = z
     deck: z.array(z.string().max(32)).length(8).refine(validateDeck, "invalid deck").optional(),
     /** Training bot strength (bot mode only). FTUE starts easy. */
     botLevel: z.enum(["easy", "normal", "hard"]).optional(),
+    /** Tempo test preset chosen by the room creator (owner 2026-12-05). */
+    tempo: z.enum(["standard", "fast_units", "fast_supply"]).optional(),
   })
   .strict();
 export type JoinOptions = z.infer<typeof JoinOptionsSchema>;

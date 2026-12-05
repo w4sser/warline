@@ -179,3 +179,8 @@
 ## 2026-12-05 — Two bug fixes from play
 - Strv 121 stuck at its own Outpost in PvP: units on the outer side of their own Outpost were routed to the inner side, i.e. through it. They now pass on the side they are on (inner when centred or the outer gap is too narrow). Regression test I1b.
 - Mode sheet off-screen on an iPhone: bottom sheets are now pinned to the visible viewport (visualViewport height/offset) instead of relying on the dialog's default placement; e2e checks the sheet fits at 393×852, 375×667, 393×700 (Chromium; the iPhone case needs a check on the device).
+
+## 2026-12-05 — Tempo test + PvP fairness (owner feedback from his sons and Lord)
+- Fairness: every card is available in PvP; unlocks only gate bot battles (deck builder lets you add locked cards, marked "PvP"). Eras are deferred until there are enough cards per era.
+- Tempo: Supply is already faster than Clash Royale (2.3 s vs 2.8 s), so we measure before changing. Telemetry per match: tempo preset, seconds to first contact, every deploy time per player. Three presets selectable in Choose mode → "Tempo test" (applies to battles you start): Standard, Fast units (+25 % unit speed), Fast supply (1.8 s / 0.9 s / 0.45 s). Compared in the telemetry dashboard.
+- Next (agreed order): Bunker + Anti-armor garrison combo, then Highlands arena, then an Archipelago greybox.

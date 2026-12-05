@@ -21,6 +21,9 @@ describe("match statistics", () => {
     expect(m.result).not.toBeNull();
     const s = recordMatch(m, "bot", "normal", [{ id: "dev-abc12345", name: "Robert", bot: false }, { name: "Training Bot", bot: true }])!;
     expect(s.players[0]!.playerId).toBe("dev-abc12345");
+    expect(s.tempo).toBe("standard");
+    expect(Array.isArray(s.players[0]!.deployTimesS)).toBe(true);
+    expect(s.players[0]!.deployTimesS!.length).toBe(Object.values(s.players[0]!.deployed).reduce((a, b) => a + b, 0));
     expect(s.players[0]!.name).toBe("Robert");
     expect(s.players[1]!.bot).toBe(true);
     expect(s.players[1]!.playerId).toBeUndefined();

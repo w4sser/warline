@@ -1,4 +1,4 @@
-import { TRANSPORT,
+import { TEMPO_PRESETS, TRANSPORT,
   ARENA,
   BARRAGE,
   CARD_BALANCE,
@@ -118,7 +118,7 @@ export function createMatch(config: MatchConfig): Match {
     pending: [],
     events: [],
     acks: [],
-    stats: { deployed: [{}, {}], unitDamage: [{}, {}], structureDamage: [{}, {}], kills: [{}, {}] },
+    stats: { deployed: [{}, {}], unitDamage: [{}, {}], structureDamage: [{}, {}], kills: [{}, {}], deployTicks: [[], []], firstHitTick: null, regulationStartTick: 0 },
     replay: {
       header: {
         simulationVersion: SIMULATION_VERSION,
@@ -127,6 +127,7 @@ export function createMatch(config: MatchConfig): Match {
         seed: config.seed,
         decks: [config.decks[0].slice(), config.decks[1].slice()],
         ...(config.timing ? { timing: { ...config.timing } } : {}),
+        ...(config.tempo && config.tempo !== "standard" ? { tempo: config.tempo } : {}),
       },
       inputs: [],
       checksums: [],
@@ -192,7 +193,10 @@ function advancePhase(m: Match): void {
     return;
   }
   if (m.tick < m.phaseEndTick) return;
-  if (m.phase === "countdown") setPhase(m, "regulation", m.tick + (m.config.timing?.regulationTicks ?? MATCH_RULES.regulationTicks));
+  if (m.phase === "countdown") {
+    setPhase(m, "regulation", m.tick + (m.config.timing?.regulationTicks ?? MATCH_RULES.regulationTicks));
+    m.stats.regulationStartTick = m.tick;
+  }
   else if (m.phase === "regulation") {
     const [a, b] = [m.players[0].outpostsDestroyed, m.players[1].outpostsDestroyed];
     if (a !== b) endMatch(m, { winner: a > b ? 0 : 1, reason: "outposts" });
@@ -231,9 +235,10 @@ function endMatch(m: Match, r: { winner: Slot | null; reason: MatchResult["reaso
 }
 
 export function regenInterval(m: Match): number {
-  if (m.phase === "overtime") return MATCH_RULES.regenIntervalOvertimeTicks;
-  if (m.phase === "regulation" && m.phaseEndTick - m.tick <= MATCH_RULES.fastRegenFromRemainingTicks) return MATCH_RULES.regenIntervalFastTicks;
-  return MATCH_RULES.regenIntervalTicks;
+  const t = TEMPO_PRESETS[m.config.tempo ?? "standard"].regenTicks;
+  if (m.phase === "overtime") return t?.overtime ?? MATCH_RULES.regenIntervalOvertimeTicks;
+  if (m.phase === "regulation" && m.phaseEndTick - m.tick <= MATCH_RULES.fastRegenFromRemainingTicks) return t?.fast ?? MATCH_RULES.regenIntervalFastTicks;
+  return t?.normal ?? MATCH_RULES.regenIntervalTicks;
 }
 
 function regenSupply(m: Match): void {
@@ -307,7 +312,10 @@ export function spawnForScenario(m: Match, owner: Slot, cardId: string, x: numbe
 }
 
 function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number, counted = true): Entity {
-  if (counted) m.stats.deployed[owner][cardId] = (m.stats.deployed[owner][cardId] ?? 0) + 1;
+  if (counted) {
+    m.stats.deployed[owner][cardId] = (m.stats.deployed[owner][cardId] ?? 0) + 1;
+    m.stats.deployTicks[owner].push(m.tick);
+  }
   const card = getCard(cardId)!;
   const bal = CARD_BALANCE[cardId]!;
   const f = forwardSign(owner);
@@ -326,7 +334,7 @@ function spawnEntity(m: Match, owner: Slot, cardId: string, x: number, z: number
     heading: f > 0 ? 0 : Math.PI,
     hp: bal.hp,
     maxHp: bal.hp,
-    speed: bal.speed,
+    speed: TEMPO_PRESETS[m.config.tempo ?? "standard"].speedScale === 1 ? bal.speed : q(bal.speed * TEMPO_PRESETS[m.config.tempo ?? "standard"].speedScale),
     state: "active",
     lane,
     waypoints: [],
@@ -387,6 +395,7 @@ function updateEntities(m: Match): void {
   barrageTick(m, hits);
   // Simultaneous damage resolution (Covering Fire shield reduces damage taken; mines included).
   const add = (rec: Record<string, number>, k: string, v: number) => (rec[k] = (rec[k] ?? 0) + v);
+  if (hits.length && m.stats.firstHitTick === null) m.stats.firstHitTick = m.tick;
   for (const h of hits) {
     if (h.ref.kind === "entity") {
       const e = m.entities.get(h.ref.id);

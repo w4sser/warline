@@ -121,8 +121,8 @@ export class NetSession {
     st?.structures?.forEach((s) => l.onStructure?.(s));
   }
 
-  async createRoom(mode: "private" | "bot", deck?: string[], name?: string, botLevel?: "easy" | "normal" | "hard") {
-    return this.connect(() => this.client.create(ROOM_NAME, { protocolVersion: PROTOCOL_VERSION, playerId: playerId(), mode, ...(deck ? { deck } : {}), ...(name ? { name } : {}), ...(mode === "bot" && botLevel ? { botLevel } : {}) }));
+  async createRoom(mode: "private" | "bot", deck?: string[], name?: string, botLevel?: "easy" | "normal" | "hard", tempo?: "standard" | "fast_units" | "fast_supply") {
+    return this.connect(() => this.client.create(ROOM_NAME, { protocolVersion: PROTOCOL_VERSION, playerId: playerId(), mode, ...(deck ? { deck } : {}), ...(name ? { name } : {}), ...(mode === "bot" && botLevel ? { botLevel } : {}), ...(tempo && tempo !== "standard" ? { tempo } : {}) }));
   }
 
   async joinRoom(roomId: string, deck?: string[], name?: string) {

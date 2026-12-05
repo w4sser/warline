@@ -1,4 +1,4 @@
-import type { Slot, StructureKind, CardKind, UnitClass, TargetClass, Weapon } from "@warline/content";
+import type { Slot, StructureKind, CardKind, UnitClass, TargetClass, TempoPreset, Weapon } from "@warline/content";
 
 export type Phase = "waiting" | "countdown" | "regulation" | "overtime" | "ended";
 
@@ -8,6 +8,8 @@ export interface MatchConfig {
   decks: [string[], string[]];
   /** Test/dev-only timing overrides (recorded in the replay header). */
   timing?: { regulationTicks?: number; overtimeTicks?: number };
+  /** Tempo test preset (default standard). */
+  tempo?: TempoPreset;
 }
 
 export interface PlayerState {
@@ -113,6 +115,12 @@ export interface MatchStats {
   unitDamage: [Record<string, number>, Record<string, number>];
   structureDamage: [Record<string, number>, Record<string, number>];
   kills: [Record<string, number>, Record<string, number>];
+  /** Tick of every counted deploy, per player (tempo telemetry). */
+  deployTicks: [number[], number[]];
+  /** First tick any damage landed (time to first contact). */
+  firstHitTick: number | null;
+  /** Tick the regulation phase began. */
+  regulationStartTick: number;
 }
 
 export interface MatchResult {
@@ -185,6 +193,7 @@ export interface ReplayRecord {
     seed: number;
     decks: [string[], string[]];
     timing?: { regulationTicks?: number; overtimeTicks?: number };
+    tempo?: TempoPreset;
   };
   /** Accepted lifecycle inputs in authoritative order. */
   inputs: ReplayInput[];

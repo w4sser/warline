@@ -47,7 +47,7 @@ export function DecksScreen({ decks }: { decks: Decks }) {
   };
   const onLibrary = (c: CardDef) => {
     if (pick.kind === "slot") {
-      if (deck.includes(c.id) || !owned(c.id)) return setDetail({ cardId: c.id, slot: null });
+      if (deck.includes(c.id)) return setDetail({ cardId: c.id, slot: null });
       return commit(pick.slot, c.id);
     }
     setDetail({ cardId: c.id, slot: deck.indexOf(c.id) >= 0 ? deck.indexOf(c.id) : null });
@@ -84,7 +84,7 @@ export function DecksScreen({ decks }: { decks: Decks }) {
       <div className={`dk-grid${pick.kind === "card" ? " targeting" : ""}`} role="list" aria-label="Deck cards" data-testid="deck-grid">
         {deck.map((id, i) => (
           <div role="listitem" key={id}>
-            <GameCard cardId={id} variant="deck" state={{ selected: pick.kind === "slot" && pick.slot === i, locked: !owned(id) }} lockedLabel={unlockAt(id) ? `${unlockAt(id)} pts` : undefined} onClick={() => onSlot(i)} testId={`slot-${i}`} />
+            <GameCard cardId={id} variant="deck" state={{ selected: pick.kind === "slot" && pick.slot === i, locked: !owned(id) }} lockedLabel="PvP" onClick={() => onSlot(i)} testId={`slot-${i}`} />
           </div>
         ))}
       </div>
@@ -143,7 +143,7 @@ export function DecksScreen({ decks }: { decks: Decks }) {
             const locked = !owned(c.id);
             return (
               <div role="listitem" key={c.id}>
-                <GameCard cardId={c.id} variant="library" state={{ inDeck, locked, isNew: profile.fresh.includes(c.id) }} lockedLabel={unlockAt(c.id) ? `${unlockAt(c.id)} pts` : undefined} onClick={() => onLibrary(c)} testId={`lib-${c.id}`} />
+                <GameCard cardId={c.id} variant="library" state={{ inDeck, locked, isNew: profile.fresh.includes(c.id) }} lockedLabel="PvP" onClick={() => onLibrary(c)} testId={`lib-${c.id}`} />
               </div>
             );
           })}
@@ -223,7 +223,7 @@ export function DecksScreen({ decks }: { decks: Decks }) {
       {/* D04 card detail */}
       <BottomSheet open={!!detail} title={detail ? (getCard(detail.cardId)?.name ?? "Card") : "Card"} onClose={() => setDetail(null)} testId="card-detail">
         {detail && <CardDetail cardId={detail.cardId} inDeck={deck.includes(detail.cardId)} locked={!owned(detail.cardId)} unlockAt={unlockAt(detail.cardId)} />}
-        {detail && owned(detail.cardId) && (
+        {detail && (
           <div className="dk-actions">
             {detail.slot !== null && deck.includes(detail.cardId) ? (
               <Button
@@ -305,7 +305,7 @@ function CardDetail({ cardId, inDeck, locked, unlockAt }: { cardId: string; inDe
           </div>
         </div>
       )}
-      {locked && <Notice>Unlocks at {unlockAt} progress points (win +2, loss or draw +1).</Notice>}
+      {locked && <Notice>Open in PvP now. For bot battles it unlocks at {unlockAt} progress points (win +2, loss or draw +1).</Notice>}
       {!portraitUrl(cardId) && <p className="ui-muted cd-art">No portrait yet — showing the role silhouette.</p>}
     </div>
   );
