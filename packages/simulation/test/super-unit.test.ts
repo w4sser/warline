@@ -18,7 +18,7 @@ describe("Tiger II super-heavy", () => {
   it("is costly, slow and much tougher than a Strv 121", () => {
     expect(CARD_BALANCE.tiger2!.supply).toBeGreaterThanOrEqual(8);
     expect(CARD_BALANCE.tiger2!.speed).toBeLessThan(CARD_BALANCE.strv121!.speed * 0.7);
-    expect(CARD_BALANCE.tiger2!.hp).toBeGreaterThan(CARD_BALANCE.strv121!.hp * 2);
+    expect(CARD_BALANCE.tiger2!.hp).toBeGreaterThan(CARD_BALANCE.strv121!.hp * 1.6); // bal-0.11.0 telemetry nerf (was 2x)
   });
 
   it("unanswered, it destroys an enemy outpost", () => {

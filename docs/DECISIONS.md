@@ -160,3 +160,8 @@
 - Owner picked options 1 + 2: Strb 90 lands one Rifle Section on the enemy bank 1.2 s after deploy (once; uncounted drop like Hkp 4 cargo), and fires an RBS 17 missile (6.5 m range, 4.5 s cooldown; light 150 / armor 180 / structure 160) at vehicles and bunkers alongside its gun. Codex notes RBS 17 is used by the amphibious troops today; a boat-mounted RBS 18 is planned (Naval News 2024).
 - Card detail (deck builder) shows Strong vs / Weak vs from the codex. "Temporary generated art" note removed (owner).
 - Unlock popup now shows the real card portrait.
+
+## 2026-12-05 — Telemetry nerf: Tiger II and Strb 90 (bal-0.11.0)
+- Owner: "Stridsbåt och Tiger II är helt overpowered". Data: 11 matches in Supabase (8 with Tiger II, 5 with Strb 90; small sample, same top player always seat 0).
+  - Tiger II ≈ 3,000 damage per deploy, a third of it into towers: hp 3000 → 2400, structure damage 300 → 200, reload 3.0 → 3.3 s.
+  - Strb 90 ≈ 1,900 damage per deploy at 3 supply (best value in the game, mostly unanswered on the river): supply 3 → 4, hp 700 → 560, gun 40/34 → 28/26 (infantry/light), RBS 17 every 6 s at 120/150/130 (was 4.5 s, 150/180/160). Landing unchanged.

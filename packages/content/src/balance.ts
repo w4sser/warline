@@ -2,7 +2,7 @@
  * Balance data. ALL values are initial hypotheses for playtesting (design brief v0.7),
  * not final tuning. Combat stats are placeholders until TECH-2/TECH-3.
  */
-export const BALANCE_VERSION = "bal-0.10.0";
+export const BALANCE_VERSION = "bal-0.11.0";
 
 export const TICK_RATE = 20;
 export const TICK_MS = 1000 / TICK_RATE;
@@ -52,9 +52,9 @@ export const CARD_BALANCE: Record<string, CardBalance> = {
   coverfire: { supply: 2, hp: 1, speed: 0, lifetimeTicks: 4 * TICK_RATE, radius: 2.4 },
   jeep: { supply: 2, hp: 420, speed: 2.2 },
   /** Owner request 2026-12-04 (Lord's design input): high-cost super-unit that raises the stakes. */
-  tiger2: { supply: 8, hp: 3000, speed: 0.5 }, // nerfed 2026-12-04 (owner: "helt op"): was 3800 / 0.55
+  tiger2: { supply: 8, hp: 2400, speed: 0.5 }, // bal-0.11.0 (telemetry: ~3000 dmg/deploy, 8 games): was 3000; before 2026-12-04 3800 / 0.55
   /** Owner request 2026-12-04 (RA2 archetypes → real units). Hypotheses for playtesting. */
-  strb90: { supply: 3, hp: 700, speed: 1.6 },
+  strb90: { supply: 4, hp: 560, speed: 1.6 }, // bal-0.11.0 (telemetry: ~1900 dmg/deploy at 3 supply): was 3 / 700
   rbs70: { supply: 3, hp: 320, speed: 1.0 },
   hkp4: { supply: 6, hp: 650, speed: 2.4 },
   mg58: { supply: 3, hp: 380, speed: 0.9 },
@@ -145,9 +145,9 @@ export const WEAPONS: Record<string, Weapon> = {
   // Hind: anti-infantry / light gunship; cannot be hit by ground-only weapons.
   hind: { damage: { infantry: 45, light: 50, armor: 25, structure: 40 }, intervalTicks: t(0.7), range: 4.0 },
   // Tiger II: super-heavy. Hits everything on the ground hard but slowly; it is the threat, not a sniper.
-  tiger2: { damage: { infantry: 40, light: 200, armor: 220, structure: 300 }, intervalTicks: t(3.0), range: 4.4 }, // was 45/260/300/380, 2.6 s, 4.6 m
+  tiger2: { damage: { infantry: 40, light: 200, armor: 220, structure: 200 }, intervalTicks: t(3.3), range: 4.4 }, // bal-0.11.0: structure 300 -> 200, 3.0 s -> 3.3 s (a third of its damage went into towers)
   // Strb 90: heavy machine guns sweeping the banks; no reach to towers from the river anyway.
-  strb90: { damage: { infantry: 40, light: 34, armor: 6, structure: 10 }, intervalTicks: t(0.5), range: 4.0 }, // structure 10 added 2026-12-04 (could not scratch bunkers)
+  strb90: { damage: { infantry: 28, light: 26, armor: 6, structure: 10 }, intervalTicks: t(0.5), range: 4.0 }, // bal-0.11.0: was 40/34 vs infantry/light
   // RBS 70: one missile at a time, long reach, air only (helicopters and in-flight sorties).
   rbs70: { damage: { air: 300 }, intervalTicks: t(1.6), range: 6.5 },
   // Ksp 58 team, on the move (see MG_TEAM for the dug-in profile).
@@ -179,7 +179,7 @@ export const NAVAL: ReadonlySet<string> = new Set(["strb90"]);
 export const AMPHIBIOUS = { strb90: { cargo: ["rifle"], unloadAfterTicks: t(1.2) } } as Record<string, { cargo: string[]; unloadAfterTicks: number }>;
 /** Owner 2026-12-04: Strb 90 also carries RBS 17 (Hellfire): slow, long-range shots at vehicles and buildings near the river. */
 export const NAVAL_MISSILE = {
-  strb90: { damage: { light: 150, armor: 180, structure: 160 }, intervalTicks: t(4.5), range: 6.5 } as Weapon,
+  strb90: { damage: { light: 120, armor: 150, structure: 130 }, intervalTicks: t(6.0), range: 6.5 } as Weapon, // bal-0.11.0: was 150/180/160 every 4.5 s
 } as Record<string, Weapon>;
 export const TRANSPORT = { hkp4: { cargo: ["rifle", "rifle"], unloadTicks: t(0.8) } } as Record<string, { cargo: string[]; unloadTicks: number }>;
 /**
