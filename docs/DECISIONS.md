@@ -175,3 +175,7 @@
 
 ## 2026-12-05 — Bot no longer bombs empty ground
 - Owner: bots often dropped Viggen right outside a tower with nothing there. Cause: with supply capped the bot "cycled" its least useful card, Viggen first, onto a fixed spot. Now strikes (Viggen, Barrage) only go at the most valuable enemy group on the enemy half, else at the weakest standing enemy outpost, else they wait; cheap cards are cycled first.
+
+## 2026-12-05 — Two bug fixes from play
+- Strv 121 stuck at its own Outpost in PvP: units on the outer side of their own Outpost were routed to the inner side, i.e. through it. They now pass on the side they are on (inner when centred or the outer gap is too narrow). Regression test I1b.
+- Mode sheet off-screen on an iPhone: bottom sheets are now pinned to the visible viewport (visualViewport height/offset) instead of relying on the dialog's default placement; e2e checks the sheet fits at 393×852, 375×667, 393×700 (Chromium; the iPhone case needs a check on the device).

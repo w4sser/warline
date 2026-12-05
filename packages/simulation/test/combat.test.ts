@@ -309,6 +309,15 @@ describe("critic round 2 regressions", () => {
     expect(c.z).toBeGreaterThan(-8);
   });
 
+  it("I1b: a tank beside or behind its own Outpost on the outer side gets past it (owner 2026-12-05: Strv 121 stuck)", () => {
+    for (const [x, z] of [[-7.2, -11.6], [-6.9, -12.4], [-7.4, -13.2], [-4.9, -12.6], [-6.2, -12.8]] as [number, number][]) {
+      const m = arena(22, { structuresFire: false });
+      const t = spawnForScenario(m, 0, "strv121", x, z);
+      run(m, 20 * 10);
+      expect(t.z, `from ${x},${z}`).toBeGreaterThan(-ARENA.outpost.z + ARENA.outpost.halfSize + 0.5);
+    }
+  });
+
   it("I2: mirror fairness holds regardless of spawn/command order", () => {
     let s = 12345;
     const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;

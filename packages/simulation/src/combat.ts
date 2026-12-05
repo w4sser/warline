@@ -185,7 +185,11 @@ export function laneWaypoints(m: Match, e: Entity): { x: number; z: number }[] {
     const sDepth = -s.z * f;
     const clear = s.halfSize + e.radius + 0.35;
     if (unitDepth <= sDepth - s.halfSize || Math.abs(cx - s.x) >= clear) continue;
-    const side = s.kind === "hq" ? (laneX < 0 ? -1 : 1) : -Math.sign(s.x);
+    // Pass on the side the unit is already on (owner 2026-12-05: a tank on the outer side was routed
+    // through its own Outpost and stuck). Inner side when centred or when the outer gap is too narrow.
+    const inner = s.kind === "hq" ? (laneX < 0 ? -1 : 1) : -Math.sign(s.x);
+    let side = s.kind === "hq" || Math.abs(cx - s.x) < 0.05 ? inner : Math.sign(cx - s.x);
+    if (Math.abs(s.x + side * clear) > ARENA.halfWidth - e.radius) side = inner;
     const sx = s.x + side * clear;
     const frontZ = s.z + f * (s.halfSize + e.radius + 0.3);
     pts.push({ x: sx, z: cz }, { x: sx, z: frontZ });

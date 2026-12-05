@@ -128,7 +128,8 @@
 .ui-loading .emb { width: 96px; height: 48px; color: var(--ui-text); }
 
 /* ---------- bottom sheet (native dialog) ---------- */
-.ui-sheet { width: min(100%, 480px); max-width: 100%; max-height: min(86dvh, 760px); margin: auto auto 0; padding: 0; border: 1px solid #758078; border-bottom: 0; border-radius: 13px 13px 0 0; background: linear-gradient(160deg, #303a3d, #20292e); color: var(--ui-text); font-family: var(--ui-font); overflow: hidden; }
+/* Pinned to the visible bottom explicitly (owner 2026-12-05: on an iPhone the sheet hung below the screen). --sheet-vvh / --sheet-bottom come from visualViewport (BottomSheet). */
+.ui-sheet { position: fixed; inset: auto 0 var(--sheet-bottom, 0px) 0; height: auto; width: min(100%, 480px); max-width: 100%; max-height: min(86dvh, 760px, calc(var(--sheet-vvh, 100dvh) - 24px)); margin: 0 auto; padding: 0; border: 1px solid #758078; border-bottom: 0; border-radius: 13px 13px 0 0; background: linear-gradient(160deg, #303a3d, #20292e); color: var(--ui-text); font-family: var(--ui-font); overflow: hidden; }
 .ui-sheet[open] { display: flex; flex-direction: column; animation: ui-sheet-in 200ms ease-out; }
 .ui-sheet::backdrop { background: #0b1115c2; }
 @keyframes ui-sheet-in { from { transform: translateY(24px); opacity: 0.4; } }

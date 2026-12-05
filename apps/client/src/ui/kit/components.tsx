@@ -49,6 +49,25 @@ export function BottomSheet({ open, title, onClose, children, testId }: { open: 
     } else if (!open && d.open) {
       d.close();
     }
+    if (!open) return;
+    // Size and pin the sheet to what is actually visible: some iOS setups report a layout viewport
+    // taller than the screen, which pushed a bottom-anchored dialog off-screen.
+    const vv = window.visualViewport;
+    const fit = () => {
+      const h = vv?.height ?? window.innerHeight;
+      const bottom = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+      d.style.setProperty("--sheet-vvh", `${Math.round(h)}px`);
+      d.style.setProperty("--sheet-bottom", `${Math.round(bottom)}px`);
+    };
+    fit();
+    vv?.addEventListener("resize", fit);
+    vv?.addEventListener("scroll", fit);
+    window.addEventListener("resize", fit);
+    return () => {
+      vv?.removeEventListener("resize", fit);
+      vv?.removeEventListener("scroll", fit);
+      window.removeEventListener("resize", fit);
+    };
   }, [open]);
   useEffect(() => {
     const d = ref.current;
