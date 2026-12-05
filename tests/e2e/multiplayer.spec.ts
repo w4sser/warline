@@ -17,6 +17,7 @@ async function entityCount(page: Page) {
 }
 
 test("two browser clients: create/join, ready, drag-deploy, visible on both, reconnect after reload", async ({ browser }) => {
+  test.setTimeout(150_000); // two software-rendered WebGL pages (skinned squads) in one headless browser
   const ctxA = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   const a = await ctxA.newPage();
@@ -43,7 +44,7 @@ test("two browser clients: create/join, ready, drag-deploy, visible on both, rec
   await expect.poll(() => a.evaluate(() => (window as unknown as { __warline: { session: { state: { phase: string } } } }).__warline.session.state.phase), { timeout: 10_000 }).toBe("regulation");
 
   // Drag the first affordable card from A's hand onto A's own half (lower part of the arena).
-  const PERSISTENT = '.card:not(.poor):not([data-card="coverfire"]):not([data-card="viggen"]):not([data-card="draken"]):not([data-card="mines"]):not([data-card="barrage"])';
+  const PERSISTENT = '.card:not(.poor):not([data-card="coverfire"]):not([data-card="viggen"]):not([data-card="draken"]):not([data-card="mines"]):not([data-card="barrage"]):not([data-card="strb90"]):not([data-card="hkp4"])';
   const cards = a.getByTestId("hand").locator(PERSISTENT);
   await expect(cards.first()).toBeVisible();
   const cardId = await cards.first().getAttribute("data-card");
